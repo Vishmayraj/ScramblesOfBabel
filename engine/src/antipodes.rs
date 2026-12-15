@@ -12,11 +12,18 @@ pub struct Antipode {
     pub source: &'static str,
 }
 
-pub const SEEDS: &[Antipode] = &[Antipode {
-    name: "Superflip",
-    generator: "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2",
-    source: "Michael Reid, 1995; proved distance 20 (HTM)",
-}];
+pub const SEEDS: &[Antipode] = &[
+    Antipode {
+        name: "Superflip",
+        generator: "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2",
+        source: "Michael Reid, 1995; proved distance 20 (HTM)",
+    },
+    Antipode {
+        name: "Superflip with Fourspot",
+        generator: "F U2 R L D F2 U R2 D F2 D F' B' U2 L F2 R2 B2 U' D",
+        source: "Listed 20f* on Jaap Scherphuis's Cayley graph page (jaapsch.net/puzzles/cayley.htm)",
+    },
+];
 
 /// All distinct antipodes reachable from the seeds by symmetry and inversion, in a fixed order.
 pub fn all() -> Vec<(usize, Cube)> {
