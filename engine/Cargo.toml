@@ -1,0 +1,25 @@
+[package]
+name = "babel"
+version = "0.1.0"
+edition = "2021"
+description = "Scrambles of Babel: a stateless archive of all 43,252,003,274,489,856,000 Rubik's Cube states"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "babel"
+path = "src/bin/babel.rs"
+
+[features]
+wasm = ["dep:wasm-bindgen"]
+
+[dependencies]
+wasm-bindgen = { version = "=0.2.130", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
