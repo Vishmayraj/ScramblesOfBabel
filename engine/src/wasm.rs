@@ -114,8 +114,8 @@ pub fn antipode_count() -> u32 {
 #[wasm_bindgen]
 pub fn antipode(n: u32) -> String {
     let all = antipodes::all();
-    let (seed, c) = all[n as usize % all.len()];
-    let e = Entry::of(c);
+    let (seed, c, _) = &all[n as usize % all.len()];
+    let (seed, e) = (*seed, Entry::of(*c));
     let j = e.to_json();
     let s = &antipodes::SEEDS[seed];
     format!("{},\"antipode\":{{\"index\":{},\"of\":{},\"name\":{},\"source\":{}}}}}", &j[..j.len() - 1], n as usize % all.len(), all.len(), json_str(s.name), json_str(s.source))

@@ -27,10 +27,10 @@ pub struct Entry {
 impl Entry {
     pub fn at(address: u128) -> Entry {
         let cube = rank::cube_at(address);
-        Entry { address, cube, solution: solver::solve(&cube).moves }
+        Entry { address, cube, solution: path_home(&cube) }
     }
     pub fn of(cube: Cube) -> Entry {
-        Entry { address: rank::address_of(&cube), cube, solution: solver::solve(&cube).moves }
+        Entry { address: rank::address_of(&cube), cube, solution: path_home(&cube) }
     }
     /// The scramble that builds this cube from solved (the inverse of the path home).
     pub fn scramble(&self) -> Vec<cube::Move> {
@@ -50,6 +50,11 @@ impl Entry {
             json_str(&self.inscription()),
         )
     }
+}
+
+/// The canonical path home: a listed antipode's known 20 moves, otherwise the two-phase solver.
+pub fn path_home(cube: &Cube) -> Vec<cube::Move> {
+    antipodes::known(cube).unwrap_or_else(|| solver::solve(cube).moves)
 }
 
 pub fn json_str(s: &str) -> String {

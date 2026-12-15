@@ -386,7 +386,7 @@ pub struct SolveOptions {
 }
 
 /// Part of the definition of "canonical": changing these changes every cube's published path.
-pub const CANONICAL: SolveOptions = SolveOptions { max_len: 20, first_budget: 4_000_000_000, refine_budget: 300_000 };
+pub const CANONICAL: SolveOptions = SolveOptions { max_len: 20, first_budget: 4_000_000_000, refine_budget: 100_000 };
 
 pub struct Solution {
     pub moves: Vec<Move>,

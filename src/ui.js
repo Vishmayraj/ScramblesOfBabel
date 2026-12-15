@@ -99,8 +99,8 @@ export class Coordinate {
       c.strip.innerHTML = digits.map((x) => `<span>${x}</span>`).join('');
       c.strip.style.transform = 'translateY(0)';
       void c.strip.offsetHeight;
-      const delay = (19 - i) * 18;
-      c.strip.style.transition = `transform 520ms var(--ease-roll) ${delay}ms`;
+      const delay = (19 - i) * 9;
+      c.strip.style.transition = `transform 380ms var(--ease-roll) ${delay}ms`;
       c.strip.style.transform = `translateY(-${steps}em)`;
       c.digit = d;
       clearTimeout(c.timer);
@@ -108,7 +108,7 @@ export class Coordinate {
         c.strip.style.transition = 'none';
         c.strip.innerHTML = `<span>${d}</span>`;
         c.strip.style.transform = 'translateY(0)';
-      }, 540 + delay);
+      }, 400 + delay);
     });
     this.seps.forEach((sp) => sp.el.classList.toggle('lead', sp.before <= lead));
   }
@@ -282,14 +282,16 @@ export class Rail {
 // ---------- sound & touch ----------
 export class Feedback {
   constructor() {
-    this.mode = 'touch'; // 'touch' -> 'both' -> 'silent'
+    // 'touch' (silent, haptics) -> 'both' (clicks) -> 'tune' (each turn a note) -> 'silent'
+    this.mode = 'touch';
     this.ctx = null;
     this.lastVib = 0;
   }
-  get sound() { return this.mode === 'both'; }
+  get sound() { return this.mode === 'both' || this.mode === 'tune'; }
+  get tune() { return this.mode === 'tune'; }
   get touch() { return this.mode !== 'silent' && !reduced(); }
   cycle() {
-    this.mode = this.mode === 'touch' ? 'both' : this.mode === 'both' ? 'silent' : 'touch';
+    this.mode = { touch: 'both', both: 'tune', tune: 'silent', silent: 'touch' }[this.mode];
     if (this.sound) this.ensure();
     return this.mode;
   }
@@ -306,6 +308,19 @@ export class Feedback {
     master.connect(comp).connect(ctx.destination);
     this.ctx = ctx;
     this.master = master;
+    // a small room for the tune: one soft echo, darkened
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.19;
+    const fbk = ctx.createGain();
+    fbk.gain.value = 0.28;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 2200;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.32;
+    delay.connect(tone).connect(fbk).connect(delay);
+    tone.connect(wet).connect(master);
+    this.room = delay;
     const len = ctx.sampleRate * 0.1;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
@@ -340,8 +355,35 @@ export class Feedback {
     osc.start(t);
     osc.stop(t + 0.06);
   }
+  // One turn: a click, or in tune mode a kalimba note chosen by the move.
+  // Faces sit on a pentatonic scale; anticlockwise rises an octave, a half turn drops one.
+  turn(m, gain = 1, pitch = 1) {
+    if (!this.tune) return this.click(gain, pitch);
+    const face = Math.floor(m / 3), pow = m % 3;
+    const semis = [0, 2, 4, 7, 9, 12][face] + (pow === 2 ? 12 : pow === 1 ? -12 : 0);
+    this.note(261.63 * 2 ** (semis / 12), 0.5 + 0.5 * gain);
+  }
+  note(f, gain = 1, when = 0) {
+    if (!this.sound || !this.ensure()) return;
+    const ctx = this.ctx, t = ctx.currentTime + when;
+    const out = ctx.createGain();
+    out.connect(this.master);
+    out.connect(this.room);
+    // fundamental, plus the bright metallic partial of a tine that dies quickly
+    [[1, 0.16, 0.9], [5.4, 0.05, 0.09], [2.01, 0.03, 0.3]].forEach(([mult, peak, decay]) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f * mult;
+      const g = ctx.createGain();
+      this.env(g, t, peak * gain, 0.002, decay);
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(t + decay + 0.05);
+    });
+  }
   thunk() {
     if (!this.sound || !this.ensure()) return;
+    if (this.tune) { this.note(130.81, 0.9); this.note(196, 0.6, 0.06); this.note(261.63, 0.5, 0.12); return; }
     const ctx = this.ctx, t = ctx.currentTime;
     const osc = ctx.createOscillator();
     osc.frequency.setValueAtTime(92, t);
@@ -424,7 +466,7 @@ export class Feedback {
     this.vibrate([30, 50, 30]);
   }
   vibrate(p) {
-    if (this.touch && navigator.vibrate) navigator.vibrate(p);
+    if (this.touch && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p);
   }
   detent() {
     this.click(0.6);

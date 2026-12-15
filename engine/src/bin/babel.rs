@@ -198,7 +198,7 @@ fn bench(count: usize) {
     let mean = times.iter().sum::<f64>() / times.len() as f64;
     println!("solve ms: mean {:.1}  median {:.1}  p95 {:.1}  max {:.1}", mean, times[times.len() / 2], times[times.len() * 95 / 100], times[times.len() - 1]);
     println!("lengths 14..20: {:?}", &lens[14..]);
-    for (i, (_, c)) in antipodes::all().iter().take(3).enumerate() {
+    for (i, (_, c, _)) in antipodes::all().iter().take(1).enumerate() {
         let t = Instant::now();
         let s = solver::solve(c);
         println!("antipode {i}: {} moves in {:.0?}", s.moves.len(), t.elapsed());

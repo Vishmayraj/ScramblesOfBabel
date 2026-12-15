@@ -23,7 +23,7 @@ const S = {
   scramble: null,      // canonical scramble (moves from Solved to this cube)
   path: null,          // facelet arrays along the scramble, path[k] after k moves
   origin: 'random',    // random | seed | ink | moves | lookup | antipode | twin | inverse | pattern | address
-  mode: 'fp',
+  mode: 'ink',
   token: 0,
   twinBase: null,      // address of Twin 01
   twinIndex: 0,        // 0..47
@@ -79,8 +79,8 @@ let writingHash = false;
 function writeHash() {
   let h;
   const fieldText = $('field').value;
-  if (S.origin === 'seed' && S.mode === 'fp' && fieldText && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
-  else if (S.origin === 'ink' && S.mode === 'ink' && inscribeSafe(fieldText) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
+  if (S.origin === 'seed' && fieldText && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
+  else if (S.origin === 'ink' && inscribeSafe(normaliseInscription(fieldText)) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
   else h = `k=${S.address}`;
   if (S.scramble && !S.building && Math.round(S.pos) !== S.scramble.length) h += `&t=${Math.round(S.pos)}`;
   writingHash = true;
@@ -95,16 +95,22 @@ function showInscription(addr, { pace = 'ambient', bright = false } = {}) {
   const el = $('ink');
   const label = $('ink-label');
   el.classList.remove('none');
-  if (addr > INSCRIPTION_LIMIT) {
-    clearInterval(el._timer);
-    label.textContent = 'Uninscribed';
-    el.classList.add('none');
-    el.classList.remove('bright');
-    el.textContent = 'This number is too large to spell in thirteen letters.';
+  clearInterval(el._timer);
+  if (S.origin === 'seed' && $('field').value) {
+    label.textContent = 'Sealed';
+    el.classList.add('none'); el.classList.remove('bright');
+    el.textContent = 'from your words. Only someone who knows them can find it.';
     el.removeAttribute('data-tip');
     return;
   }
-  label.textContent = 'Inscribed';
+  label.textContent = 'Reads';
+  if (addr > INSCRIPTION_LIMIT) {
+    el.classList.add('none');
+    el.classList.remove('bright');
+    el.textContent = 'nothing. Its number is too large to spell.';
+    el.removeAttribute('data-tip');
+    return;
+  }
   const text = readInscription(addr);
   el.dataset.tip = addr === 0n ? 'The empty inscription. Solved is the blank page.'
     : `Every address up to Cube №${formatAddress(INSCRIPTION_LIMIT)} spells something in thirteen letters or fewer. Most of it is nonsense, as in any honest library.`;
@@ -169,8 +175,8 @@ async function seek(target, perMove = 260) {
     const k = dir > 0 ? p : p - 1;
     const m = S.scramble[k];
     const after = S.path[dir > 0 ? p + 1 : p - 1];
-    if (dir > 0) await scene.animateMove(m, after, { duration: each, settle: false, onLand: () => fb.click(0.6) });
-    else await scene.animateMove(m - (m % 3) + (2 - (m % 3)), after, { duration: each, settle: false, onLand: () => fb.click(0.6) });
+    const mv = dir > 0 ? m : m - (m % 3) + (2 - (m % 3));
+    await scene.animateMove(mv, after, { duration: each, settle: false, onLand: () => fb.turn(mv, 0.6) });
     p += dir;
     S.pos = p;
     rail.setPos(p, { silent: true });
@@ -192,7 +198,7 @@ async function play() {
     const m = S.scramble[k];
     const mv = dir > 0 ? m : m - (m % 3) + (2 - (m % 3));
     const after = S.path[p + dir];
-    await scene.animateMove(mv, after, { duration: reduced() ? 0 : (mv % 3 === 1 ? 340 : 300), onLand: () => (mv % 3 === 1 ? fb.click() : fb.click()) });
+    await scene.animateMove(mv, after, { duration: reduced() ? 0 : (mv % 3 === 1 ? 340 : 300), onLand: () => fb.turn(mv) });
     p += dir;
     S.pos = p;
     rail.setPos(p, { silent: true });
@@ -228,13 +234,19 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
   rail.setPath(null);
   rail.setPos(0, { silent: true });
   const lift = scene && !reduced() && !initial && !riffle ? scene.lift(0.965, 120) : Promise.resolve();
+  // typing and first loads never wait on the solver: the cube is shown at once
+  if (scene && address != null && (initial || riffle)) {
+    scene.clearTurn();
+    if (riffle && !reduced()) { scene.flipTo(S.facelets, { duration: 140, stagger: 3, order: RIFFLE_ORDER }); fb.click(0.35); }
+    else scene.setFacelets(S.facelets);
+  }
 
-  if (!entryP && !engine) { await engineReady; entryP = engine.call('at_address', String(address)); }
+  if (!entryP) entryP = engineReady.then(() => engine.call('at_address', String(address)));
   let entry = null;
   const got = entryP.then((e) => (entry = e)).catch((err) => { entry = { error: err.message }; });
   await lift;
   if (token !== S.token) return;
-  await Promise.race([got, sleep(initial ? 1200 : 1200)]);
+  await Promise.race([got, sleep(initial || riffle ? 0 : 250)]);
   if (token !== S.token) return;
 
   if (entry?.error) { toast('That cube could not be found. Here is another.'); return go({ address: randomAddress() }); }
@@ -246,24 +258,25 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
     // solver is slow: show the final cube now, fill the rail when it arrives
     const finalFaces = facesOf(address);
     S.facelets = finalFaces;
-    scene?.setFacelets(finalFaces);
+    if (!riffle && !initial) scene?.setFacelets(finalFaces);
     scene?.lift(1, 220, (x) => x);
     await got;
     if (token !== S.token || entry?.error) return;
     adoptEntry(entry, { bright, revealInk, initial: true });
     S.pos = S.scramble.length;
     rail.setPos(S.pos, { silent: true });
-    land(token);
+    rail.animateFill?.(260);
+    land(token, { quiet: riffle || initial });
     return;
   }
   if (address == null) applyAddress(BigInt(entry.address), { bright, revealInk });
   adoptEntry(entry, { bright, revealInk, skipAddress: true });
 
   if (!scene) return;
-  if (riffle) {
+  if (riffle || initial) {
     S.pos = S.scramble.length;
     rail.setPos(S.pos, { silent: true });
-    await scene.flipTo(S.facelets, { duration: 160, stagger: 4, order: RIFFLE_ORDER });
+    if (address == null) await scene.flipTo(S.facelets, { duration: 160, stagger: 4, order: RIFFLE_ORDER });
     land(token, { quiet: true });
     return;
   }
@@ -278,13 +291,12 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
     S.pos = 0;
     rail.setPos(0, { silent: true });
     // 3. Twist into existence
-    const slow = initial;
     for (let k = 0; k < S.scramble.length; k++) {
       if (token !== S.token) return;
       const m = S.scramble[k];
-      const dur = (m % 3 === 1 ? 75 : 55) * (slow ? 2 : 1);
+      const dur = m % 3 === 1 ? 50 : 35;
       const pitch = 2 ** ((k * 12) / 1200);
-      await scene.animateMove(m, S.path[k + 1], { duration: dur, settle: k === S.scramble.length - 1, onLand: () => fb.click(0.55, pitch) });
+      await scene.animateMove(m, S.path[k + 1], { duration: dur, settle: k === S.scramble.length - 1, onLand: () => fb.turn(m, 0.55, pitch) });
       S.pos = k + 1;
       rail.setPos(S.pos, { silent: true });
     }
@@ -405,124 +417,56 @@ function updateTwin() {
   $('twin-n').textContent = `${String(S.twinIndex + 1).padStart(2, '0')} / 48`;
 }
 
-// ---------- the field: two nibs ----------
+// ---------- the field: one input ----------
+// Short text (13 letters or fewer, a–z space . , ' ! ?) is written into the address and reads back.
+// Anything else is sealed: SHA-256, one-way. The visitor never has to choose.
 const field = $('field');
-const fieldBox = $('field-box');
-let slotAdvance = 18 * 0.72;
-function measureSlots() {
-  const c = document.createElement('canvas').getContext('2d');
-  c.font = `400 18px 'Martian Mono'`;
-  slotAdvance = c.measureText('0').width + 18 * 0.12;
-  document.documentElement.style.setProperty('--slot', `${slotAdvance}px`);
-  $('slots').innerHTML = Array.from({ length: 13 }, (_, i) => `<span style="left:${i * slotAdvance}px;width:${slotAdvance - 3}px"></span>`).join('');
-  drawSlots();
+function kindOf(text) {
+  const t = normaliseInscription(text);
+  return [...t].length <= MAX_INSCRIPTION && [...t].every(isInscribable) ? 'ink' : 'fp';
 }
-function drawSlots() {
-  const v = field.value;
-  $('slots').querySelectorAll('span').forEach((s, i) => {
-    s.classList.toggle('filled', i < v.length);
-    s.classList.toggle('edge', i < v.length && v[i] === ' ' && (i === 0 || i === v.length - 1));
-  });
-}
-function flashSlot(i) {
-  const s = $('slots').children[Math.min(12, i)];
-  if (!s) return;
-  s.classList.add('flash');
-  setTimeout(() => s.classList.remove('flash'), 160);
-}
+function addressOfText(text) { return kindOf(text) === 'ink' ? inscribe(normaliseInscription(text)) : fingerprint(text); }
 let statusTimer = null;
 function status(html, ms = 2400) {
-  const el = $('mode-status');
   clearTimeout(statusTimer);
-  el.innerHTML = html;
+  $('mode-status').innerHTML = html;
   if (ms) statusTimer = setTimeout(restStatus, ms);
 }
 function restStatus() {
   const el = $('mode-status');
-  if (S.mode === 'fp') el.innerHTML = '<i data-tip="Looking this cube up gives its number, never your words.">one-way</i>';
-  else {
-    const n = [...field.value].length;
-    el.innerHTML = `<span class="fig ${n === 13 ? 'on' : ''}"><span class="on">${String(n).padStart(2, '0')}</span> / 13</span>`;
-  }
-}
-
-function setMode(mode, { rebuild = true } = {}) {
-  if (mode === S.mode) return;
-  S.mode = mode;
-  $('mode-fp').setAttribute('aria-checked', String(mode === 'fp'));
-  $('mode-ink').setAttribute('aria-checked', String(mode === 'ink'));
-  fieldBox.classList.toggle('ink-mode', mode === 'ink');
-  field.placeholder = mode === 'fp' ? 'Type anything. It is sealed, one-way.' : 'Write up to 13 letters. They can be read back.';
-  if (mode === 'ink') {
-    field.type = 'text';
-    $('hide').hidden = true;
-    const before = field.value;
-    const kept = [...normaliseInscription(before)].filter(isInscribable).slice(0, 13).join('');
-    const dropped = [...before].length - [...kept].length;
-    field.value = kept;
-    drawSlots();
-    restStatus();
-    if (dropped > 0) status(`<i>Inscriptions keep a–z, space and . , ' ! ? only. ${dropped} character${dropped > 1 ? 's' : ''} left out.</i>`);
+  const text = field.value;
+  if (!text) { el.innerHTML = ''; return; }
+  if (S.mode === 'ink') {
+    const n = [...normaliseInscription(text)].length;
+    el.innerHTML = `<span data-tip="Short and simple, so it is written into the number itself. Anyone holding this cube can read it back.">reads back <span class="fig">${n}/13</span></span>`;
   } else {
-    restStatus();
-    updateHide();
+    el.innerHTML = '<span data-tip="Too long or too fancy to write into 20 digits, so it is sealed one-way. The cube can be found from your words, never the words from the cube.">sealed · one-way</span>';
   }
-  if (rebuild && field.value) submitField(true);
 }
+function setMode(mode) { S.mode = mode; fieldBox.classList.toggle('ink-mode', mode === 'ink'); }
+const fieldBox = $('field-box');
 
 let debounce = null;
 function submitField(now = false) {
   clearTimeout(debounce);
   const run = () => {
     const text = field.value;
-    if (S.mode === 'fp') {
-      if (!text) { if (S.beforeTyping != null) go({ address: S.beforeTyping }, { origin: 'random' }); return; }
-      if (S.beforeTyping == null) S.beforeTyping = S.address;
-      const a = fingerprint(text);
-      if (a === S.address && S.origin === 'seed') return;
-      go({ address: a }, { origin: 'seed' });
-      status(`<i>Sealed. ${[...text].length} character${[...text].length === 1 ? '' : 's'}.</i>`);
-    } else {
-      if (!text) {
-        if (S.inkTyped) { go({ address: 0n }, { origin: 'ink', bright: true }); status('<i>The empty inscription is Cube №0. Solved is the blank page.</i>', 3000); }
-        return;
-      }
-      S.inkTyped = true;
-      const a = inscribeSafe(text);
-      if (a < 0n || (a === S.address && S.origin === 'ink')) return;
-      go({ address: a }, { origin: 'ink', bright: true });
-    }
+    if (!text) { if (S.beforeTyping != null) { const b = S.beforeTyping; S.beforeTyping = null; go({ address: b }, { origin: 'random' }); } return; }
+    if (S.beforeTyping == null) S.beforeTyping = S.address;
+    const kind = kindOf(text);
+    const a = addressOfText(text);
+    const origin = kind === 'ink' ? 'ink' : 'seed';
+    if (a === S.address && S.origin === origin) return;
+    go({ address: a }, { origin, bright: kind === 'ink', riffle: true });
   };
   if (now) run();
-  else debounce = setTimeout(run, 320);
+  else debounce = setTimeout(run, 280);
 }
-
-field.addEventListener('beforeinput', (e) => {
-  if (S.mode !== 'ink' || !e.data || e.inputType.startsWith('delete')) return;
-  const incoming = normaliseInscription(e.data);
-  const sel = field.selectionEnd - field.selectionStart;
-  const room = MAX_INSCRIPTION - [...field.value].length + sel;
-  const ok = [...incoming].filter(isInscribable);
-  if (ok.length !== [...incoming].length || ok.length > room || incoming !== e.data) {
-    e.preventDefault();
-    const accepted = ok.slice(0, Math.max(0, room)).join('');
-    if (accepted) {
-      const s = field.selectionStart, en = field.selectionEnd;
-      field.value = field.value.slice(0, s) + accepted + field.value.slice(en);
-      field.setSelectionRange(s + accepted.length, s + accepted.length);
-      field.dispatchEvent(new Event('input'));
-    }
-    const pos = field.selectionStart;
-    if (e.inputType === 'insertFromPaste') {
-      const left = [...incoming].length - accepted.length;
-      if (left > 0) status(`<i>Thirteen is all a cube can carry. ${left} character${left > 1 ? 's were' : ' was'} left out.</i>`);
-    } else if (ok.length !== [...incoming].length) { flashSlot(pos); status("<i>a–z, space and . , ' ! ? only</i>"); }
-    else if (ok.length > room) { flashSlot(12); status('<i>Thirteen is all a cube can carry.</i>'); }
-  }
-});
 field.addEventListener('input', () => {
-  if (S.mode === 'ink') { drawSlots(); restStatus(); }
-  updateHide();
+  const k = field.value ? kindOf(field.value) : 'ink';
+  if (k !== S.mode && field.value) fb.detent?.();
+  setMode(k);
+  restStatus();
   submitField();
 });
 field.addEventListener('keydown', (e) => {
@@ -531,28 +475,15 @@ field.addEventListener('keydown', (e) => {
 });
 let firstFocus = true;
 field.addEventListener('focus', () => {
-  if (firstFocus) { firstFocus = false; status('<i>Worked out on this device. Nothing you type leaves it.</i>', 3000); }
+  if (firstFocus && !field.value) { firstFocus = false; status('<i>Worked out on this device. Nothing you type leaves it.</i>', 3000); }
 });
-function updateHide() {
-  const show = S.mode === 'fp' && field.value.length > 0;
-  $('hide').hidden = !show;
-  $('hide').textContent = field.type === 'password' ? 'Show' : 'Hide';
-}
-$('hide').addEventListener('click', () => {
-  field.type = field.type === 'password' ? 'text' : 'password';
-  updateHide();
-});
-$('mode-fp').addEventListener('click', () => setMode('fp'));
-$('mode-ink').addEventListener('click', () => setMode('ink'));
-$('mode-fp').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { setMode('ink'); $('mode-ink').focus(); } });
-$('mode-ink').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { setMode('fp'); $('mode-fp').focus(); } });
 $('ink').addEventListener('click', () => {
-  if (S.address > INSCRIPTION_LIMIT) return;
-  setMode('ink', { rebuild: false });
+  if (S.address > INSCRIPTION_LIMIT || S.origin === 'seed') return;
   field.value = readInscription(S.address);
-  drawSlots();
+  setMode('ink');
   restStatus();
   S.origin = 'ink';
+  S.beforeTyping = null;
   $('ink').classList.add('bright');
   field.focus();
   writeHash();
@@ -624,7 +555,18 @@ document.querySelectorAll('.drawer').forEach((d) => {
   d.addEventListener('pointerup', (e) => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; d.style.transform = ''; if (dy > 80) toggleDrawer(null); });
 });
 
+// digits spin and lock left to right, like the odometer
+function rollDigits(el, text) {
+  clearInterval(el._roll);
+  const t0 = performance.now();
+  el._roll = setInterval(() => {
+    const locked = Math.floor((performance.now() - t0 - 120) / 26);
+    el.textContent = [...text].map((ch, i) => (ch === ',' || i < locked ? ch : String((Math.random() * 10) | 0))).join('');
+    if (locked >= text.length) clearInterval(el._roll);
+  }, 30);
+}
 function onDrawerOpen(id) {
+  if (id === 'drawer-about' && !reduced()) rollDigits($('about-total'), '43,252,003,274,489,856,000');
   if (id === 'drawer-lookup') { lookupMode(lkMode); }
   if (id === 'drawer-pattern') { S.painting = true; scene?.clearTurn(); scene?.setFacelets(ptNet.values); patternChanged(); }
 }
@@ -838,10 +780,10 @@ $('pt-current').addEventListener('click', () => { ptNet.set(S.facelets); pattern
 const pop = $('share-pop');
 function openPopover(anchor) {
   if (!pop.hidden) { closePopover(); return; }
-  $('copy-seed').hidden = !(S.origin === 'seed' && S.mode === 'fp' && field.value);
+  $('copy-seed').hidden = !(S.origin === 'seed' && field.value);
   $('seed-warn').hidden = $('copy-seed').hidden;
-  $('copy-ink').hidden = S.mode !== 'ink';
-  $('print-ink-row').hidden = S.mode !== 'ink';
+  $('copy-ink').hidden = S.origin !== 'ink';
+  $('print-ink-row').hidden = S.origin !== 'ink';
   $('copy-link').textContent = navigator.share && matchMedia('(pointer: coarse)').matches ? 'Share cube link…' : 'Copy cube link';
   pop.hidden = false;
   const r = anchor.getBoundingClientRect();
@@ -936,7 +878,7 @@ async function saveStory() {
   g.font = "italic 400 32px 'Source Serif 4'";
   g.fillStyle = '#E8E3D6';
   if (S.origin === 'seed') g.fillText('The fingerprint of a phrase. Paint it and find its number.', 96, 1700);
-  else if (S.origin === 'ink' || S.mode === 'ink') {
+  else if (S.origin === 'ink') {
     if ($('print-ink').checked && S.address <= INSCRIPTION_LIMIT) {
       g.font = "600 30px 'Source Serif 4'"; g.fillStyle = '#9A968A'; g.fillText('INSCRIBED', 96, 1700);
       g.font = "400 48px 'Martian Mono'"; g.fillStyle = '#E8E3D6'; g.fillText(`“${readInscription(S.address)}”`, 300, 1704);
@@ -974,10 +916,11 @@ function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); 
 // ---------- sound / about / keys ----------
 function cycleSound() {
   const m = fb.cycle();
-  const label = m === 'both' ? 'Sound on' : 'Sound off';
+  const label = { both: 'Sound: clicks', tune: 'Sound: tune', touch: 'Sound off', silent: 'Silent' }[m];
   $('sound').textContent = label;
-  $('sound-m').textContent = m === 'both' ? 'Sound on' : m === 'touch' ? 'Touch on' : 'Silent';
-  toast(m === 'both' ? 'Sound and touch on.' : m === 'touch' ? 'Sound off. Touch on.' : 'Silent.');
+  $('sound-m').textContent = label;
+  toast({ both: 'Clicks on. Every turn lands with a click.', tune: 'Tune on. Every cube plays its own melody on its way home.', touch: 'Sound off.', silent: 'Silent. No sound, no vibration.' }[m]);
+  if (m === 'tune' && S.scramble?.length) S.scramble.slice(0, 5).forEach((mv, i) => setTimeout(() => fb.turn(mv), i * 140));
 }
 $('sound').addEventListener('click', cycleSound);
 $('sound-m').addEventListener('click', cycleSound);
@@ -1029,7 +972,6 @@ document.addEventListener('keydown', (e) => {
     Home: () => seek(0, 400), End: () => seek(d, 400),
     ' ': () => play(),
     '/': () => field.focus(),
-    t: () => setMode(S.mode === 'fp' ? 'ink' : 'fp'),
     r: another, a: antipode, i: inverse,
     s: () => twin(1), S: () => twin(-1),
     l: () => toggleDrawer('drawer-lookup'),
@@ -1076,7 +1018,6 @@ const engineReady = new Promise((r) => { engineReadyResolve = r; });
 function boot() {
   bindTooltips();
   makeGrain();
-  measureSlots();
   restStatus();
   coord.measure();
   // 1. synchronous first paint: the hash becomes an address and a cube by arithmetic alone
@@ -1085,18 +1026,18 @@ function boot() {
   if (h?.error === 'smudged') { toast('That link is smudged. Here is another cube instead.'); h = null; }
   const start = h?.address ?? randomAddress();
   let origin = 'random';
-  if (h?.kind === 'seed') { origin = 'seed'; field.value = h.text; field.type = 'password'; S.beforeTyping = null; }
-  if (h?.kind === 'ink') { setMode('ink', { rebuild: false }); field.value = h.text; S.inkTyped = true; drawSlots(); restStatus(); origin = 'ink'; }
+  if (h?.kind === 'seed') { origin = 'seed'; field.value = h.text; setMode('fp'); restStatus(); }
+  if (h?.kind === 'ink') { origin = 'ink'; field.value = h.text; setMode('ink'); restStatus(); }
   if (h?.kind === 'moves') origin = 'moves';
   if (h?.kind === 'k') origin = 'address';
   if (h?.mods?.t != null) pendingT = Number(h.mods.t);
-  updateHide();
+  S.origin = origin;
   applyAddress(start, { initial: true, bright: origin === 'ink', revealInk: false });
   S.origin = origin;
   showDepth(0, { pending: true });
   layoutStage();
   addEventListener('resize', layoutStage);
-  document.fonts?.ready.then(() => { measureSlots(); coord.measure(); layoutStage(); });
+  document.fonts?.ready.then(() => { coord.measure(); layoutStage(); });
 
   // 2. the engine (wasm, in a worker)
   import('./engine-client.js').then((m) => {
@@ -1127,8 +1068,7 @@ function boot() {
     if (writingHash) return;
     const n = parseHash();
     if (!n || n.error) return;
-    if (n.kind === 'seed') { setMode('fp', { rebuild: false }); field.value = n.text; field.type = 'password'; updateHide(); }
-    if (n.kind === 'ink') { setMode('ink', { rebuild: false }); field.value = n.text; S.inkTyped = true; drawSlots(); restStatus(); }
+    if (n.kind === 'seed' || n.kind === 'ink') { field.value = n.text; setMode(n.kind === 'ink' ? 'ink' : 'fp'); restStatus(); }
     go({ address: n.address }, { origin: n.kind === 'seed' ? 'seed' : n.kind === 'ink' ? 'ink' : 'address', bright: n.kind === 'ink' });
   });
 }
