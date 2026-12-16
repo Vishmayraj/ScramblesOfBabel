@@ -3,7 +3,6 @@
 // stickers are recoloured to the new state. So the scene is always exactly a facelet array.
 
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { STICKERS, SYMMETRIES } from './engine/facelets.js';
 
@@ -81,20 +80,190 @@ function letterTexture(hex, letter, dark) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  // ExtrudeGeometry UVs are shape coordinates (−0.42…0.42); map them onto 0…1
-  t.repeat.set(1 / 0.84, 1 / 0.84);
-  t.offset.set(0.5, 0.5);
-  return t;
+  return t; // tile UVs run 0…1 across the piece's face
 }
 
-function roundedRect(side, r) {
-  const s = new THREE.Shape(), h = side / 2;
-  s.moveTo(-h + r, -h);
-  s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r);
-  s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h);
-  s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r);
-  s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
-  return s;
+// Moulded speed-cube plastic: satin, with a soft sheen rather than a lacquered shine.
+function plastic(opts) {
+  return new THREE.MeshPhysicalMaterial({ roughness: 0.38, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.26, specularIntensity: 0.6, envMapIntensity: 1.6, ...opts });
+}
+
+// ---------- the pieces (a stickerless speed cube: the colour is the plastic) ----------
+// Every cubie is a white inner body (the part that hooks into the core) wearing one coloured
+// shell tile per outer face. Tiles fill their whole cell, so neighbours touch with no gap; the
+// seams are only the creases where two rounded tile edges meet. Where the rounded corners of a
+// centre, its edges and a corner meet, a small pocket shows the white plastic underneath.
+const SHELL = 0.16;        // depth of the coloured shell under each face
+const BODY_TOP = 0.095;    // the white body's outer face sits this far below the surface
+const BODY_IN = 0.4985;    // a body's inner faces (a hair inside the cell, so shells read proud)
+const BEV_SEAM = 0.031;    // rounding where two pieces meet
+const BEV_EDGE = 0.022;    // rounding of the cube's own edges (half of it per tile: they meet mitred)
+const CORNER_SEGS = 9, BEV_SEGS = 5;
+const R_CUBE = 0.018, R_MIX = 0.03;                  // tile corners on the cube's edges
+const R_INNER = { 2: 0.12, 3: 0.23, 4: 0.4 };     // corners between two seams: corner / edge / centre
+const SQUIRCLE = { 2: 2.2, 3: 2.5, 4: 2.7 };        // superellipse exponent of those corners
+const DOME = 0.016;        // the centre cap's gentle slope up to its middle
+
+// One ring of a tile's outline. d / h: per-side inset and drop for sides R, T, L, B.
+const CORNER_SIGN = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+const CORNER_SIDES = [[0, 1], [2, 1], [2, 3], [0, 3]]; // [x-side, y-side] of each corner
+function ringPoints(radii, expo, d, h, scale, dz, out) {
+  const x1 = 0.5 - d[0], y1 = 0.5 - d[1], x0 = -0.5 + d[2], y0 = -0.5 + d[3];
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  const lim = Math.min(x1 - x0, y1 - y0) / 2;
+  for (let i = 0; i < 4; i++) {
+    const [sx, sy] = CORNER_SIGN[i], [ix, iy] = CORNER_SIDES[i];
+    const r = Math.min(lim, Math.max(0, radii[i] - (d[ix] + d[iy]) / 2));
+    const cx = sx > 0 ? x1 - r : x0 + r, cy = sy > 0 ? y1 - r : y0 + r;
+    for (let j = 0; j <= CORNER_SEGS; j++) {
+      const phi = (i + j / CORNER_SEGS) * Math.PI / 2;
+      const c = Math.cos(phi), s = Math.sin(phi);
+      const px = cx + r * Math.sign(c) * Math.abs(c) ** (2 / expo);
+      const py = cy + r * Math.sign(s) * Math.abs(s) ** (2 / expo);
+      const drop = c * c * h[ix] + s * s * h[iy];
+      out.push(mx + (px - mx) * scale, my + (py - my) * scale, dz - drop);
+    }
+  }
+  return out;
+}
+
+// A coloured shell tile in its holder's frame (x, y across the face, z out; top at z = 0).
+// edges[R,T,L,B]: true where that side is the cube's own edge (mitred to the neighbouring
+// tile of the same piece), false where it meets another piece (rounded, then straight down).
+function tileGeometry(edges, radii, expo, dome) {
+  const P = 4 * (CORNER_SEGS + 1);
+  const pos = [];
+  const top = edges.map((e) => (e ? BEV_EDGE : BEV_SEAM));
+  const zero = [0, 0, 0, 0];
+  const K = dome ? 7 : 2;
+  for (let k = 0; k <= K; k++) { // the cap, from its middle out
+    const s = k / K;
+    ringPoints(radii, expo, top, zero, s, dome * (1 - s * s), pos);
+  }
+  for (let j = 1; j <= BEV_SEGS; j++) { // the rounded rim
+    const t = j / BEV_SEGS;
+    const d = [], h = [];
+    edges.forEach((e, k) => {
+      const a = t * (e ? Math.PI / 4 : Math.PI / 2), b = e ? BEV_EDGE : BEV_SEAM;
+      d[k] = b * (1 - Math.sin(a)); h[k] = b * (1 - Math.cos(a));
+    });
+    ringPoints(radii, expo, d, h, 1, 0, pos);
+  }
+  const deep = edges.map((e) => (e ? SHELL : 0)); // mitre at 45° on the cube's edges, wall elsewhere
+  ringPoints(radii, expo, deep, [SHELL, SHELL, SHELL, SHELL], 1, 0, pos);
+  const rings = pos.length / 3 / P;
+  const uv = [];
+  for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] + 0.5, pos[i + 1] + 0.5);
+  const index = [];
+  for (let r = 0; r < rings - 1; r++) for (let i = 0; i < P; i++) {
+    const a = r * P + i, b = r * P + (i + 1) % P, c = a + P, e = b + P;
+    index.push(a, c, e, a, e, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+// The highlight: a thin ring that follows the tile's outline (dark edged, so it reads on white too).
+function outlineGeometry(radii, expo, dome) {
+  const P = 4 * (CORNER_SEGS + 1);
+  const pos = [], col = [];
+  const steps = [[0.05, 0.12], [0.06, 1], [0.088, 1], [0.098, 0.12]];
+  for (const [d, shade] of steps) {
+    const s = 1 - (d - BEV_SEAM) / (0.5 - BEV_SEAM);
+    ringPoints(radii, expo, [d, d, d, d], [0, 0, 0, 0], 1, 0.004 + dome * (1 - s * s), pos);
+    for (let i = 0; i < P; i++) col.push(shade, shade, shade);
+  }
+  const index = [];
+  for (let r = 0; r < steps.length - 1; r++) for (let i = 0; i < P; i++) {
+    const a = r * P + i, b = r * P + (i + 1) % P;
+    index.push(a, b, b + P, a, b + P, a + P);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(index);
+  return g;
+}
+
+// A cubie's white inner body: a box whose outer faces sit under the shells and whose inner
+// faces carry one shared drawing of the mechanism (UVs in cube coordinates, so the circular
+// track and the core's hub line up across pieces whenever a turn opens the cube).
+function bodyGeometry(x, y, z) {
+  const p = [x, y, z];
+  const pos = [], uv = [], nrm = [], index = [];
+  const lo = p.map((v) => (v === -1 ? -0.5 + BODY_TOP : -BODY_IN));
+  const hi = p.map((v) => (v === 1 ? 0.5 - BODY_TOP : BODY_IN));
+  for (let a = 0; a < 3; a++) for (const sgn of [-1, 1]) {
+    const b = (a + 1) % 3, c = (a + 2) % 3;
+    const base = pos.length / 3;
+    const corners = [[lo[b], lo[c]], [hi[b], lo[c]], [hi[b], hi[c]], [lo[b], hi[c]]];
+    for (const [vb, vc] of corners) {
+      const v = [0, 0, 0];
+      v[a] = sgn > 0 ? hi[a] : lo[a]; v[b] = vb; v[c] = vc;
+      pos.push(...v);
+      const n = [0, 0, 0]; n[a] = sgn; nrm.push(...n);
+      uv.push((p[b] + vb + 1.5) / 3, (p[c] + vc + 1.5) / 3);
+    }
+    if (sgn > 0) index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    else index.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  return g;
+}
+
+// The mechanism seen mid-turn: white plastic, the pieces' outlines, the circular track the layer
+// rides on, and the core's hub with its screw.
+function mechanismTextures() {
+  const S = 1024, u = S / 3, mid = S / 2;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const h = document.createElement('canvas'); // height map for the bump
+  h.width = h.height = S;
+  const k = h.getContext('2d');
+  g.fillStyle = '#F1EFEA'; g.fillRect(0, 0, S, S);
+  k.fillStyle = '#808080'; k.fillRect(0, 0, S, S);
+  const ring = (r, w, col, hcol) => {
+    g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(mid, mid, r * u, 0, Math.PI * 2); g.stroke();
+    k.strokeStyle = hcol; k.lineWidth = w; k.beginPath(); k.arc(mid, mid, r * u, 0, Math.PI * 2); k.stroke();
+  };
+  // the raised turning track and its groove
+  ring(1.22, 0.16 * u, '#F7F6F2', '#9A9A9A');
+  ring(1.22, 0.035 * u, '#D3CFC6', '#4A4A4A');
+  ring(0.86, 0.03 * u, '#DAD6CE', '#555555');
+  ring(1.62, 0.028 * u, '#D6D2C9', '#505050');
+  ring(1.92, 0.05 * u, '#F7F6F2', '#A0A0A0');
+  ring(1.92, 0.016 * u, '#D9D5CC', '#5A5A5A');
+  // the core's hub, a little proud, with its screw
+  g.fillStyle = '#E8E5DE'; g.beginPath(); g.arc(mid, mid, 0.42 * u, 0, Math.PI * 2); g.fill();
+  k.fillStyle = '#A8A8A8'; k.beginPath(); k.arc(mid, mid, 0.42 * u, 0, Math.PI * 2); k.fill();
+  ring(0.42, 0.02 * u, '#C9C4BA', '#505050');
+  g.fillStyle = '#BDB7AC'; g.beginPath(); g.arc(mid, mid, 0.1 * u, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#8F897F'; g.beginPath(); g.arc(mid, mid, 0.055 * u, 0, Math.PI * 2); g.fill();
+  k.fillStyle = '#2A2A2A'; k.beginPath(); k.arc(mid, mid, 0.1 * u, 0, Math.PI * 2); k.fill();
+  // where one piece ends and the next begins
+  for (const t of [1, 2]) {
+    for (const [ctx, col, w] of [[g, '#C8C3B9', 0.022 * u], [k, '#303030', 0.022 * u]]) {
+      ctx.fillStyle = col;
+      ctx.fillRect(t * u - w / 2, 0, w, S);
+      ctx.fillRect(0, t * u - w / 2, S, w);
+    }
+  }
+  const tex = (canvas, srgb) => {
+    const t = new THREE.CanvasTexture(canvas);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  return { map: tex(c, true), bump: tex(h, false) };
 }
 
 export class CubeScene {
@@ -116,7 +285,7 @@ export class CubeScene {
     scene.environmentIntensity = 0.35;
     this.scene = scene;
 
-    const key = new THREE.DirectionalLight(0xfff1de, 2.4);
+    const key = new THREE.DirectionalLight(0xfff1de, 1.55);
     key.position.set(4.5, 6.5, 5.0);
     key.castShadow = true;
     const big = devicePixelRatio >= 2 && matchMedia('(pointer: fine)').matches;
@@ -133,6 +302,10 @@ export class CubeScene {
     const rim = new THREE.DirectionalLight(0xffffff, 1.3);
     rim.position.set(-2.5, 4, -6);
     scene.add(rim);
+    // a nearby lamp: its fall-off grades each face the way a desk light does a real cube
+    const lamp = new THREE.PointLight(0xfff3e4, 12, 0, 2);
+    lamp.position.set(2.2, 4.6, 3.4);
+    scene.add(lamp);
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.42, color: 0x000000 }));
     ground.rotation.x = -Math.PI / 2;
@@ -153,43 +326,61 @@ export class CubeScene {
     this.pivot = new THREE.Group();
     this.inner.add(this.pivot);
 
-    const bodyGeo = new RoundedBoxGeometry(0.98, 0.98, 0.98, 4, 0.085);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.55, metalness: 0 });
-    const stickerGeo = new THREE.ExtrudeGeometry(roundedRect(0.84, 0.11), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
-    const outlineGeo = new THREE.PlaneGeometry(0.9, 0.9);
-    this.plainMats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45 }));
+    const mech = mechanismTextures();
+    const bodyMat = new THREE.MeshStandardMaterial({ map: mech.map, bumpMap: mech.bump, bumpScale: 1.2, color: 0xffffff, roughness: 0.58, metalness: 0 });
+    this.plainMats = STICKER_HEX.map((hex) => plastic({ color: new THREE.Color(hex) }));
     this.mats = this.plainMats;
     this.letterMats = null;
     this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9 });
-    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
     this.cubies = new Map(); // "x,y,z" -> group
+    const addBody = (parent, x, y, z) => {
+      const body = new THREE.Mesh(bodyGeometry(x, y, z), bodyMat);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      parent.add(body);
+    };
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
       if (!x && !y && !z) continue;
       const g = new THREE.Group();
       g.position.set(x, y, z);
       g.userData.home = new THREE.Vector3(x, y, z);
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      g.add(body);
+      addBody(g, x, y, z);
       this.inner.add(g);
       this.cubies.set(`${x},${y},${z}`, g);
     }
+    addBody(this.inner, 0, 0, 0); // the core: never turns, fills the middle so the cube never shows through
+
+    // tile shapes, shared between every tile cut the same way
+    const tileGeos = new Map(), outlineGeos = new Map();
     this.stickers = STICKERS.map((s) => {
       const g = this.cubies.get(s.pos.join(','));
       const n = new THREE.Vector3(...s.normal);
+      const p = new THREE.Vector3(...s.pos);
       const holder = new THREE.Group();
       // a consistent "up" on every face so sticker letters read upright
       const up = Math.abs(n.y) > 0.5 ? new THREE.Vector3(0, 0, -n.y) : new THREE.Vector3(0, 1, 0);
       const xAxis = new THREE.Vector3().crossVectors(up, n).normalize();
       holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, up, n));
-      holder.position.copy(n).multiplyScalar(0.486);
-      const mesh = new THREE.Mesh(stickerGeo, this.mats[s.face]);
+      holder.position.copy(n).multiplyScalar(0.5);
+      // which of the tile's sides (R T L B in the holder) are the cube's own edges
+      const px = Math.round(p.dot(xAxis)), py = Math.round(p.dot(up));
+      const edges = [px === 1, py === 1, px === -1, py === -1];
+      const seams = edges.filter((e) => !e).length; // 2 corner, 3 edge, 4 centre
+      const radii = CORNER_SIDES.map(([ix, iy]) => (edges[ix] && edges[iy] ? R_CUBE : edges[ix] || edges[iy] ? R_MIX : R_INNER[seams]));
+      const dome = seams === 4 ? DOME : 0;
+      const key = edges.join();
+      if (!tileGeos.has(key)) {
+        tileGeos.set(key, tileGeometry(edges, radii, SQUIRCLE[seams], dome));
+        outlineGeos.set(key, outlineGeometry(radii, SQUIRCLE[seams], dome));
+      }
+      const mesh = new THREE.Mesh(tileGeos.get(key), this.mats[s.face]);
       mesh.castShadow = true;
+      mesh.receiveShadow = true;
       holder.add(mesh);
-      const outline = new THREE.Mesh(outlineGeo, this.outlineMat);
-      outline.position.z = 0.002;
+      const outline = new THREE.Mesh(outlineGeos.get(key), this.outlineMat);
+      outline.renderOrder = 2;
       outline.visible = false;
       holder.add(outline);
       g.add(holder);
@@ -228,9 +419,7 @@ export class CubeScene {
   }
   setLetters(on) {
     if (on && !this.letterMats) {
-      this.letterMats = STICKER_HEX.map((hex, i) => new THREE.MeshPhysicalMaterial({
-        map: letterTexture(hex, 'WRGYOB'[i], i === 0 || i === 3 || i === 4), color: 0xffffff, roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45,
-      }));
+      this.letterMats = STICKER_HEX.map((hex, i) => plastic({ map: letterTexture(hex, 'WRGYOB'[i], i === 0 || i === 3 || i === 4), color: 0xffffff }));
     }
     this.mats = on ? this.letterMats : this.plainMats;
     this.stickers.forEach((st, i) => this.paint(i, st.color));
