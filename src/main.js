@@ -742,7 +742,7 @@ field.addEventListener('input', () => {
   seen();
 });
 field.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); submitField(true); }
+  if (e.key === 'Enter') { e.preventDefault(); submitField(true); field.blur(); } // Enter means done: commit and put the keyboard away
   if (e.key === 'Escape') field.blur();
 });
 field.addEventListener('focus', () => {
@@ -1122,7 +1122,7 @@ $('pt-current').addEventListener('click', () => { ptNet.set(S.facelets); pattern
 // Share opens on a live preview of the Story image; Copy and Save confirm in place.
 const pop = $('share-pop');
 const story = { key: null, canvas: null, blob: null, busy: null };
-function storyKey() { return `${S.address}|${document.documentElement.dataset.theme}|${true}|${S.origin}`; }
+function storyKey() { return `${S.address}|${document.documentElement.dataset.theme}|${cubeLink()}`; }
 function storyCanvas() {
   const k = storyKey();
   if (story.key === k && story.canvas) return Promise.resolve(story.canvas);
@@ -1214,7 +1214,8 @@ async function nativeShare() {
   const blob = story.blob ?? await storyBlob();
   const file = blob && new File([blob], `cube-${S.address}.png`, { type: 'image/png' });
   try {
-    if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ ...data, files: [file] });
+    // many apps drop the url when an image rides along, so the link goes in the text itself
+    if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ title: data.title, text: `${data.text}\n${data.url}`, files: [file] });
     else await navigator.share(data);
     closePopover();
   } catch { /* the visitor closed the sheet */ }
@@ -1294,13 +1295,18 @@ async function makeStory() {
   for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) g.fillRect(qx + (col + 1) * cell, qy + (r + 1) * cell, Math.ceil(cell), Math.ceil(cell));
   g.font = "400 30px 'Martian Mono'";
   g.fillStyle = muted;
-  const short = `${location.host}${location.pathname.replace(/\/$/, '')}`;
-  let ls = 30;
+  // this cube's own link, readable: the site on one line, the cube's part on the next
+  const site = `${location.host}${location.pathname.replace(/\/$/, '')}/`;
+  const tail = cubeLink().slice(baseUrl().length);
+  const fit = (t, size) => { g.font = `400 ${size}px 'Martian Mono'`; while (g.measureText(t).width > 640 && size > 14) g.font = `400 ${--size}px 'Martian Mono'`; return size; };
+  const ls = Math.min(fit(site, 28), fit(tail, 28));
   g.font = `400 ${ls}px 'Martian Mono'`;
-  while (g.measureText(short).width > 640 && ls > 16) { ls -= 1; g.font = `400 ${ls}px 'Martian Mono'`; }
-  g.fillText(short, 96, 1690);
+  g.fillText(site, 96, 1668);
+  g.fillStyle = ink;
+  g.fillText(tail, 96, 1668 + ls + 12);
+  g.fillStyle = muted;
   g.font = "italic 400 30px 'Source Serif 4'";
-  g.fillText('Scan to open this exact cube.', 96, 1740);
+  g.fillText('Scan to open this exact cube.', 96, 1760);
   return c;
 }
 // No cube has that sticker there: buzz, don't lecture.

@@ -346,6 +346,20 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
   .drawer.open { transform: none; transition: transform 420ms var(--ease-out); }
   .popover { left: 0 !important; right: 0; bottom: 0 !important; top: auto !important; width: auto; border-radius: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .segmented.small { width: 190px; }
+  /* phones: calmer, smaller register (the cube gets the room) */
+  .topbar { height: 44px; }
+  .label-row { margin-bottom: 6px; font-size: 13px; }
+  .inscription-line { margin-top: 6px; }
+  .rail-row { margin-top: 4px; }
+  .rail { height: 34px; }
+  .rail-readout { font-size: 11px; height: 14px; margin-top: 0; }
+  .controls { margin-top: 6px; }
+  .field, #field { height: 42px; }
+  #field { font-size: 16px; }
+  .field-help { font-size: 12px; margin-top: 4px; min-height: 17px; }
+  .field-help .textbtn { font-size: 12px; }
+  .actions { margin-top: 8px; gap: 6px; }
+  .actions .btn { height: 42px; font-size: 14px; }
 }
 
 /* ---------- phone landscape ---------- */

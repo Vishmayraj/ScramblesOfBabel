@@ -69,7 +69,7 @@ export class Coordinate {
     const c = document.createElement('canvas').getContext('2d');
     c.font = `300 100px 'Martian Mono'`;
     const advance = (c.measureText('0').width / 100) || 0.6;
-    let size = two ? Math.min(48, columnWidth / (14 * advance * 0.98)) : Math.min(56, columnWidth / (26 * advance * 0.98));
+    let size = two ? Math.min(columnWidth < 450 ? 34 : 48, columnWidth / (14 * advance * 0.98)) : Math.min(56, columnWidth / (26 * advance * 0.98));
     this.size = size;
     if (this.cap) size = Math.min(size, this.cap);
     document.documentElement.style.setProperty('--coord-size', `${Math.floor(size)}px`);
