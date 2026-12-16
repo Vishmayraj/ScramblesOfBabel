@@ -32,20 +32,20 @@
 }
 /* Three colours, all solid: Light, Dark, and one Lavender accent. Paper is Dark ink on Light ground;
  * Night swaps them. Greys are Light and Dark mixed, never new hues. */
-:root { --light: #F3F1EC; --dark: #17161B; --accent: #B8A4F4; --on-accent: #17161B; }
+:root { --light: #FFFFFF; --dark: #1D1D21; --accent: #B8A4F4; --on-accent: #1D1D21; }
 :root[data-theme="paper"] {
   --plate-black: var(--light);
-  --sleeve: var(--light); --sleeve-pressed: #E4E2DD;
-  --hairline: #D2D0CD; --hairline-strong: #908F8E;
-  --emulsion: var(--dark); --muted: #5D5C5E; --faint: #908F8E; --on-ink: var(--light);
+  --sleeve: var(--light); --sleeve-pressed: #EFEFEF;
+  --hairline: #DDDDDE; --hairline-strong: #99999B;
+  --emulsion: var(--dark); --muted: #656568; --faint: #99999B; --on-ink: var(--light);
   --shadow-ui: rgba(23, 22, 27, 0.14);
   color-scheme: light;
 }
 :root[data-theme="night"] {
   --plate-black: var(--dark);
-  --sleeve: var(--dark); --sleeve-pressed: #262529;
-  --hairline: #38373A; --hairline-strong: #7A7879;
-  --emulsion: var(--light); --muted: #ADABA9; --faint: #7A7879; --on-ink: var(--dark);
+  --sleeve: var(--dark); --sleeve-pressed: #2D2D30;
+  --hairline: #3F3F42; --hairline-strong: #838385;
+  --emulsion: var(--light); --muted: #B7B7B8; --faint: #838385; --on-ink: var(--dark);
   --shadow-ui: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
@@ -405,4 +405,29 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
 @keyframes about-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   #drawer-about.open .about > *, #drawer-about.open .about-steps li, .about-more[open] * { animation: none !important; }
+}
+
+/* ---------- front page (DESIGN.md › Front page) ---------- */
+.front { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 40px 16px calc(32px + env(safe-area-inset-bottom)); overflow-y: auto; background: var(--plate-black); color: var(--emulsion); transition: opacity 260ms var(--ease-ui); }
+:root[data-front="on"] .front, .front.leaving { display: flex; }
+.front.leaving { opacity: 0; pointer-events: none; }
+.emblem { width: 92px; height: 103px; margin: 0 0 14px; overflow: visible; flex: 0 0 auto; }
+.emblem .rim { fill: none; stroke: var(--emulsion); stroke-width: 1.6; stroke-linejoin: round; }
+.emblem .f { fill: transparent; stroke: var(--emulsion); stroke-width: 0.8; stroke-linejoin: round; transition: fill 200ms var(--ease-ui) var(--d, 0ms); }
+.emblem .f.on { fill: var(--emulsion); }
+.front-title { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 17px; letter-spacing: 0.01em; margin: 0 0 26px; }
+.front-links { display: flex; flex-direction: column; align-items: center; }
+.front-links button { position: relative; font-family: var(--serif); font-size: 21px; font-variation-settings: 'opsz' 21; color: var(--muted); padding: 10px 28px; min-height: 48px; transition: color 160ms var(--ease-ui), filter 240ms var(--ease-ui), opacity 240ms var(--ease-ui); }
+.front-links button::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 0; height: 2px; background: var(--accent); transform: translateX(-50%); transition: width 220ms var(--ease-out); }
+.front-links button:hover, .front-links button:focus-visible { color: var(--emulsion); }
+.front-links button:hover::after, .front-links button:focus-visible::after { width: 28px; }
+.front-links button:focus-visible { outline: none; }
+/* the blur: whatever you point at comes into focus; everything else goes soft */
+.front-links:has(button:hover) button:not(:hover), .front-links:has(button:focus-visible) button:not(:focus-visible) { filter: blur(1.6px); opacity: 0.5; }
+.front-total { font-family: var(--mono); font-weight: 300; font-size: 13px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--faint); margin: 30px 0 6px; }
+.front-foot { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--muted); margin: 0; text-align: center; }
+@media (max-height: 640px) { .emblem { width: 64px; height: 72px; } .front-title { margin-bottom: 14px; } .front-links button { font-size: 19px; min-height: 44px; padding: 8px 24px; } .front-total { margin-top: 18px; } }
+@media (prefers-reduced-motion: reduce) {
+  .front, .emblem .f, .front-links button, .front-links button::after { transition: none; }
+  .front-links:has(button:hover) button:not(:hover), .front-links:has(button:focus-visible) button:not(:focus-visible) { filter: none; }
 }

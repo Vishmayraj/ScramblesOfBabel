@@ -168,12 +168,27 @@ Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny.
 **What it must never look like:** a SaaS landing page; a crypto dashboard; a speedcubing timer; a three.js demo with a gradient sky. Purple only as the one Lavender accent (Colors › revision 3), never as a gradient or glow. No gradient text, no glassmorphism or backdrop blur, no neon edge glow, no emoji, no confetti, no rounded pill buttons, no card grids, no eyebrow/kicker labels above headings, no "AI sparkle" iconography, no drop-shadowed floating panels, no stock "space" starfields.
 
 **Key Characteristics:**
-- A flat Light ground by day (Paper) or a flat Dark ground by night (Night); the lit cube and one Lavender accent are the only colour on screen.
+- A flat white ground by day (Paper) or a flat soft-black ground by night (Night); the lit cube and one Lavender accent are the only colour on screen.
 - A fixed-width, zero-padded 20-digit catalogue number as the headline. Always 26 characters wide.
 - A 0–20 rail (God's number) that never changes length; unreachable moves are drawn as unexposed.
 - One signature motion, **The Build**: every new cube is twisted into existence from Solved, move by move, never cut or faded in.
 - Serif voice for words, monospace only for figures and move notation (data, not costume).
 - Panels slide over the stage; the stage never reflows.
+
+## Front page (revision 3)
+A bare address (no `#`) opens a quiet index before the desk. Any `#k=`, `#ink=`, `#seed=` or `#moves=` link skips it, because a shared cube should open on that cube.
+- **Order, centred, top to bottom:** the emblem, the italic wordmark, six links, the total (mono, faint) and one italic line: "Every way a cube can be turned already has a number."
+- **The links:** Type a name · A random cube · Find my cube · Patterns · The farthest cubes · About. Each one enters the desk already doing that thing, so the visitor never lands and then has to look for it.
+- **The emblem:** the cube as line art. It is an isometric hexagon whose three visible faces each hold nine facelet outlines, drawn by script (27 polygons plus a rim, about 1 KB).
+- **Hover, the one effect:** the link under the pointer (or keyboard focus) turns solid ink, and a 28 px Lavender rule grows beneath it. The other links blur by 1.6 px and drop to 50% opacity, like a lens pulling focus. The emblem fills the pattern that belongs to that link:
+  - Type a name: lines of writing (rows 1 and 3).
+  - A random cube: a new random fill on each hover.
+  - Find my cube: a cross.
+  - Patterns: a checkerboard.
+  - The farthest cubes: edges only.
+  - About: centres only.
+  Fills are staggered 11 ms per facelet. With reduced motion there is no blur, no stagger and no fade.
+- **Coming back:** the wordmark in the top bar returns to the front page and adds a history entry, so Back returns to the cube. While the front page is up, the desk is inert and single-key shortcuts are off. The desk still loads behind it, so entering is instant.
 
 ## Colors
 
@@ -182,13 +197,14 @@ The page uses exactly three colours, all flat. There are no gradients, no grain 
 
 | Name | Hex | Paper | Night |
 |---|---|---|---|
-| **Light** | `#F3F1EC` | ground, surfaces | ink (text, lines) |
-| **Dark** | `#17161B` | ink (text, lines) | ground, surfaces |
+| **White** | `#FFFFFF` | ground, surfaces | ink (text, lines) |
+| **Soft black** | `#1D1D21` | ink (text, lines) | ground, surfaces |
 | **Lavender** | `#B8A4F4` | the accent | the accent |
 
-- **Greys are Light and Dark mixed, never new hues.** Paper: muted `#5D5C5E` (68% Dark), faint and edge `#908F8E` (45%), hairline `#D2D0CD` (15%), pressed `#E4E2DD` (7%). Night: muted `#ADABA9`, faint and edge `#7A7879`, hairline `#38373A`, pressed `#262529`.
-- **Lavender is a fill, never text on Light.** Its contrast on Light is about 1.9:1, so it only ever fills a shape, with Dark on top (about 8.6:1). It fills the primary button (Share), the play button, a selected segment, a switched-on toggle and text selection. Focus rings, the playhead and the field underline stay ink, so they keep full contrast.
-- **No gradient anywhere:** not on the page, not in the story image, and not behind the cube. The cube's own lighting and contact shadow give it depth. The cube body is Dark, and its outline is Light.
+- **Pure white and a soft black.** The black is softened (`#1D1D21`, never `#000`), so text reads ink-dark without the glare of pure black on pure white.
+- **Greys are White and Soft black mixed, never new hues.** Paper: muted `#656568` (68% black), faint and edge `#99999B` (45%), hairline `#DDDDDE` (15%), pressed `#EFEFEF` (7%). Night: muted `#B7B7B8`, faint and edge `#838385`, hairline `#3F3F42`, pressed `#2D2D30`.
+- **Lavender is a fill, never text on Light.** Its contrast on White is about 2.1:1, so it only ever fills a shape, with Soft black on top (about 8:1). It fills the primary button (Share), the play button, a selected segment, a switched-on toggle and text selection. Focus rings, the playhead and the field underline stay ink, so they keep full contrast.
+- **No gradient anywhere:** not on the page, not in the story image, and not behind the cube. The cube's own lighting and contact shadow give it depth. The cube body is Soft black, and its outline is White.
 - The six sticker colours are unchanged; they are the cube, not the interface.
 
 Restrained strategy: the interface is two neutrals and one accent; every other colour belongs to the six stickers.

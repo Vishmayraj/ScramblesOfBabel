@@ -77,6 +77,7 @@ function randomAddress() {
 }
 
 function writeHash() {
+  if (frontOn()) return; // the front page has no cube of its own
   let h;
   const fieldText = $('field').value;
   if (S.origin === 'seed' && fieldText && (S.forceSeal || kindOf(fieldText) === 'fp') && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
@@ -1039,7 +1040,7 @@ async function saveStory() {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = paper ? '#F3F1EC' : '#17161B';
+  g.fillStyle = paper ? '#FFFFFF' : '#1D1D21';
   g.fillRect(0, 0, W, H);
   // the cube, rendered square at the default view
   scene.clearTurn();
@@ -1092,9 +1093,9 @@ async function saveStory() {
   qr.addData(cubeLink());
   qr.make();
   const n = qr.getModuleCount(), box = 220, cell = box / (n + 2), qx = 764, qy = 1600;
-  g.fillStyle = '#F3F1EC';
+  g.fillStyle = '#FFFFFF';
   g.fillRect(qx, qy, box, box);
-  g.fillStyle = '#17161B';
+  g.fillStyle = '#1D1D21';
   for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) g.fillRect(qx + (col + 1) * cell, qy + (r + 1) * cell, Math.ceil(cell), Math.ceil(cell));
   g.font = "400 30px 'Martian Mono'";
   g.fillStyle = muted;
@@ -1142,7 +1143,7 @@ function applyTheme() {
   const t = pref === 'auto' ? (darkQuery.matches ? 'night' : 'paper') : pref;
   document.documentElement.dataset.theme = t;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = t === 'paper' ? '#F3F1EC' : '#17161B';
+  if (meta) meta.content = t === 'paper' ? '#FFFFFF' : '#1D1D21';
   scene?.setTheme(t);
   rail.draw?.();
 }
@@ -1170,7 +1171,7 @@ $('set-vibe').addEventListener('change', (e) => { store.set('sob.vibe', e.target
 // ---------- buttons ----------
 $('sound').addEventListener('click', cycleSound);
 $('about-btn').addEventListener('click', () => toggleDrawer('drawer-about'));
-$('wordmark').addEventListener('click', () => toggleDrawer('drawer-about'));
+$('wordmark').addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); showFront(); });
 $('keys-btn').addEventListener('click', () => toggleDrawer('drawer-keys'));
 $('keys-top').addEventListener('click', () => toggleDrawer('drawer-keys'));
 $('settings-btn').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Settings' }));
@@ -1203,6 +1204,7 @@ $('rail').addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (frontOn()) return;
   const typing = e.target.closest?.('input, textarea, [contenteditable]');
   if (e.key === 'Escape') {
     if (!changeMenu.hidden) closeChange({ refocus: true });
@@ -1254,6 +1256,97 @@ function firstVisitLine(kind) {
 }
 
 
+// ---------- front page ----------
+// A bare address opens a quiet index. Pointing at a link sharpens it, softens the rest, and the
+// emblem (the cube drawn as line art) fills a pattern that belongs to that link.
+const frontEl = $('front');
+const emblemCells = (() => {
+  const svg = $('emblem');
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = 52, c = Math.cos(Math.PI / 6) * s;
+  const faces = [
+    { o: [0, -s], a: [c / 3, s / 6], b: [-c / 3, s / 6] },   // top
+    { o: [-c, -s / 2], a: [c / 3, s / 6], b: [0, s / 3] },  // left
+    { o: [0, 0], a: [c / 3, -s / 6], b: [0, s / 3] },       // right
+  ];
+  const cells = [];
+  faces.forEach(({ o, a, b }, f) => {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const p = [o[0] + j * a[0] + i * b[0], o[1] + j * a[1] + i * b[1]];
+      const q = [p, [p[0] + a[0], p[1] + a[1]], [p[0] + a[0] + b[0], p[1] + a[1] + b[1]], [p[0] + b[0], p[1] + b[1]]];
+      const m = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
+      const poly = document.createElementNS(NS, 'polygon');
+      poly.setAttribute('points', q.map(([x, y]) => `${(m[0] + (x - m[0]) * 0.78).toFixed(2)},${(m[1] + (y - m[1]) * 0.78).toFixed(2)}`).join(' '));
+      poly.setAttribute('class', 'f');
+      poly.style.setProperty('--d', `${(f * 9 + i * 3 + j) * 11}ms`);
+      svg.appendChild(poly);
+      cells.push(poly);
+    }
+  });
+  const rim = document.createElementNS(NS, 'polygon');
+  rim.setAttribute('class', 'rim');
+  rim.setAttribute('points', [[0, -s], [c, -s / 2], [c, s / 2], [0, s], [-c, s / 2], [-c, -s / 2]].map((v) => v.join(',')).join(' '));
+  svg.appendChild(rim);
+  return cells;
+})();
+const perFace = (k) => [0, 1, 2].flatMap((f) => k.map((x) => f * 9 + x));
+const FRONT_PATTERNS = {
+  name: perFace([0, 1, 2, 6, 7, 8]),   // lines of writing
+  find: perFace([1, 3, 4, 5, 7]),      // a cross on every face
+  patterns: perFace([0, 2, 4, 6, 8]),  // a checkerboard
+  farthest: perFace([1, 3, 5, 7]),     // edges only, like the superflip
+  about: perFace([4]),                 // just the centres
+};
+function emblem(go) {
+  let on = FRONT_PATTERNS[go] || [];
+  if (go === 'random') on = emblemCells.map((_, i) => i).filter(() => Math.random() < 0.5);
+  const set = new Set(on);
+  emblemCells.forEach((el, i) => el.classList.toggle('on', set.has(i)));
+}
+function frontOn() { return document.documentElement.dataset.front === 'on'; }
+function deskInert(on) { for (const el of document.body.children) if (el !== frontEl && el.tagName !== 'SCRIPT') el.inert = on; }
+function showFront() {
+  closeChange();
+  closePopover();
+  if (openDrawer) toggleDrawer(null);
+  stopPlay();
+  document.documentElement.dataset.front = 'on';
+  frontEl.classList.remove('leaving');
+  deskInert(true);
+  emblem(null);
+  document.title = 'Scrambles of Babel';
+  if (!reduced()) rollDigits($('front-total'), '43,252,003,274,489,856,000');
+}
+function leaveFront() {
+  delete document.documentElement.dataset.front;
+  deskInert(false);
+  if (!reduced()) {
+    frontEl.classList.add('leaving');
+    setTimeout(() => frontEl.classList.remove('leaving'), 280);
+  }
+  relayout();
+}
+function enter(go) {
+  leaveFront();
+  const keep = () => { S.pushNext = true; writeHash(); };
+  switch (go) {
+    case 'name': keep(); setTimeout(() => field.focus(), 120); break;
+    case 'random': another(); break;
+    case 'find': keep(); toggleDrawer('drawer-lookup'); break;
+    case 'patterns': keep(); toggleDrawer('drawer-pattern'); break;
+    case 'farthest': antipode(); break;
+    case 'about': keep(); toggleDrawer('drawer-about'); break;
+    default: keep();
+  }
+}
+frontEl.querySelectorAll('[data-go]').forEach((b) => {
+  b.addEventListener('pointerenter', () => emblem(b.dataset.go));
+  b.addEventListener('focus', () => emblem(b.dataset.go));
+  b.addEventListener('click', () => enter(b.dataset.go));
+});
+frontEl.querySelector('.front-links').addEventListener('pointerleave', () => { if (!frontEl.contains(document.activeElement)) emblem(null); });
+frontEl.addEventListener('focusout', (e) => { if (!frontEl.contains(e.relatedTarget)) emblem(null); });
+
 // ---------- boot ----------
 let engineReadyResolve;
 const engineReady = new Promise((r) => { engineReadyResolve = r; });
@@ -1301,6 +1394,7 @@ function boot() {
     // a returning visitor is one who has used the page for a while
     setTimeout(seen, 20000);
   } else if (field.value) restHelp();
+  if (frontOn()) showFront();
   layoutStage();
   addEventListener('resize', layoutStage);
   document.fonts?.ready.then(() => { coord.measure(); layoutStage(); });
@@ -1333,6 +1427,8 @@ function boot() {
 
   // Back and Forward walk between cubes
   addEventListener('popstate', () => {
+    if (!location.hash) { showFront(); return; }
+    if (frontOn()) leaveFront();
     const n = parseHash();
     if (!n || n.error) return;
     const o = loadFromHash(n);

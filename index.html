@@ -14,9 +14,11 @@
       var letters = '0';
       try { letters = localStorage.getItem('sob.letters') || (matchMedia('(prefers-contrast: more)').matches ? '1' : '0'); } catch (e) {}
       document.documentElement.dataset.letters = letters === '1' ? 'on' : 'off';
+      // a bare address opens the front page; any #link opens the cube it names
+      if (!location.hash) document.documentElement.dataset.front = 'on';
     })();
   </script>
-  <meta name="theme-color" content="#F3F1EC">
+  <meta name="theme-color" content="#FFFFFF">
   <title>Scrambles of Babel</title>
   <meta name="description" content="Every one of the 43,252,003,274,489,856,000 ways to arrange a Rubik's Cube has a permanent number. Type a name to find its cube.">
   <meta property="og:title" content="Scrambles of Babel">
@@ -33,11 +35,25 @@
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
+  <section class="front" id="front" aria-labelledby="front-title">
+    <svg class="emblem" id="emblem" viewBox="-50 -56 100 112" aria-hidden="true"></svg>
+    <h2 class="front-title" id="front-title">Scrambles of Babel</h2>
+    <nav class="front-links" aria-label="Start">
+      <button type="button" data-go="name">Type a name</button>
+      <button type="button" data-go="random">A random cube</button>
+      <button type="button" data-go="find">Find my cube</button>
+      <button type="button" data-go="patterns">Patterns</button>
+      <button type="button" data-go="farthest">The farthest cubes</button>
+      <button type="button" data-go="about">About</button>
+    </nav>
+    <p class="front-total" id="front-total">43,252,003,274,489,856,000</p>
+    <p class="front-foot">Every way a cube can be turned already has a number.</p>
+  </section>
   <a class="skip" href="#field">Skip to the controls</a>
   <canvas id="stage" role="img" aria-label="A Rubik's Cube"></canvas>
 
   <header class="topbar">
-    <h1 class="wordmark-h"><button class="wordmark" id="wordmark" type="button" aria-label="Scrambles of Babel. About">Scrambles of Babel</button></h1>
+    <h1 class="wordmark-h"><button class="wordmark" id="wordmark" type="button" aria-label="Scrambles of Babel. Front page">Scrambles of Babel</button></h1>
     <nav class="topbar-right" aria-label="Tools">
       <button class="textbtn bar-tool" id="lookup-btn" type="button" data-tip="Paint the cube in your hands, or type its moves, to get its number." data-key="L">Find my cube</button>
       <button class="textbtn bar-tool" id="pattern-btn" type="button" data-tip="Paint a few stickers and find every cube that wears them." data-key="P">Patterns</button>

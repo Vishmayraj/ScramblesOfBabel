@@ -154,14 +154,14 @@ export class CubeScene {
     this.inner.add(this.pivot);
 
     const bodyGeo = new RoundedBoxGeometry(0.98, 0.98, 0.98, 4, 0.085);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x17161b, roughness: 0.55, metalness: 0 });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.55, metalness: 0 });
     const stickerGeo = new THREE.ExtrudeGeometry(roundedRect(0.84, 0.11), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
     const outlineGeo = new THREE.PlaneGeometry(0.9, 0.9);
     this.plainMats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45 }));
     this.mats = this.plainMats;
     this.letterMats = null;
     this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9 });
-    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xf3f1ec, transparent: true, opacity: 1 });
+    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
 
     this.cubies = new Map(); // "x,y,z" -> group
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
