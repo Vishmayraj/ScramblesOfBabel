@@ -178,7 +178,7 @@ Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny.
 ## Front page (revision 3)
 A bare address (no `#`) opens a quiet index before the desk. Any `#k=`, `#ink=`, `#seed=` or `#moves=` link skips it, because a shared cube should open on that cube.
 - **Order, centred, top to bottom:** the emblem, the italic wordmark, six links, the total (mono, faint) and one italic line: "Every way a cube can be turned already has a number."
-- **The links:** Type a name · A random cube · Find my cube · Patterns · The most scrambled cube · About. Each one enters the desk already doing that thing, so the visitor never lands and then has to look for it.
+- **The links:** Type a name · A random cube · Find my cube · Patterns · The most scrambled cubes · About. Each one enters the desk already doing that thing, so the visitor never lands and then has to look for it.
 - **The emblem:** the cube as line art. It is an isometric hexagon whose three visible faces each hold nine facelet outlines, drawn by script (27 polygons plus a rim, about 1 KB).
 - **Hover, the one effect:** the link under the pointer (or keyboard focus) turns solid ink, and a 28 px Lavender rule grows beneath it. The other links blur by 1.6 px and drop to 50% opacity, like a lens pulling focus. The emblem fills the pattern that belongs to that link:
   - Type a name: lines of writing (rows 1 and 3).
@@ -206,6 +206,20 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
   - Keyboard keys and Settings, each of which opens the desk with that sheet.
 - **Motion:** blocks write themselves in as they scroll into view (opacity and 14 px rise, 640 ms, up to 80 ms apart). With reduced motion, everything is simply there.
 - **Naming:** antipodes are **Most scrambled** in the interface ("Needs all 20 turns. No cube is harder to solve."), and **The most scrambled cube** on the front page. "Farthest" and "antipode" only appear in About's glossary and maths.
+
+## Glass, Nearby and Share (revision 4)
+- **Smoky glass:** everything that floats over the page is smoky black glass: the Change menu, the Share panel, tooltips and toasts.
+  - Material: `rgba(29,29,33,0.72)` with `backdrop-filter: blur(22px) saturate(1.5)`, a 1px white hairline at 10% and an 8px radius, with white text.
+  - Night uses `rgba(62,62,68,0.6)` so the glass still reads against the dark ground.
+  - Without backdrop-filter, or with reduced transparency, it falls back to near-opaque.
+  - The page itself stays flat White / Soft black. Glass is the only translucency, and drawers stay solid.
+- **Nearby (Change menu):** steps through the 18 cubes one turn away from the cube you started on. The cube snaps back to your cube and turns that one face. It shows "n of 18" and "Your cube, then R′." It resets on any other navigation, like Mirror. Mirror stays at 48, because that is every way to turn or reflect a cube.
+- **Share:** a panel with a live preview of the Story image (rendered on open, tilted slightly, straightening on hover), the cube's number, and three actions:
+  - **Copy link** and **Save image**, which confirm in place ("Copied ✓" / "Saved ✓" in Lavender);
+  - **Share…**, the device's share sheet with the image, text and link. It shows wherever the browser supports sharing.
+
+  The image is prepared before the tap, so the share sheet keeps the user gesture. "Print the words on the image" is on by default for spelled cubes.
+- **About › Things you might not know:** eight short facts, with a Lavender rule on each: God's number, eighteen being typical, the Big Bang, 260 light-years, one in twelve, the superflip, eighteen neighbours, and shuffled numbers.
 
 ## Colors
 
@@ -417,7 +431,7 @@ One rule decides where everything lives: **things that act on this cube sit with
 | `#pattern-btn` | Pattern | **Patterns** | Paint a few stickers and find every cube that wears them. | P |
 | `#share-btn` | Share | **Share** | Send this exact cube, as a link or a Story image. | C |
 | `#sound` | Sound off / Sound: clicks / Sound: tune / Silent | **Sound: Off** / **Sound: Clicks** / **Sound: Tune** | Off, a click per turn, or a note per turn. | M |
-| depth label | Path 17 / 20 · Depth 20 / 20 | `17 turns from solved` · antipode: `20 turns · the most there is` · Solved: `Solved` | A way home in 17 turns. No cube needs more than 20. | – |
+| depth label | Path 17 / 20 · Depth 20 / 20 | `17 turns from solved` · antipode: `20 turns · as scrambled as it gets` · Solved: `Solved` | A way home in 17 turns. No cube needs more than 20. | – |
 | `#ink-label` | Reads | **Spells** · sealed: **Sealed** | This number spells these letters. Most numbers spell nonsense. | – |
 | field label (new, visible) | – | `Make a cube from words` (Label style, above the field) | – | / |
 | field placeholder | Type a name, a date, anything… | `Type a name…` (colour `--ink-muted`) | – | – |

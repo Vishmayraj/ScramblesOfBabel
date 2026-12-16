@@ -13,7 +13,7 @@ export function groupDigits(s) {
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 export function prettyMove(m) {
-  return MOVE_NAMES[m].replace("'", '′');
+  return m == null || !MOVE_NAMES[m] ? '' : MOVE_NAMES[m].replace("'", '′');
 }
 
 // ---------- coordinate (odometer) ----------
@@ -182,6 +182,7 @@ export class Rail {
       setTimeout(() => { s.textContent = text; s.style.opacity = '1'; }, 0);
       s.setAttribute('aria-label', moves && i < moves.length ? MOVE_NAMES[moves[i]].replace("'", ' prime') : '');
     });
+    this.pos = Math.max(0, Math.min(this.depth || 0, this.pos || 0));
     this.draw();
   }
   setPos(p, { silent = false } = {}) {
@@ -224,7 +225,7 @@ export class Rail {
       const k = +s.dataset.k;
       s.style.visibility = (atZero && k <= 2) || (atEnd && Math.abs(k - d) < 2 && k <= d) ? 'hidden' : '';
     });
-    const i = Math.round(this.pos);
+    const i = Math.max(0, Math.min(d, Math.round(this.pos)));
     this.readout.textContent = `${String(i).padStart(2, FIGSP)} / ${d}`;
     const name = this.moves && i > 0 ? prettyMove(this.moves[i - 1]) : '';
     this.el.setAttribute('aria-valuenow', String(i));

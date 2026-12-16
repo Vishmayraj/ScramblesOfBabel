@@ -44,7 +44,7 @@
       <button type="button" data-go="random">A random cube</button>
       <button type="button" data-go="find">Find my cube</button>
       <button type="button" data-go="patterns">Patterns</button>
-      <button type="button" data-go="farthest">The most scrambled cube</button>
+      <button type="button" data-go="farthest">The most scrambled cubes</button>
       <button type="button" data-go="about">About</button>
     </nav>
     <p class="front-total" id="front-total">43,252,003,274,489,856,000</p>
@@ -55,7 +55,7 @@
     <header class="page-bar">
       <button class="textbtn" id="about-back" type="button"><span aria-hidden="true">←</span> Back</button>
       <button class="page-mark" id="about-home" type="button" aria-label="Front page"><svg class="emblem small" id="about-emblem" viewBox="-50 -56 100 112" aria-hidden="true"></svg></button>
-      <button class="textbtn" id="about-open" type="button">Open the archive</button>
+      <button class="textbtn" id="about-open" type="button">Open <span class="wide-only">the </span>archive</button>
     </header>
     <div class="page-col">
       <h1 class="page-title" id="about-title" tabindex="-1" data-reveal>About the archive</h1>
@@ -67,16 +67,28 @@
         <li data-reveal><span class="fig step-n">03</span><div><b>Words become cubes.</b> Short words are spelled into the number, and anyone who finds that cube can read them. Longer ones are sealed: the cube can be found from the words, never the words from the cube.</div></li>
         <li data-reveal><span class="fig step-n">04</span><div><b>It works backwards too.</b> Paint the cube in your hands and it gives up its number. It was always there.</div></li>
       </ol>
+      <h2 class="label page-h" data-reveal>Things you might not know</h2>
+      <ul class="facts">
+        <li data-reveal><b>Twenty is always enough.</b> Every cube can be solved in twenty turns or fewer. Proving it took until 2010 and about 35 years of computer time, donated by Google. Cubers call it God's number.</li>
+        <li data-reveal><b>Most cubes need eighteen.</b> About two cubes in three are exactly eighteen turns from solved. The ways home shown here are short but not always the shortest, so they often read 19 or 20.</li>
+        <li data-reveal><b>One a second since the Big Bang</b>, and you would have seen about one cube in a hundred.</li>
+        <li data-reveal><b>Stacked up</b>, one real cube for every number, they would reach about 260 light-years.</li>
+        <li data-reveal><b>Pull a cube apart and put it back at random</b>, and only one time in twelve can it still be solved. The other eleven are not in this archive.</li>
+        <li data-reveal><b>The superflip</b>, every edge flipped in place, was the first cube proven to need all twenty turns, in 1995. Like Solved, it looks the same in all 48 mirrors.</li>
+        <li data-reveal><b>Every cube has eighteen neighbours</b>, each one turn away. Nearby, in the Change menu, walks you through them, and from each of those, eighteen more.</li>
+        <li data-reveal><b>Neighbouring numbers are strangers.</b> Cube №1 and Cube №2 look nothing alike: the numbers are shuffled, so counting up does not walk the cube.</li>
+      </ul>
       <h2 class="label page-h" data-reveal>What the buttons mean</h2>
       <dl class="glossary" data-reveal>
         <dt>New cube</dt><dd>Any cube, picked at random from all of them.</dd>
         <dt>Most scrambled</dt><dd>A cube that needs all 20 turns to solve. No cube is harder. Mathematicians call these antipodes.</dd>
         <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
-        <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, each its own cube with its own number.</dd>
-        <dt>Spells</dt><dd>Every number up to about 38 quintillion spells up to 13 letters. Most of it is nonsense, as in any honest library.</dd>
+        <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, which is every way to turn or reflect a cube, and each is its own cube with its own number.</dd>
+        <dt>Nearby</dt><dd>The 18 cubes one turn away from this one. Step through them to wander outward from your own.</dd>
+        <dt>Spells</dt><dd>The first 38 quintillion numbers each spell up to 13 letters; the rest are too large to spell. Most of it is nonsense, as in any honest library.</dd>
       </dl>
       <details class="about-more" data-reveal>
-        <summary class="label">How the numbers work</summary>
+        <summary class="label">How the numbers work <span class="sum-hint">show the arithmetic</span></summary>
         <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
         <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. The most scrambled cubes are published positions proven to need all twenty turns.</p>
       </details>
@@ -141,10 +153,16 @@
             <button class="menu-row" id="antipode" role="menuitem" type="button" aria-labelledby="mt-antipode" aria-describedby="md-antipode"><span class="mr-t" id="mt-antipode">Most scrambled</span><span class="mr-d" id="md-antipode">Needs all 20 turns. No cube is harder to solve.</span><kbd class="fig">A</kbd></button>
             <button class="menu-row" id="inverse" role="menuitemcheckbox" aria-checked="false" type="button" aria-labelledby="mt-inverse" aria-describedby="md-inverse"><span class="mr-t"><span id="mt-inverse">Reverse</span> <span class="check" aria-hidden="true">✓</span></span><span class="mr-d" id="md-inverse">The cube that undoes this one.</span><kbd class="fig">I</kbd></button>
             <div class="menu-row mirror" role="group" aria-label="Mirror">
-              <button class="mr-main" id="twin" role="menuitem" type="button" aria-labelledby="mt-twin" aria-describedby="twin-desc"><span class="mr-t" id="mt-twin">Mirror</span><span class="mr-d" id="twin-desc">Turned or reflected; 48 views.</span></button>
+              <button class="mr-main" id="twin" role="menuitem" type="button" aria-labelledby="mt-twin" aria-describedby="twin-desc"><span class="mr-t" id="mt-twin">Mirror</span><span class="mr-d" id="twin-desc">Turned or reflected: all 48 views.</span></button>
               <button class="mr-step" id="twin-prev" role="menuitem" type="button" aria-label="Previous view">‹</button>
               <span class="fig mr-n" id="twin-n">1 of 48</span>
               <button class="mr-step" id="twin-next" role="menuitem" type="button" aria-label="Next view">›</button>
+            </div>
+            <div class="menu-row mirror" role="group" aria-label="Nearby">
+              <button class="mr-main" id="near" role="menuitem" type="button" aria-labelledby="mt-near" aria-describedby="near-desc"><span class="mr-t" id="mt-near">Nearby</span><span class="mr-d" id="near-desc">The 18 cubes one turn away.</span></button>
+              <button class="mr-step" id="near-prev" role="menuitem" type="button" aria-label="Previous neighbour">‹</button>
+              <span class="fig mr-n" id="near-n">18</span>
+              <button class="mr-step" id="near-next" role="menuitem" type="button" aria-label="Next neighbour">›</button>
             </div>
           </div>
         </div>
@@ -245,6 +263,7 @@
         <tr><td class="fig">A</td><td>most scrambled</td></tr>
         <tr><td class="fig">I</td><td>reverse</td></tr>
         <tr><td class="fig">S ⇧S</td><td>next / previous mirror</td></tr>
+        <tr><td class="fig">N ⇧N</td><td>next / previous nearby cube</td></tr>
         <tr><td class="fig">L</td><td>find my cube</td></tr>
         <tr><td class="fig">P</td><td>patterns</td></tr>
         <tr><td class="fig">C</td><td>copy link</td></tr>
@@ -259,12 +278,17 @@
     </div>
   </aside>
 
-  <div class="popover" id="share-pop" hidden>
-    <button class="pop-item" id="copy-link" type="button"><b>Copy link</b><span id="copy-link-note">Opens this exact cube.</span></button>
-    <button class="pop-item" id="copy-words" type="button" hidden><b>Copy link with the words</b><span>Opens with the words already showing.</span></button>
-    <button class="pop-item" id="save-story" type="button"><b>Save Story image</b><span>1080 × 1920, with a code that opens this cube.</span></button>
-    <label class="pop-check" id="print-ink-row" hidden><input type="checkbox" id="print-ink"> <span>Print the words on the image</span></label>
-    <input class="pop-url fig" id="pop-url" readonly hidden aria-label="Link to this cube">
+  <div class="popover share-pop" id="share-pop" role="dialog" aria-label="Share this cube" hidden>
+    <figure class="share-preview" id="share-preview"><img id="share-img" alt="Preview of the Story image" width="112" height="199"></figure>
+    <div class="share-side">
+      <p class="share-num fig" id="share-num"></p>
+      <button class="share-act" id="copy-link" type="button"><b>Copy link</b><span id="copy-link-note">Opens this exact cube.</span></button>
+      <button class="share-act" id="save-story" type="button"><b>Save image</b><span>Story size, with a code that opens it.</span></button>
+      <button class="share-act" id="native-share" type="button" hidden><b>Share…</b><span>Send the image and link to an app.</span></button>
+      <button class="textbtn share-words" id="copy-words" type="button" hidden>Copy a link that shows the words</button>
+      <label class="pop-check" id="print-ink-row" hidden><input type="checkbox" id="print-ink" checked> <span>Print the words on the image</span></label>
+      <input class="pop-url fig" id="pop-url" readonly hidden aria-label="Link to this cube">
+    </div>
   </div>
 
   <div class="tooltip" id="tooltip" role="tooltip"></div>

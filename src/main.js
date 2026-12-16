@@ -49,6 +49,7 @@ function parseHash() {
   const mods = { t: params.get('t'), tw: params.get('tw'), inv: params.get('inv') };
   try {
     if (params.has('k')) {
+      if (!/^[\d,]+$/.test(params.get('k'))) return { error: 'smudged' };
       const a = parseAddress(params.get('k'));
       if (a == null) return { error: 'range' };
       return { kind: 'k', address: a, mods };
@@ -138,7 +139,7 @@ function showDepth(d, { pending = false } = {}) {
     : `A way home in ${d} turns. No cube needs more than 20.`;
 }
 
-function turnsText(d) { return d === 0 ? 'Solved' : S.antipode ? '20 turns · the most there is' : `${d} turn${d === 1 ? '' : 's'} from solved`; }
+function turnsText(d) { return d === 0 ? 'Solved' : S.antipode ? '20 turns · as scrambled as it gets' : `${d} turn${d === 1 ? '' : 's'} from solved`; }
 function describeCube() {
   const f = S.facelets;
   const words = (face) => f.slice(face * 9, face * 9 + 9).map((c) => COLOR_WORDS[c] || 'unknown').join(', ');
@@ -225,7 +226,7 @@ function playState(on) {
 
 // ---------- navigation: the Build ----------
 // `source` is either { address } (the entry is fetched) or a promise of an engine entry.
-async function go(source, { origin = 'random', prelude = null, bright = false, revealInk = false, keepTwin = false, keepInverse = false, initial = false, riffle = false, fromField = false, push = !initial && !fromField } = {}) {
+async function go(source, { origin = 'random', prelude = null, bright = false, revealInk = false, keepTwin = false, keepInverse = false, keepNear = false, initial = false, riffle = false, fromField = false, push = !initial && !fromField } = {}) {
   const token = ++S.token;
   // the field never claims a cube it did not make
   if (!fromField) clearField();
@@ -234,6 +235,7 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
   stopPlay();
   closePopover();
   if (!keepTwin) { S.twinIndex = 0; S.twinBase = null; updateTwin(); }
+  if (!keepNear) { S.nearBase = null; S.nearIndex = -1; updateNear(); }
   if (!keepInverse) { S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-checked', 'false'); }
   S.antipode = origin === 'antipode';
   S.origin = origin;
@@ -326,7 +328,9 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
   land(token);
 }
 
-function announce() {
+let announceT = null;
+function announce() { clearTimeout(announceT); announceT = setTimeout(announceNow, 300); }
+function announceNow() {
   const a = S.address;
   const spelled = S.origin === 'seed' ? 'Sealed.' : a <= INSCRIPTION_LIMIT && a > 0n ? `Spells “${readInscription(a)}”.` : '';
   $('live').textContent = `Cube ${formatAddress(a)}. ${S.scramble ? turnsText(S.scramble.length) : ''}. ${spelled}`;
@@ -334,6 +338,7 @@ function announce() {
 function applyAddress(address, { bright, revealInk, initial } = {}) {
   S.address = BigInt(address);
   $('coordinate').setAttribute('aria-label', `Cube number ${formatAddress(S.address)}`);
+  announce();
   coord.set(S.address, { animate: !initial });
   showInscription(S.address, { pace: revealInk ? 'reveal' : 'ambient', bright });
   S.facelets = facesOf(S.address);
@@ -347,9 +352,12 @@ function adoptEntry(entry, { bright, revealInk, skipAddress, initial } = {}) {
   S.facelets = facesOf(a);
   const scramble = entry.scramble ? parseMoves(entry.scramble) : [];
   setPath(scramble);
+  if (ANTIPODE_SET?.has(String(a))) S.antipode = true;
   showDepth(scramble.length);
+  announce();
   writeHash();
 }
+let ANTIPODE_SET = null;
 
 function land(token, { quiet = false } = {}) {
   if (token !== S.token) return;
@@ -443,6 +451,7 @@ async function twin(step = 1) {
   const token = ++S.token;
   stopPlay();
   clearField();
+  S.nearBase = null; S.nearIndex = -1; updateNear();
   const entry = await engine.call('twin', String(S.twinBase), to);
   if (token !== S.token) return;
   S.twinIndex = to;
@@ -466,7 +475,7 @@ async function twin(step = 1) {
 }
 function updateTwin() {
   $('twin-n').textContent = `${S.twinIndex + 1} of 48`;
-  $('twin-desc').textContent = S.twinIndex === 0 ? 'Turned or reflected; 48 views.' : symName(S.twinIndex);
+  $('twin-desc').textContent = S.twinIndex === 0 ? 'Turned or reflected: all 48 views.' : symName(S.twinIndex);
 }
 
 // ---------- Change ▾ (L2) ----------
@@ -498,7 +507,7 @@ const wrapEl = $('change-wrap');
 wrapEl.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || !fine()) return; clearTimeout(changeCloseTimer); changeOpenTimer = setTimeout(openChange, 150); });
 wrapEl.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(changeOpenTimer); changeCloseTimer = setTimeout(closeChange, 300); });
 changeMenu.addEventListener('keydown', (e) => {
-  const items = [...changeMenu.querySelectorAll('#antipode, #inverse, #twin, #twin-prev, #twin-next')];
+  const items = [...changeMenu.querySelectorAll('#antipode, #inverse, #twin, #twin-prev, #twin-next, #near, #near-prev, #near-next')];
   const i = items.indexOf(document.activeElement);
   if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
   if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
@@ -511,6 +520,46 @@ $('inverse').addEventListener('click', () => { closeChange(); inverse(); });
 $('twin').addEventListener('click', (e) => twin(e.shiftKey ? -1 : 1));
 $('twin-prev').addEventListener('click', () => twin(-1));
 $('twin-next').addEventListener('click', () => twin(1));
+$('near').addEventListener('click', (e) => near(e.shiftKey ? -1 : 1));
+$('near-prev').addEventListener('click', () => near(-1));
+$('near-next').addEventListener('click', () => near(1));
+
+// ---------- Nearby: the 18 cubes one turn away ----------
+// The base stays put while you step, so "3 of 18" always means "your cube, then the third turn".
+async function near(step = 1) {
+  if (S.nearBase == null) { S.nearBase = S.address; S.nearIndex = -1; }
+  const k = S.nearIndex < 0 ? (step > 0 ? 0 : 17) : (S.nearIndex + step + 18) % 18;
+  S.nearIndex = k;
+  const base = S.nearBase;
+  const a = stateToAddress(applyMoves(addressToState(base), [k]));
+  const token = ++S.token;
+  stopPlay();
+  clearField();
+  S.twinBase = null; S.twinIndex = 0; updateTwin();
+  S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-checked', 'false');
+  S.origin = 'nearby';
+  S.antipode = false;
+  S.pushNext = true;
+  updateNear();
+  applyAddress(a, {});
+  showDepth(0, { pending: true });
+  if (scene) {
+    scene.clearTurn();
+    scene.setFacelets(facesOf(base));
+    await scene.animateMove(k, facesOf(a), { duration: reduced() ? 0 : 300, onLand: () => fb.turn(k) });
+  }
+  const entry = await engineReady.then(() => engine.call('at_address', String(a)));
+  if (token !== S.token || !entry || entry.error) return;
+  adoptEntry(entry, { skipAddress: true });
+  S.pos = S.scramble.length;
+  rail.setPos(S.pos, { silent: true });
+  land(token, { quiet: true });
+}
+function updateNear() {
+  const has = S.nearBase != null && S.nearIndex >= 0;
+  $('near-n').textContent = has ? `${S.nearIndex + 1} of 18` : '18';
+  $('near-desc').textContent = has ? `Your cube, then ${prettyMove(S.nearIndex)}.` : 'The 18 cubes one turn away.';
+}
 
 // ---------- the field: one input (L1) ----------
 // Short text (13 letters or fewer, a–z space . , ' ! ?) is spelled into the number and reads back.
@@ -603,6 +652,7 @@ function submitField(now = false) {
       if (S.beforeTyping != null) { const b = S.beforeTyping; S.beforeTyping = null; go({ address: b }, { origin: 'random', fromField: true }); }
       return;
     }
+    if (numberIn(text.trim()) != null || /#(?:k|ink|seed|moves)=\S+/.test(text)) return;
     if (S.beforeTyping == null) S.beforeTyping = S.address;
     const kind = effectiveKind(text);
     const a = addressOfText(text);
@@ -1002,7 +1052,41 @@ $('pt-clear').addEventListener('click', () => ptNet.clear());
 $('pt-current').addEventListener('click', () => { ptNet.set(S.facelets); patternChanged(); });
 
 // ---------- share ----------
+// Share opens on a live preview of the Story image; Copy and Save confirm in place.
 const pop = $('share-pop');
+const story = { key: null, canvas: null, blob: null, busy: null };
+function storyKey() { return `${S.address}|${document.documentElement.dataset.theme}|${$('print-ink').checked}|${S.origin}`; }
+function storyCanvas() {
+  const k = storyKey();
+  if (story.key === k && story.canvas) return Promise.resolve(story.canvas);
+  if (story.busy?.key === k) return story.busy.p;
+  const p = makeStory().then((c) => { if (c) { story.key = k; story.canvas = c; story.blob = null; } return c; });
+  story.busy = { key: k, p };
+  return p;
+}
+async function storyBlob() {
+  const c = await storyCanvas();
+  if (!c) return null;
+  if (!story.blob) story.blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+  return story.blob;
+}
+async function refreshPreview() {
+  const fig = $('share-preview'), img = $('share-img');
+  fig.classList.remove('ready');
+  const c = await storyCanvas();
+  if (!c || pop.hidden) return;
+  const small = document.createElement('canvas');
+  small.width = 270; small.height = 480;
+  small.getContext('2d').drawImage(c, 0, 0, 270, 480);
+  img.src = small.toDataURL('image/jpeg', 0.86);
+  await img.decode().catch(() => {});
+  fig.classList.add('ready');
+  storyBlob(); // ready before the tap, so Share keeps the gesture
+}
+function shareText() {
+  const n = `Cube №${formatAddress(S.address)}`;
+  return S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n ? `${n} spells “${readInscription(S.address)}”.` : `${n}, one of 43,252,003,274,489,856,000.`;
+}
 function openPopover(anchor) {
   if (!pop.hidden) { closePopover(); return; }
   closeChange();
@@ -1010,27 +1094,40 @@ function openPopover(anchor) {
   $('copy-words').hidden = !ink;
   $('print-ink-row').hidden = !(S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n);
   $('copy-link-note').textContent = S.origin === 'seed' ? 'Opens this exact cube. Your words stay sealed.' : 'Opens this exact cube.';
-  const label = $('copy-link').querySelector('b') || $('copy-link');
-  if (label !== $('copy-link')) label.textContent = navigator.share && matchMedia('(pointer: coarse)').matches ? 'Share link…' : 'Copy link';
+  $('native-share').hidden = !navigator.share;
+  $('share-num').textContent = `Cube №${formatAddress(S.address)}`;
+  pop.querySelectorAll('.share-act').forEach((b) => b.classList.remove('done'));
   pop.hidden = false;
-  const r = anchor.getBoundingClientRect();
-  const pr = pop.getBoundingClientRect();
-  pop.style.left = `${Math.max(8, Math.min(innerWidth - pr.width - 8, r.right - pr.width))}px`;
-  pop.style.top = `${Math.max(8, r.top - pr.height - 8)}px`;
+  if (innerWidth >= 700) {
+    const r = anchor.getBoundingClientRect();
+    const pw = pop.offsetWidth, ph = pop.offsetHeight; // unscaled, unlike the rect mid-animation
+    pop.style.left = `${Math.max(8, Math.min(innerWidth - pw - 8, r.right - pw))}px`;
+    pop.style.top = `${Math.max(8, r.top - ph - 10)}px`;
+  }
   requestAnimationFrame(() => pop.classList.add('open'));
   $('copy-link').focus();
+  refreshPreview();
 }
 function closePopover() { pop.classList.remove('open'); pop.hidden = true; $('pop-url').hidden = true; }
 function baseUrl() { return `${location.origin}${location.pathname}`; }
 function cubeLink() { return `${baseUrl()}#k=${S.address}`; }
-async function copy(text, msg) {
+function confirmIn(btn, word) {
+  const b = btn.querySelector('b');
+  b.dataset.label ??= b.textContent;
+  b.textContent = word;
+  btn.classList.add('done');
+  fb.chime();
+  fb.vibrate([12]);
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => { b.textContent = b.dataset.label; btn.classList.remove('done'); }, 1600);
+}
+async function copy(text, msg, btn) {
   try {
     await navigator.clipboard.writeText(text);
-    toast(msg);
-    fb.chime();
-    fb.vibrate([12]);
-    closePopover();
+    if (btn && !pop.hidden) confirmIn(btn, 'Copied');
+    else { toast(msg); fb.chime(); fb.vibrate([12]); }
   } catch {
+    if (pop.hidden) openPopover($('share-btn'));
     const u = $('pop-url');
     u.hidden = false;
     u.value = text;
@@ -1038,19 +1135,36 @@ async function copy(text, msg) {
     toast('Copying was blocked. The link is selected; copy it from there.');
   }
 }
+async function saveStory() {
+  const blob = await storyBlob();
+  if (!blob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cube-${S.address}.png`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  confirmIn($('save-story'), 'Saved');
+}
+async function nativeShare() {
+  const data = { title: `Cube №${formatAddress(S.address)}`, text: shareText(), url: cubeLink() };
+  const blob = story.blob ?? await storyBlob();
+  const file = blob && new File([blob], `cube-${S.address}.png`, { type: 'image/png' });
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ ...data, files: [file] });
+    else await navigator.share(data);
+    closePopover();
+  } catch { /* the visitor closed the sheet */ }
+}
 $('share-btn').addEventListener('click', (e) => openPopover(e.currentTarget));
-$('copy-link').addEventListener('click', async () => {
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ url: cubeLink(), title: `Cube №${formatAddress(S.address)}` }); closePopover(); return; } catch { /* fall through */ }
-  }
-  copy(cubeLink(), 'Link copied. It opens this exact cube.');
-});
+$('copy-link').addEventListener('click', (e) => copy(cubeLink(), 'Link copied. It opens this exact cube.', e.currentTarget));
 $('copy-words').addEventListener('click', () => copy(`${baseUrl()}#ink=${encodeURIComponent(normaliseInscription(field.value))}`, 'Link copied, words and all.'));
 $('save-story').addEventListener('click', () => saveStory());
+$('native-share').addEventListener('click', () => nativeShare());
+$('print-ink').addEventListener('change', () => refreshPreview());
 document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#share-btn')) closePopover(); });
 
-async function saveStory() {
-  if (!scene) return;
+async function makeStory() {
+  if (!scene) return null;
   const W = 1080, H = 1920;
   const css = getComputedStyle(document.documentElement);
   const v = (n) => css.getPropertyValue(n).trim();
@@ -1125,20 +1239,7 @@ async function saveStory() {
   g.fillText(short, 96, 1690);
   g.font = "italic 400 30px 'Source Serif 4'";
   g.fillText('Scan to open this exact cube.', 96, 1740);
-  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-  const file = new File([blob], `cube-${S.address}.png`, { type: 'image/png' });
-  closePopover();
-  if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ files: [file] }); return; } catch { /* fall back to download */ }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('Story image saved.');
-  fb.chime();
-  fb.vibrate([12]);
+  return c;
 }
 function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
@@ -1254,6 +1355,7 @@ document.addEventListener('keydown', (e) => {
     '/': () => field.focus(),
     r: another, a: antipode, i: inverse,
     s: () => twin(1), S: () => twin(-1),
+    n: () => near(1), N: () => near(-1),
     l: () => toggleDrawer('drawer-lookup'),
     p: () => toggleDrawer('drawer-pattern'),
     c: () => copy(cubeLink(), 'Link copied. It opens this exact cube.'),
@@ -1376,6 +1478,7 @@ frontEl.addEventListener('focusout', (e) => { if (!frontEl.contains(e.relatedTar
 
 // ---------- About: its own page ----------
 const aboutEl = $('about-page');
+let aboutTrigger = null;
 const aboutEmblem = buildEmblem($('about-emblem'));
 function aboutOn() { return document.documentElement.dataset.page === 'about'; }
 function pageOn() { return frontOn() || aboutOn(); }
@@ -1385,7 +1488,9 @@ function showAbout({ push = true } = {}) {
   closePopover();
   if (openDrawer) toggleDrawer(null);
   stopPlay();
-  if (push && location.hash !== '#about') history.pushState({ sob: 1 }, '', '#about');
+  const from = frontOn() ? 'front' : 'desk';
+  if (from === 'desk') aboutTrigger = document.activeElement;
+  if (push && location.hash !== '#about') history.pushState({ sob: 1, from }, '', '#about');
   if (frontOn()) { delete document.documentElement.dataset.front; if (!reduced()) { frontEl.classList.add('leaving'); setTimeout(() => frontEl.classList.remove('leaving'), 280); } }
   document.documentElement.dataset.page = 'about';
   deskInert(true);
@@ -1399,12 +1504,22 @@ function showAbout({ push = true } = {}) {
     items.forEach((el) => el.classList.remove('in'));
     revealObs = new IntersectionObserver((entries) => {
       entries.filter((e) => e.isIntersecting).forEach((e, k) => {
-        e.target.style.setProperty('--rd', `${Math.min(k, 6) * 80}ms`);
+        e.target.style.setProperty('--rd', `${Math.min(k, 3) * 80}ms`);
         e.target.classList.add('in');
         revealObs.unobserve(e.target);
       });
     }, { root: aboutEl, threshold: 0.12 });
     items.forEach((el) => revealObs.observe(el));
+    // a jump (End, a fling, find-in-page) reveals everything scrolled past at once
+    aboutEl.onscroll = () => {
+      const vh = aboutEl.clientHeight;
+      for (const el of items) if (!el.classList.contains('in') && el.getBoundingClientRect().top < vh) { el.style.setProperty('--rd', '0ms'); el.classList.add('in'); }
+    };
+    // the first screen never waits on the observer
+    requestAnimationFrame(() => {
+      const vh = aboutEl.clientHeight;
+      items.filter((el) => el.getBoundingClientRect().top < vh).forEach((el, k) => { el.style.setProperty('--rd', `${Math.min(k, 3) * 80}ms`); el.classList.add('in'); });
+    });
     rollDigits($('about-total'), '43,252,003,274,489,856,000');
   }
   setTimeout(() => $('about-title').focus({ preventScroll: true }), 40);
@@ -1424,10 +1539,12 @@ function leaveAbout() {
 }
 // Open the archive: the desk, on the cube that was there.
 function openArchive() {
-  if (history.state?.sob) { history.back(); return; }
-  hideAbout();
-  history.replaceState(null, '', `#k=${S.address}`);
-  writeHash();
+  if (history.state?.sob && history.state.from === 'desk') history.back();
+  else { hideAbout(); history.pushState(null, '', `#k=${S.address}`); writeHash(); }
+  setTimeout(() => {
+    const t = aboutTrigger?.isConnected && aboutTrigger.offsetParent ? aboutTrigger : $('coordinate');
+    t.focus({ preventScroll: true });
+  }, 80);
 }
 $('about-back').addEventListener('click', leaveAbout);
 $('about-open').addEventListener('click', openArchive);
@@ -1497,6 +1614,13 @@ function boot() {
     m.ready.then(() => engineReadyResolve());
   });
 
+  engineReady.then(async () => {
+    const n = await engine.call('antipode_count');
+    const list = await Promise.all(Array.from({ length: n }, (_, i) => engine.call('antipode', i)));
+    ANTIPODE_SET = new Set(list.filter((e) => e && !e.error).map((e) => String(e.address)));
+    if (ANTIPODE_SET.has(String(S.address)) && !S.antipode && S.scramble) { S.antipode = true; showDepth(S.scramble.length); }
+  });
+
   // 3. the plate (three.js)
   import('./scene.js').then(({ CubeScene, webglAvailable, EASE }) => {
     easeTurn = EASE.turn;
@@ -1523,8 +1647,22 @@ function boot() {
     if (!location.hash) { showFront(); return; }
     if (frontOn()) leaveFront();
     const n = parseHash();
-    if (!n || n.error) return;
-    if (n.address === S.address && n.kind !== 'p') { writeHash(); return; }
+    if (!n) return;
+    if (n.error) {
+      toast(n.error === 'range' ? 'That number is past the last shelf. The archive ends at Cube №43,252,003,274,489,855,999.' : 'That link is smudged. Here is the cube you were on.');
+      history.replaceState(null, '', `#k=${S.address}`);
+      return;
+    }
+    if (n.kind === 'p') {
+      const vals = [...n.pattern].map((ch) => 'URFDLB'.indexOf(ch.toUpperCase()));
+      history.replaceState(null, '', `#k=${S.address}`);
+      if (vals.length !== 54) { toast('That pattern link is smudged.'); return; }
+      if (openDrawer?.id !== 'drawer-pattern') toggleDrawer('drawer-pattern');
+      ptNet.set(vals);
+      patternChanged();
+      return;
+    }
+    if (n.address === S.address) { writeHash(); return; }
     const o = loadFromHash(n);
     restHelp();
     go({ address: n.address }, { origin: o, fromField: true, push: false, bright: o === 'ink' });
