@@ -15,7 +15,8 @@
       try { letters = localStorage.getItem('sob.letters') || (matchMedia('(prefers-contrast: more)').matches ? '1' : '0'); } catch (e) {}
       document.documentElement.dataset.letters = letters === '1' ? 'on' : 'off';
       // a bare address opens the front page; any #link opens the cube it names
-      if (!location.hash) document.documentElement.dataset.front = 'on';
+      if (location.hash === '#about') document.documentElement.dataset.page = 'about';
+      else if (!location.hash) document.documentElement.dataset.front = 'on';
     })();
   </script>
   <meta name="theme-color" content="#FFFFFF">
@@ -37,17 +38,54 @@
 <body>
   <section class="front" id="front" aria-labelledby="front-title">
     <svg class="emblem" id="emblem" viewBox="-50 -56 100 112" aria-hidden="true"></svg>
-    <h2 class="front-title" id="front-title">Scrambles of Babel</h2>
+    <h1 class="front-title" id="front-title">Scrambles of Babel</h1>
     <nav class="front-links" aria-label="Start">
       <button type="button" data-go="name">Type a name</button>
       <button type="button" data-go="random">A random cube</button>
       <button type="button" data-go="find">Find my cube</button>
       <button type="button" data-go="patterns">Patterns</button>
-      <button type="button" data-go="farthest">The farthest cubes</button>
+      <button type="button" data-go="farthest">The most scrambled cube</button>
       <button type="button" data-go="about">About</button>
     </nav>
     <p class="front-total" id="front-total">43,252,003,274,489,856,000</p>
+    <button class="front-sample" type="button" data-go="sample">Cube №47,553 spells “anna”</button>
     <p class="front-foot">Every way a cube can be turned already has a number.</p>
+  </section>
+  <section class="page about-page" id="about-page" aria-labelledby="about-title">
+    <header class="page-bar">
+      <button class="textbtn" id="about-back" type="button"><span aria-hidden="true">←</span> Back</button>
+      <button class="page-mark" id="about-home" type="button" aria-label="Front page"><svg class="emblem small" id="about-emblem" viewBox="-50 -56 100 112" aria-hidden="true"></svg></button>
+      <button class="textbtn" id="about-open" type="button">Open the archive</button>
+    </header>
+    <div class="page-col">
+      <h1 class="page-title" id="about-title" tabindex="-1" data-reveal>About the archive</h1>
+      <div class="fig about-total" id="about-total" data-reveal>43,252,003,274,489,856,000</div>
+      <p class="about-lede" data-reveal>ways to arrange a Rubik's Cube. Every one has a number, and every number is a cube.</p>
+      <ol class="about-steps">
+        <li data-reveal><span class="fig step-n">01</span><div><b>Each cube has a number.</b> Solved is Cube №0. Nothing is stored anywhere: the number becomes the cube, and the cube the number, by arithmetic on your device.</div></li>
+        <li data-reveal><span class="fig step-n">02</span><div><b>Each cube has a way home.</b> Never more than twenty turns. Press play, or drag the line under the number, to watch it come undone.</div></li>
+        <li data-reveal><span class="fig step-n">03</span><div><b>Words become cubes.</b> Short words are spelled into the number, and anyone who finds that cube can read them. Longer ones are sealed: the cube can be found from the words, never the words from the cube.</div></li>
+        <li data-reveal><span class="fig step-n">04</span><div><b>It works backwards too.</b> Paint the cube in your hands and it gives up its number. It was always there.</div></li>
+      </ol>
+      <h2 class="label page-h" data-reveal>What the buttons mean</h2>
+      <dl class="glossary" data-reveal>
+        <dt>New cube</dt><dd>Any cube, picked at random from all of them.</dd>
+        <dt>Most scrambled</dt><dd>A cube that needs all 20 turns to solve. No cube is harder. Mathematicians call these antipodes.</dd>
+        <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
+        <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, each its own cube with its own number.</dd>
+        <dt>Spells</dt><dd>Every number up to about 38 quintillion spells up to 13 letters. Most of it is nonsense, as in any honest library.</dd>
+      </dl>
+      <details class="about-more" data-reveal>
+        <summary class="label">How the numbers work</summary>
+        <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
+        <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. The most scrambled cubes are published positions proven to need all twenty turns.</p>
+      </details>
+      <p class="about-coda" data-reveal>By this art you may contemplate the variation of the 54 stickers.</p>
+      <div class="about-foot" data-reveal>
+        <button class="textbtn" id="keys-btn" type="button">Keyboard keys</button>
+        <button class="textbtn" id="settings-btn" type="button">Settings</button>
+      </div>
+    </div>
   </section>
   <a class="skip" href="#field">Skip to the controls</a>
   <canvas id="stage" role="img" aria-label="A Rubik's Cube"></canvas>
@@ -100,13 +138,13 @@
         <div class="change-wrap" id="change-wrap">
           <button class="btn" id="change-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="change-menu">Change <span class="caret" aria-hidden="true">▾</span></button>
           <div class="menu" id="change-menu" role="menu" aria-label="Change this cube" hidden>
-            <button class="menu-row" id="antipode" role="menuitem" type="button"><span class="mr-t">Farthest</span><span class="mr-d">20 turns from solved, as scrambled as it gets.</span><kbd class="fig">A</kbd></button>
-            <button class="menu-row" id="inverse" role="menuitemcheckbox" aria-checked="false" type="button"><span class="mr-t">Reverse <span class="check" aria-hidden="true">✓</span></span><span class="mr-d">The cube that undoes this one.</span><kbd class="fig">I</kbd></button>
+            <button class="menu-row" id="antipode" role="menuitem" type="button" aria-labelledby="mt-antipode" aria-describedby="md-antipode"><span class="mr-t" id="mt-antipode">Most scrambled</span><span class="mr-d" id="md-antipode">Needs all 20 turns. No cube is harder to solve.</span><kbd class="fig">A</kbd></button>
+            <button class="menu-row" id="inverse" role="menuitemcheckbox" aria-checked="false" type="button" aria-labelledby="mt-inverse" aria-describedby="md-inverse"><span class="mr-t"><span id="mt-inverse">Reverse</span> <span class="check" aria-hidden="true">✓</span></span><span class="mr-d" id="md-inverse">The cube that undoes this one.</span><kbd class="fig">I</kbd></button>
             <div class="menu-row mirror" role="group" aria-label="Mirror">
-              <button class="mr-main" id="twin" role="menuitem" type="button"><span class="mr-t">Mirror</span><span class="mr-d" id="twin-desc">Turned or reflected; 48 views.</span></button>
-              <button class="mr-step" id="twin-prev" type="button" aria-label="Previous view">‹</button>
+              <button class="mr-main" id="twin" role="menuitem" type="button" aria-labelledby="mt-twin" aria-describedby="twin-desc"><span class="mr-t" id="mt-twin">Mirror</span><span class="mr-d" id="twin-desc">Turned or reflected; 48 views.</span></button>
+              <button class="mr-step" id="twin-prev" role="menuitem" type="button" aria-label="Previous view">‹</button>
               <span class="fig mr-n" id="twin-n">1 of 48</span>
-              <button class="mr-step" id="twin-next" type="button" aria-label="Next view">›</button>
+              <button class="mr-step" id="twin-next" role="menuitem" type="button" aria-label="Next view">›</button>
             </div>
           </div>
         </div>
@@ -194,45 +232,6 @@
     </div>
   </aside>
 
-  <aside class="drawer" id="drawer-about" aria-label="About" hidden>
-    <div class="drawer-scroll">
-      <div class="drawer-head"><h2 class="label" tabindex="-1">About the archive</h2><button class="textbtn close" type="button">Close</button></div>
-      <div class="about body">
-        <div class="about-hero" style="--i:0">
-          <div class="fig about-total" id="about-total">43,252,003,274,489,856,000</div>
-          <p class="voice">ways to arrange a Rubik's Cube. Every one has a number, and every number is a cube.</p>
-        </div>
-        <ol class="about-steps">
-          <li style="--i:1"><span class="fig step-n">01</span><div><b>Each cube has a number.</b> Solved is Cube №0. Nothing is stored anywhere: the number becomes the cube, and the cube the number, by arithmetic on your device.</div></li>
-          <li style="--i:2"><span class="fig step-n">02</span><div><b>Each cube has a way home.</b> Never more than twenty turns. Press play, or drag the line under the number, to watch it come undone.</div></li>
-          <li style="--i:3"><span class="fig step-n">03</span><div><b>Words become cubes.</b> Short words are spelled into the number, and anyone who finds that cube can read them. Longer ones are sealed: the cube can be found from the words, never the words from the cube.</div></li>
-          <li style="--i:4"><span class="fig step-n">04</span><div><b>It works backwards too.</b> Paint the cube in your hands and it gives up its number. It was always there.</div></li>
-        </ol>
-        <details class="about-more" style="--i:5">
-          <summary class="label">What the buttons mean</summary>
-          <dl class="glossary">
-            <dt>New cube</dt><dd>Any cube, picked at random from all of them.</dd>
-            <dt>Farthest</dt><dd>A cube that needs all 20 turns to solve. Mathematicians call these antipodes.</dd>
-            <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
-            <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, each its own cube with its own number.</dd>
-            <dt>Spells</dt><dd>Every number up to about 38 quintillion spells up to 13 letters. Most of it is nonsense, as in any honest library.</dd>
-          </dl>
-        </details>
-        <details class="about-more" style="--i:6">
-          <summary class="label">How the numbers work</summary>
-          <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
-          <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. Farthest cubes are published positions proven to need all twenty turns.</p>
-        </details>
-        <p class="voice muted about-coda" style="--i:7">By this art you may contemplate the variation of the 54 stickers.</p>
-        <div class="about-foot" style="--i:8">
-          <button class="textbtn" id="keys-btn" type="button">Keys</button>
-          <button class="textbtn" id="settings-btn" type="button">Settings</button>
-          <button class="textbtn" id="describe" type="button">Describe all faces</button>
-        </div>
-        <p class="small voice muted" id="describe-out" aria-live="polite"></p>
-      </div>
-    </div>
-  </aside>
 
   <aside class="drawer" id="drawer-keys" aria-label="Keys" hidden>
     <div class="drawer-scroll">
@@ -243,7 +242,7 @@
         <tr><td class="fig">Space</td><td>play / pause</td></tr>
         <tr><td class="fig">/</td><td>type words</td></tr>
         <tr><td class="fig">R</td><td>new cube</td></tr>
-        <tr><td class="fig">A</td><td>farthest</td></tr>
+        <tr><td class="fig">A</td><td>most scrambled</td></tr>
         <tr><td class="fig">I</td><td>reverse</td></tr>
         <tr><td class="fig">S ⇧S</td><td>next / previous mirror</td></tr>
         <tr><td class="fig">L</td><td>find my cube</td></tr>
@@ -255,6 +254,8 @@
         <tr><td class="fig">1–6 0</td><td>painter: white red green yellow orange blue, any</td></tr>
       </table>
       <p class="voice muted small">Single-key shortcuts can be turned off in <button class="textbtn inline" id="keys-settings" type="button">Settings</button>.</p>
+      <p><button class="textbtn" id="describe" type="button">Describe all six faces</button></p>
+      <p class="small voice muted" id="describe-out" aria-live="polite"></p>
     </div>
   </aside>
 

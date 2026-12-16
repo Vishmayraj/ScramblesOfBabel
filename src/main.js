@@ -44,7 +44,7 @@ const coord = new Coordinate($('coordinate'));
 // ---------- hash ----------
 function parseHash() {
   const h = location.hash.replace(/^#/, '');
-  if (!h) return null;
+  if (!h || h === 'about') return null;
   const params = new URLSearchParams(h.replace(/\+/g, '%2B'));
   const mods = { t: params.get('t'), tw: params.get('tw'), inv: params.get('inv') };
   try {
@@ -77,7 +77,7 @@ function randomAddress() {
 }
 
 function writeHash() {
-  if (frontOn()) return; // the front page has no cube of its own
+  if (pageOn()) return; // the front page and About have no cube of their own
   let h;
   const fieldText = $('field').value;
   if (S.origin === 'seed' && fieldText && (S.forceSeal || kindOf(fieldText) === 'fp') && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
@@ -134,11 +134,11 @@ function showDepth(d, { pending = false } = {}) {
   const el = $('depth');
   el.dataset.tip = pending ? 'Working out a way home.'
     : d === 0 ? 'Solved. Cube №0 is where the shelves begin.'
-    : S.antipode ? 'One of the farthest cubes: it needs all 20 turns, proven.'
+    : S.antipode ? 'One of the most scrambled cubes: it needs all 20 turns, proven. No cube is harder.'
     : `A way home in ${d} turns. No cube needs more than 20.`;
 }
 
-function turnsText(d) { return d === 0 ? 'Solved' : S.antipode ? '20 turns · the farthest' : `${d} turn${d === 1 ? '' : 's'} from solved`; }
+function turnsText(d) { return d === 0 ? 'Solved' : S.antipode ? '20 turns · the most there is' : `${d} turn${d === 1 ? '' : 's'} from solved`; }
 function describeCube() {
   const f = S.facelets;
   const words = (face) => f.slice(face * 9, face * 9 + 9).map((c) => COLOR_WORDS[c] || 'unknown').join(', ');
@@ -539,9 +539,28 @@ function restStatus() {
   else el.textContent = 'Sealed';
 }
 function help(html) { $('field-help').innerHTML = html; }
+function numberIn(text) {
+  if (!/^[\d,.\s]+$/.test(text)) return null;
+  const digits = text.replace(/\D/g, '');
+  if (!digits || digits.length > 20) return null;
+  const a = BigInt(digits);
+  return a < N ? a : null;
+}
 function restHelp() {
   const text = field.value;
   if (!text) { help(''); return; }
+  const num = numberIn(text.trim());
+  if (num != null) {
+    help(`That looks like a cube number. <button class="textbtn" id="open-num" type="button">Open Cube №${groupDigits(num.toString())}</button>`);
+    $('open-num').addEventListener('click', () => go({ address: num }, { origin: 'address' }));
+    return;
+  }
+  const link = text.match(/#((?:k|ink|seed|moves)=\S+)/);
+  if (link) {
+    help('That looks like a cube link. <button class="textbtn" id="open-link" type="button">Open it</button>');
+    $('open-link').addEventListener('click', () => { clearField(); location.hash = link[1]; });
+    return;
+  }
   if (S.mode === 'ink') {
     help('Anyone who finds this cube can read it. <button class="textbtn" id="keep-secret" type="button">Keep it secret</button>');
     $('keep-secret').addEventListener('click', () => { S.forceSeal = true; setMode('fp'); restStatus(); restHelp(); submitField(true); fb.click?.(0.5); });
@@ -639,6 +658,7 @@ function layoutStage() {
   const top = mobile || landscape ? 48 : 56;
   let cx = 0.5, cy, diag;
   if (landscape) {
+    if (coord.cap !== 28) { coord.cap = 28; coord.measure(); }
     cx = 0.25; cy = (top + (h - top) / 2) / h; diag = Math.min(0.46 * w, (h - top) * 0.86) / h;
   } else {
     let reg = $('register').getBoundingClientRect();
@@ -732,7 +752,6 @@ function rollDigits(el, text) {
   }, 30);
 }
 function onDrawerOpen(id) {
-  if (id === 'drawer-about' && !reduced()) rollDigits($('about-total'), '43,252,003,274,489,856,000');
   if (id === 'drawer-lookup') lookupMode(lkMode);
   if (id === 'drawer-pattern') { startPainting(ptNet); patternChanged(); }
   if (id === 'drawer-menu') syncSettings();
@@ -1099,8 +1118,11 @@ async function saveStory() {
   for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) g.fillRect(qx + (col + 1) * cell, qy + (r + 1) * cell, Math.ceil(cell), Math.ceil(cell));
   g.font = "400 30px 'Martian Mono'";
   g.fillStyle = muted;
-  const host = location.host + location.pathname.replace(/\/$/, '');
-  g.fillText(host.length > 34 ? `${host.slice(0, 33)}…` : host, 96, 1690);
+  const short = `${location.host}${location.pathname.replace(/\/$/, '')}/#k=${S.address}`;
+  let ls = 30;
+  g.font = `400 ${ls}px 'Martian Mono'`;
+  while (g.measureText(short).width > 640 && ls > 16) { ls -= 1; g.font = `400 ${ls}px 'Martian Mono'`; }
+  g.fillText(short, 96, 1690);
   g.font = "italic 400 30px 'Source Serif 4'";
   g.fillText('Scan to open this exact cube.', 96, 1740);
   const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
@@ -1170,16 +1192,16 @@ $('set-vibe').addEventListener('change', (e) => { store.set('sob.vibe', e.target
 
 // ---------- buttons ----------
 $('sound').addEventListener('click', cycleSound);
-$('about-btn').addEventListener('click', () => toggleDrawer('drawer-about'));
+$('about-btn').addEventListener('click', () => showAbout());
 $('wordmark').addEventListener('click', () => { history.pushState(null, '', location.pathname + location.search); showFront(); });
-$('keys-btn').addEventListener('click', () => toggleDrawer('drawer-keys'));
+$('keys-btn').addEventListener('click', () => { openArchive(); setTimeout(() => toggleDrawer('drawer-keys'), 60); });
 $('keys-top').addEventListener('click', () => toggleDrawer('drawer-keys'));
-$('settings-btn').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Settings' }));
+$('settings-btn').addEventListener('click', () => { openArchive(); setTimeout(() => toggleDrawer('drawer-menu', { title: 'Settings' }), 60); });
 $('keys-settings').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Settings' }));
 $('menu-btn').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Menu' }));
 $('m-lookup').addEventListener('click', () => toggleDrawer('drawer-lookup'));
 $('m-pattern').addEventListener('click', () => toggleDrawer('drawer-pattern'));
-$('m-about').addEventListener('click', () => toggleDrawer('drawer-about'));
+$('m-about').addEventListener('click', () => showAbout());
 $('describe').addEventListener('click', () => { $('describe-out').textContent = describeCube().full; });
 $('another').addEventListener('click', another);
 $('lookup-btn').addEventListener('click', () => toggleDrawer('drawer-lookup'));
@@ -1204,7 +1226,8 @@ $('rail').addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (frontOn()) return;
+  if (aboutOn() && e.key === 'Escape') { leaveAbout(); return; }
+  if (pageOn()) return;
   const typing = e.target.closest?.('input, textarea, [contenteditable]');
   if (e.key === 'Escape') {
     if (!changeMenu.hidden) closeChange({ refocus: true });
@@ -1260,8 +1283,7 @@ function firstVisitLine(kind) {
 // A bare address opens a quiet index. Pointing at a link sharpens it, softens the rest, and the
 // emblem (the cube drawn as line art) fills a pattern that belongs to that link.
 const frontEl = $('front');
-const emblemCells = (() => {
-  const svg = $('emblem');
+function buildEmblem(svg) {
   const NS = 'http://www.w3.org/2000/svg';
   const s = 52, c = Math.cos(Math.PI / 6) * s;
   const faces = [
@@ -1288,7 +1310,8 @@ const emblemCells = (() => {
   rim.setAttribute('points', [[0, -s], [c, -s / 2], [c, s / 2], [0, s], [-c, s / 2], [-c, -s / 2]].map((v) => v.join(',')).join(' '));
   svg.appendChild(rim);
   return cells;
-})();
+}
+const emblemCells = buildEmblem($('emblem'));
 const perFace = (k) => [0, 1, 2].flatMap((f) => k.map((x) => f * 9 + x));
 const FRONT_PATTERNS = {
   name: perFace([0, 1, 2, 6, 7, 8]),   // lines of writing
@@ -1296,6 +1319,7 @@ const FRONT_PATTERNS = {
   patterns: perFace([0, 2, 4, 6, 8]),  // a checkerboard
   farthest: perFace([1, 3, 5, 7]),     // edges only, like the superflip
   about: perFace([4]),                 // just the centres
+  sample: perFace([0, 1, 2, 6, 7, 8]),
 };
 function emblem(go) {
   let on = FRONT_PATTERNS[go] || [];
@@ -1304,12 +1328,13 @@ function emblem(go) {
   emblemCells.forEach((el, i) => el.classList.toggle('on', set.has(i)));
 }
 function frontOn() { return document.documentElement.dataset.front === 'on'; }
-function deskInert(on) { for (const el of document.body.children) if (el !== frontEl && el.tagName !== 'SCRIPT') el.inert = on; }
+function deskInert(on) { for (const el of document.body.children) if (el !== frontEl && el !== aboutEl && el.tagName !== 'SCRIPT') el.inert = on; }
 function showFront() {
   closeChange();
   closePopover();
   if (openDrawer) toggleDrawer(null);
   stopPlay();
+  delete document.documentElement.dataset.page;
   document.documentElement.dataset.front = 'on';
   frontEl.classList.remove('leaving');
   deskInert(true);
@@ -1326,16 +1351,18 @@ function leaveFront() {
   }
   relayout();
 }
-function enter(go) {
+function enter(choice) {
   leaveFront();
   const keep = () => { S.pushNext = true; writeHash(); };
-  switch (go) {
-    case 'name': keep(); setTimeout(() => field.focus(), 120); break;
+  switch (choice) {
+    // focus inside the tap, so phones raise the keyboard; start from the blank page, Solved
+    case 'name': field.focus({ preventScroll: true }); go({ address: 0n }, { origin: 'address' }); break;
+    case 'sample': location.hash = 'ink=anna'; break;
     case 'random': another(); break;
     case 'find': keep(); toggleDrawer('drawer-lookup'); break;
     case 'patterns': keep(); toggleDrawer('drawer-pattern'); break;
     case 'farthest': antipode(); break;
-    case 'about': keep(); toggleDrawer('drawer-about'); break;
+    case 'about': showAbout(); break;
     default: keep();
   }
 }
@@ -1346,6 +1373,65 @@ frontEl.querySelectorAll('[data-go]').forEach((b) => {
 });
 frontEl.querySelector('.front-links').addEventListener('pointerleave', () => { if (!frontEl.contains(document.activeElement)) emblem(null); });
 frontEl.addEventListener('focusout', (e) => { if (!frontEl.contains(e.relatedTarget)) emblem(null); });
+
+// ---------- About: its own page ----------
+const aboutEl = $('about-page');
+const aboutEmblem = buildEmblem($('about-emblem'));
+function aboutOn() { return document.documentElement.dataset.page === 'about'; }
+function pageOn() { return frontOn() || aboutOn(); }
+let revealObs = null;
+function showAbout({ push = true } = {}) {
+  closeChange();
+  closePopover();
+  if (openDrawer) toggleDrawer(null);
+  stopPlay();
+  if (push && location.hash !== '#about') history.pushState({ sob: 1 }, '', '#about');
+  if (frontOn()) { delete document.documentElement.dataset.front; if (!reduced()) { frontEl.classList.add('leaving'); setTimeout(() => frontEl.classList.remove('leaving'), 280); } }
+  document.documentElement.dataset.page = 'about';
+  deskInert(true);
+  aboutEl.scrollTop = 0;
+  document.title = 'About · Scrambles of Babel';
+  aboutEmblem.forEach((el, i) => el.classList.toggle('on', i % 9 === 4));
+  const items = [...aboutEl.querySelectorAll('[data-reveal]')];
+  revealObs?.disconnect();
+  if (reduced() || !('IntersectionObserver' in window)) items.forEach((el) => el.classList.add('in'));
+  else {
+    items.forEach((el) => el.classList.remove('in'));
+    revealObs = new IntersectionObserver((entries) => {
+      entries.filter((e) => e.isIntersecting).forEach((e, k) => {
+        e.target.style.setProperty('--rd', `${Math.min(k, 6) * 80}ms`);
+        e.target.classList.add('in');
+        revealObs.unobserve(e.target);
+      });
+    }, { root: aboutEl, threshold: 0.12 });
+    items.forEach((el) => revealObs.observe(el));
+    rollDigits($('about-total'), '43,252,003,274,489,856,000');
+  }
+  setTimeout(() => $('about-title').focus({ preventScroll: true }), 40);
+}
+function hideAbout() {
+  delete document.documentElement.dataset.page;
+  revealObs?.disconnect();
+  if (!frontOn()) deskInert(false);
+  relayout();
+}
+// Back: to wherever the visitor came from; a direct #about link goes back to the front page.
+function leaveAbout() {
+  if (history.state?.sob) { history.back(); return; }
+  history.replaceState(null, '', location.pathname + location.search);
+  hideAbout();
+  showFront();
+}
+// Open the archive: the desk, on the cube that was there.
+function openArchive() {
+  if (history.state?.sob) { history.back(); return; }
+  hideAbout();
+  history.replaceState(null, '', `#k=${S.address}`);
+  writeHash();
+}
+$('about-back').addEventListener('click', leaveAbout);
+$('about-open').addEventListener('click', openArchive);
+$('about-home').addEventListener('click', () => { hideAbout(); history.pushState(null, '', location.pathname + location.search); showFront(); });
 
 // ---------- boot ----------
 let engineReadyResolve;
@@ -1395,8 +1481,14 @@ function boot() {
     setTimeout(seen, 20000);
   } else if (field.value) restHelp();
   if (frontOn()) showFront();
+  if (aboutOn()) showAbout({ push: false });
   layoutStage();
-  addEventListener('resize', layoutStage);
+  let rz = null;
+  const relayoutAll = () => { coord.measure(); layoutStage(); rail.draw?.(); };
+  const onResize = () => { relayoutAll(); clearTimeout(rz); rz = setTimeout(relayoutAll, 160); };
+  addEventListener('resize', onResize);
+  addEventListener('orientationchange', () => setTimeout(relayoutAll, 250));
+  if ('ResizeObserver' in window) { let last = 0; new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== last) { last = w; requestAnimationFrame(relayoutAll); } }).observe($('register')); }
   document.fonts?.ready.then(() => { coord.measure(); layoutStage(); });
 
   // 2. the engine (wasm, in a worker)
@@ -1415,7 +1507,6 @@ function boot() {
     scene.setFacelets(S.facelets);
     scene.onFirstFrame = () => $('stage').classList.add('ready');
     scene.onTap = () => { if (openDrawer) toggleDrawer(null); };
-    scene.onDegrade = () => toast('Running lighter on this device.');
     layoutStage();
     lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged, onFace: onPaintFace });
     ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged, onFace: onPaintFace });
@@ -1427,10 +1518,13 @@ function boot() {
 
   // Back and Forward walk between cubes
   addEventListener('popstate', () => {
+    if (location.hash === '#about') { showAbout({ push: false }); return; }
+    if (aboutOn()) hideAbout();
     if (!location.hash) { showFront(); return; }
     if (frontOn()) leaveFront();
     const n = parseHash();
     if (!n || n.error) return;
+    if (n.address === S.address && n.kind !== 'p') { writeHash(); return; }
     const o = loadFromHash(n);
     restHelp();
     go({ address: n.address }, { origin: o, fromField: true, push: false, bright: o === 'ink' });

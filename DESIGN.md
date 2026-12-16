@@ -178,17 +178,34 @@ Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny.
 ## Front page (revision 3)
 A bare address (no `#`) opens a quiet index before the desk. Any `#k=`, `#ink=`, `#seed=` or `#moves=` link skips it, because a shared cube should open on that cube.
 - **Order, centred, top to bottom:** the emblem, the italic wordmark, six links, the total (mono, faint) and one italic line: "Every way a cube can be turned already has a number."
-- **The links:** Type a name · A random cube · Find my cube · Patterns · The farthest cubes · About. Each one enters the desk already doing that thing, so the visitor never lands and then has to look for it.
+- **The links:** Type a name · A random cube · Find my cube · Patterns · The most scrambled cube · About. Each one enters the desk already doing that thing, so the visitor never lands and then has to look for it.
 - **The emblem:** the cube as line art. It is an isometric hexagon whose three visible faces each hold nine facelet outlines, drawn by script (27 polygons plus a rim, about 1 KB).
 - **Hover, the one effect:** the link under the pointer (or keyboard focus) turns solid ink, and a 28 px Lavender rule grows beneath it. The other links blur by 1.6 px and drop to 50% opacity, like a lens pulling focus. The emblem fills the pattern that belongs to that link:
   - Type a name: lines of writing (rows 1 and 3).
   - A random cube: a new random fill on each hover.
   - Find my cube: a cross.
   - Patterns: a checkerboard.
-  - The farthest cubes: edges only.
+  - The most scrambled cube: edges only.
   - About: centres only.
   Fills are staggered 11 ms per facelet. With reduced motion there is no blur, no stagger and no fade.
 - **Coming back:** the wordmark in the top bar returns to the front page and adds a history entry, so Back returns to the cube. While the front page is up, the desk is inert and single-key shortcuts are off. The desk still loads behind it, so entering is instant.
+
+## About page (revision 3)
+About is its own page at `#about`, not a drawer, so it can be linked, read at length and left with Back.
+- **Bar (64 px, sticky):** "← Back" on the left, the small line-art emblem in the centre (it goes to the front page), and "Open the archive" on the right.
+  - Back returns to wherever the visitor came from; a direct `#about` link goes back to the front page.
+  - Open the archive goes to the desk, on the cube that was there.
+- **Column (640 px max):**
+  - the italic title;
+  - the total, large (up to 44 px), rolling in;
+  - a one-sentence lede;
+  - four numbered steps, each with a short ink rule that draws in;
+  - "What the buttons mean" as an open glossary;
+  - "How the numbers work" behind a disclosure;
+  - the coda;
+  - Keyboard keys and Settings, each of which opens the desk with that sheet.
+- **Motion:** blocks write themselves in as they scroll into view (opacity and 14 px rise, 640 ms, up to 80 ms apart). With reduced motion, everything is simply there.
+- **Naming:** antipodes are **Most scrambled** in the interface ("Needs all 20 turns. No cube is harder to solve."), and **The most scrambled cube** on the front page. "Farthest" and "antipode" only appear in About's glossary and maths.
 
 ## Colors
 
@@ -385,7 +402,7 @@ One rule decides where everything lives: **things that act on this cube sit with
 |---|---|---|---|
 | L0 Object | cube (drag to orbit), number, "Spells" line, path rail | stage + register | always |
 | L1 Primary | the text field; **Share** (filled); **New cube** | register, bottom | always |
-| L2 This cube | **Change ▾**: Farthest · Reverse · Mirror | one disclosure next to New cube | on click/hover/focus |
+| L2 This cube | **Change ▾**: Most scrambled · Reverse · Mirror | one disclosure next to New cube | on click/hover/focus |
 | L3 Tools & app | Find my cube · Patterns (drawers); Sound; About; Keys; Settings (theme, sticker letters, single-key shortcuts) | desktop: top bar · mobile: Menu sheet | on demand |
 
 ### Labels (plain words; the maths words live in descriptions and About)
@@ -393,14 +410,14 @@ One rule decides where everything lives: **things that act on this cube sit with
 |---|---|---|---|---|
 | `#another` | Another | **New cube** | A cube from anywhere in the archive. | R |
 | `#change-btn` (new) | – | **Change ▾** | Make a related cube from this one. | – |
-| `#antipode` | Antipode | **Farthest** | A cube 20 turns from solved, as scrambled as a cube can be. Mathematicians call it an antipode. | A |
+| `#antipode` | Antipode | **Most scrambled** | A cube 20 turns from solved, as scrambled as a cube can be. Mathematicians call it an antipode. | A |
 | `#inverse` | Inverse S⁻¹ | **Reverse** (pressed: **Reversed ✓**) | The cube that undoes this one: its turns, played backwards. | I |
 | `#twin` | Twin 01 / 48 | **Mirror** `1 of 48` | The same cube turned or seen in a mirror. 48 views, each with its own number. | S, ⇧S |
 | `#lookup-btn` | Look up | **Find my cube** | Paint the cube in your hands, or type its moves, to get its number. | L |
 | `#pattern-btn` | Pattern | **Patterns** | Paint a few stickers and find every cube that wears them. | P |
 | `#share-btn` | Share | **Share** | Send this exact cube, as a link or a Story image. | C |
 | `#sound` | Sound off / Sound: clicks / Sound: tune / Silent | **Sound: Off** / **Sound: Clicks** / **Sound: Tune** | Off, a click per turn, or a note per turn. | M |
-| depth label | Path 17 / 20 · Depth 20 / 20 | `17 turns from solved` · antipode: `20 turns · the farthest` · Solved: `Solved` | A way home in 17 turns. No cube needs more than 20. | – |
+| depth label | Path 17 / 20 · Depth 20 / 20 | `17 turns from solved` · antipode: `20 turns · the most there is` · Solved: `Solved` | A way home in 17 turns. No cube needs more than 20. | – |
 | `#ink-label` | Reads | **Spells** · sealed: **Sealed** | This number spells these letters. Most numbers spell nonsense. | – |
 | field label (new, visible) | – | `Make a cube from words` (Label style, above the field) | – | / |
 | field placeholder | Type a name, a date, anything… | `Type a name…` (colour `--ink-muted`) | – | – |
@@ -458,7 +475,7 @@ Buttons use sentence case, Source Serif 4 600, **15px**, tracking 0.01em (no sma
 Stage left 50%, register right 50% from `top: 56px` to the bottom; the register scrolls internally if it must (`overflow-y: auto`); action row is the three buttons; the top bar right cluster collapses to `Menu`. Nothing overlaps the bar; every button is on screen.
 
 ### History and the field
-- Every user-initiated new cube (New cube, Farthest, Reverse, Mirror, Open this cube, pattern match, typing that rests 1.5s or Enter) does `history.pushState`; rail scrubbing and keystrokes use `replaceState`. Browser Back returns to the previous cube (and its field text).
+- Every user-initiated new cube (New cube, Most scrambled, Reverse, Mirror, Open this cube, pattern match, typing that rests 1.5s or Enter) does `history.pushState`; rail scrubbing and keystrokes use `replaceState`. Browser Back returns to the previous cube (and its field text).
 - When the cube changes by anything other than the field, the field empties and its status clears, so it never claims a cube it did not make.
 
 ### Colour without colour
