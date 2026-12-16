@@ -14,7 +14,7 @@ It is a cousin of Jorge Luis Borges' *Library of Babel* and Jonathan Basile's on
 
 1. [What you can do](#what-you-can-do)
 2. [How the numbers work](#how-the-numbers-work)
-3. [Words into cubes: Spells and sealed words](#words-into-cubes-spells-and-sealed-words)
+3. [Words into cubes](#words-into-cubes)
 4. [The way home: the solver](#the-way-home-the-solver)
 5. [Antipodes, Most scrambled, Mirror and Nearby](#antipodes-most-scrambled-mirror-and-nearby)
 6. [Finding a real cube and pattern search](#finding-a-real-cube-and-pattern-search)
@@ -34,7 +34,7 @@ It is a cousin of Jorge Luis Borges' *Library of Babel* and Jonathan Basile's on
 | On the site | What happens |
 |---|---|
 | **New cube** | A random cube from anywhere in the archive. |
-| **Type a name** | Any text becomes a cube. Short text *spells* its cube and can be read back from it. Longer text is *sealed*: it always gives the same cube, but nobody can read the words back. |
+| **Type a name** | Up to 13 characters become a cube that *spells* them. Share the number and whoever opens it reads the words back, exactly. Text that can't fit is refused with the reason. |
 | **The rail** (0 → 20) | Scrub, play or step the cube's way home. Every cube is at most 20 turns from solved. |
 | **Change › Most scrambled** | A cube proven to need all 20 turns. No cube needs more. |
 | **Change › Antipode** | A cube exactly 20 turns from *the cube you're on*, as far from it as any cube can be. Steps through four. |
@@ -69,7 +69,7 @@ The engine lives in `engine/src/rank.rs`, with a JavaScript mirror in `src/engin
 
 ---
 
-## Words into cubes: Spells and sealed words
+## Words into cubes
 
 Text becomes a cube in one of two ways.
 
@@ -89,11 +89,11 @@ Capitals are lowered and curly quotes straightened. Spaces count: "anna" and "an
 
 Why only thirteen? Each extra sign costs bits. 32¹⁴ is already about 17 times more messages than there are cubes, so longer text cannot all be readable: some cubes would have to spell two things at once. Adding digits would make it worse, since 36+ signs need 6 bits each, which leaves about 10 characters.
 
-### Sealed (one-way)
+### What can't be spelled
 
-Anything else (longer text, other characters, or a spell you choose to keep secret) is a **fingerprint**: SHA-256 of the exact UTF-8 text, reduced mod N. The same words always give the same cube, but the cube cannot be turned back into words. Only someone who already knows the words can find it. Sealed cubes share as `#k=<number>&sealed`, so the words never appear in the link. Opened from a link, a sealed cube shows *Sealed* rather than the letters its number happens to spell, which are not the message.
+Text longer than a cube can hold, or with characters outside the alphabet (digits, emoji, symbols), is not turned into a cube: the field says why ("Too long for one cube", "Can’t spell “2”") and the cube stays put. The site never gives you a cube that won't read your words back.
 
-Sealed text is exact: "Im just better" and "im just better" are different cubes.
+The engine still has a one-way fingerprint (SHA-256 of text, mod N) for old `#seed=` links and the `babel seed` command; typing never uses it.
 
 The code is in `engine/src/text.rs` and `src/engine/text.js`. They are mirrored and cross-checked in the tests.
 
@@ -146,9 +146,8 @@ All state lives in the URL fragment, so links work on any static host and never 
 | Link | Opens |
 |---|---|
 | `#k=47553` | Cube №47,553 (commas allowed). Every shared link is this form: the number alone. A spelled cube reads its own words back, so words never need to travel. |
-| `#k=…&sealed` | A cube sealed from words. The words are not in the link; the page just says it was sealed instead of showing the number's own (nonsense) letters. |
 | `#ink=anna` | The cube that spells "anna" (accepted, then rewritten to `#k=`) |
-| `#seed=…` | A sealed cube from text. It is rewritten to `#k=` once opened, so the words don't stay in the address bar |
+| `#seed=…`, `#k=…&sealed` | Older sealed-cube links: still open, rewritten to `#k=` |
 | `#moves=R.U.R'.U'` | The cube made by those moves |
 | `#p=…` | A pattern search |
 | `#about` | The About page |

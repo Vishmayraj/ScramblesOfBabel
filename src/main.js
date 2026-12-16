@@ -625,13 +625,13 @@ function updateAnti() {
 
 // ---------- the field: one input (L1) ----------
 // Short text (a–z space . , ' ! ?: any 13 characters, and 14 when they fit) is spelled into the number and reads back.
-// Anything else is sealed: SHA-256, one-way. "Keep it secret" seals short text too.
+// Text that can't be spelled is refused with the reason: the cube never changes to something that won't read back.
 const field = $('field');
 const fieldBox = $('field-box');
 function kindOf(text) {
   return fitsInscription(normaliseInscription(text)) ? 'ink' : 'fp';
 }
-function effectiveKind(text) { return S.forceSeal ? 'fp' : kindOf(text); }
+function effectiveKind(text) { return kindOf(text); }
 function addressOfText(text) { return effectiveKind(text) === 'ink' ? inscribe(normaliseInscription(text)) : fingerprint(text); }
 function plainLetters(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function setMode(mode) { S.mode = mode; fieldBox.classList.toggle('ink-mode', mode === 'ink'); }
@@ -646,7 +646,7 @@ function restStatus() {
   const text = field.value;
   if (!text) { el.innerHTML = ''; return; }
   if (S.mode === 'ink') el.innerHTML = `Spells it · <span class="fig">${[...normaliseInscription(text)].length}/${LONGEST_INSCRIPTION}</span>`;
-  else el.textContent = 'Sealed';
+  else el.textContent = 'Can’t spell';
 }
 function help(html) { $('field-help').innerHTML = html; }
 function numberIn(text) {
@@ -672,24 +672,23 @@ function restHelp() {
     return;
   }
   if (S.mode === 'ink') {
-    help('Anyone who finds this cube can read it. <button class="textbtn" id="keep-secret" type="button">Keep it secret</button>');
-    $('keep-secret').addEventListener('click', () => { S.forceSeal = true; setMode('fp'); restStatus(); restHelp(); submitField(true); fb.click?.(0.5); });
+    help('Share the number: whoever opens it reads these words back.');
     return;
   }
   const norm = [...normaliseInscription(text)];
-  if (!S.forceSeal && norm.every(isInscribable)) {
-    help('Too long to spell, so this is sealed. Thirteen letters always fit; fourteen only sometimes. Only someone who knows the words can find this cube.');
+  if (norm.every(isInscribable)) {
+    help('Too long for one cube. A cube holds 13 characters (14 only sometimes), so shorten it.');
     return;
   }
   const plain = plainLetters(text);
-  if (!S.forceSeal && plain !== text && kindOf(plain) === 'ink') {
+  if (plain !== text && kindOf(plain) === 'ink') {
     const p = escapeHtml(plain.toLowerCase());
-    help(`A letter here can’t be spelled, so this is sealed. <button class="textbtn" id="use-plain" type="button">Use “${p}” to spell it</button>`);
+    help(`A letter here can’t be spelled. <button class="textbtn" id="use-plain" type="button">Use “${p}” to spell it</button>`);
     $('use-plain').addEventListener('click', () => { field.value = plain.toLowerCase(); field.dispatchEvent(new Event('input')); submitField(true); field.focus(); });
     return;
   }
-  help(S.forceSeal ? 'Only someone who knows the words can find this cube. <button class="textbtn" id="unseal" type="button">Spell it instead</button>' : 'Only someone who knows the words can find this cube.');
-  $('unseal')?.addEventListener('click', () => { S.forceSeal = false; setMode(kindOf(field.value)); restStatus(); restHelp(); submitField(true); });
+  const bad = [...new Set(norm.filter((ch) => !isInscribable(ch)))].slice(0, 3).map((ch) => `“${escapeHtml(ch)}”`).join(' ');
+  help(`Can’t spell ${bad}. Cubes spell only a–z, space and . , ' ! ? (13 characters).`);
 }
 function clearField() {
   if (!field.value && !S.forceSeal) return;
@@ -721,8 +720,9 @@ function submitField(now = false) {
     if (numberIn(text.trim()) != null || /#(?:k|ink|seed|moves)=\S+/.test(text)) return;
     if (S.beforeTyping == null) S.beforeTyping = S.address;
     const kind = effectiveKind(text);
+    if (kind !== 'ink') return; // can't be spelled: the help line says why, and the cube stays put
     const a = addressOfText(text);
-    const origin = kind === 'ink' ? 'ink' : 'seed';
+    const origin = 'ink';
     if (a === S.address && S.origin === origin) return;
     // the first keystroke leaves a history entry, so Back returns to the cube before typing
     go({ address: a }, { origin, bright: kind === 'ink', riffle: true, fromField: true, push: !S.typedOnce });
