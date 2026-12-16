@@ -207,19 +207,13 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
 - **Motion:** blocks write themselves in as they scroll into view (opacity and 14 px rise, 640 ms, up to 80 ms apart). With reduced motion, everything is simply there.
 - **Naming:** antipodes are **Most scrambled** in the interface ("Needs all 20 turns. No cube is harder to solve."), and **The most scrambled cube** on the front page. "Farthest" and "antipode" only appear in About's glossary and maths.
 
-## Glass, Nearby and Share (revision 4)
-- **Smoky glass:** everything that floats over the page is smoky black glass: the Change menu, the Share panel, tooltips and toasts.
-  - Material: `rgba(29,29,33,0.72)` with `backdrop-filter: blur(22px) saturate(1.5)`, a 1px white hairline at 10% and an 8px radius, with white text.
-  - Night uses `rgba(62,62,68,0.6)` so the glass still reads against the dark ground.
-  - Without backdrop-filter, or with reduced transparency, it falls back to near-opaque.
-  - The page itself stays flat White / Soft black. Glass is the only translucency, and drawers stay solid.
-- **Nearby (Change menu):** steps through the 18 cubes one turn away from the cube you started on. The cube snaps back to your cube and turns that one face. It shows "n of 18" and "Your cube, then R′." It resets on any other navigation, like Mirror. Mirror stays at 48, because that is every way to turn or reflect a cube.
-- **Share:** a panel with a live preview of the Story image (rendered on open, tilted slightly, straightening on hover), the cube's number, and three actions:
-  - **Copy link** and **Save image**, which confirm in place ("Copied ✓" / "Saved ✓" in Lavender);
-  - **Share…**, the device's share sheet with the image, text and link. It shows wherever the browser supports sharing.
-
-  The image is prepared before the tap, so the share sheet keeps the user gesture. "Print the words on the image" is on by default for spelled cubes.
-- **About › Things you might not know:** eight short facts, with a Lavender rule on each: God's number, eighteen being typical, the Big Bang, 260 light-years, one in twelve, the superflip, eighteen neighbours, and shuffled numbers.
+## Cube, Nearby and Share (revision 5)
+- **Two colours only:** White and Soft black, solid; the Lavender accent is retired (primary fills are ink: Soft black on paper, White at night). Nothing floats as glass: menus and Share are solid surfaces.
+- **The Change menu carries the Spells line** at its top (it covers the page's own), and on wide screens lays out 2 × 2 so it stays short.
+- **The cube is stickerless, like a speed cube:** rounded tiles cover nearly each face (0.93), with a thin near-black body between them and a satin clearcoat. The white centre carries the emblem (the line-art cube, no text); in letters mode it shows its letter instead.
+- **Nearby (Change menu):** the 18 cubes one turn away from the cube you started on; "n of 18", "Your cube, then R′." Mirror stays at 48: every way to turn or reflect a cube.
+- **Share** holds only what people use: a live preview of the Story image, **Copy link** (with the words in it when the cube was spelled from them), **Save image**, and **Share…** where the device supports it. Copy and Save confirm in place. The image always prints the spelled words.
+- **About › Things you might not know:** eight short facts.
 
 ## Colors
 

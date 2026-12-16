@@ -150,6 +150,7 @@
         <div class="change-wrap" id="change-wrap">
           <button class="btn" id="change-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="change-menu">Change <span class="caret" aria-hidden="true">▾</span></button>
           <div class="menu" id="change-menu" role="menu" aria-label="Change this cube" hidden>
+            <p class="menu-spells" aria-hidden="true"><span class="label" id="menu-spells-label">Spells</span> <span id="menu-spells"></span></p>
             <button class="menu-row" id="antipode" role="menuitem" type="button" aria-labelledby="mt-antipode" aria-describedby="md-antipode"><span class="mr-t" id="mt-antipode">Most scrambled</span><span class="mr-d" id="md-antipode">Needs all 20 turns. No cube is harder to solve.</span><kbd class="fig">A</kbd></button>
             <button class="menu-row" id="inverse" role="menuitemcheckbox" aria-checked="false" type="button" aria-labelledby="mt-inverse" aria-describedby="md-inverse"><span class="mr-t"><span id="mt-inverse">Reverse</span> <span class="check" aria-hidden="true">✓</span></span><span class="mr-d" id="md-inverse">The cube that undoes this one.</span><kbd class="fig">I</kbd></button>
             <div class="menu-row mirror" role="group" aria-label="Mirror">
@@ -281,12 +282,9 @@
   <div class="popover share-pop" id="share-pop" role="dialog" aria-label="Share this cube" hidden>
     <figure class="share-preview" id="share-preview"><img id="share-img" alt="Preview of the Story image" width="112" height="199"></figure>
     <div class="share-side">
-      <p class="share-num fig" id="share-num"></p>
       <button class="share-act" id="copy-link" type="button"><b>Copy link</b><span id="copy-link-note">Opens this exact cube.</span></button>
       <button class="share-act" id="save-story" type="button"><b>Save image</b><span>Story size, with a code that opens it.</span></button>
       <button class="share-act" id="native-share" type="button" hidden><b>Share…</b><span>Send the image and link to an app.</span></button>
-      <button class="textbtn share-words" id="copy-words" type="button" hidden>Copy a link that shows the words</button>
-      <label class="pop-check" id="print-ink-row" hidden><input type="checkbox" id="print-ink" checked> <span>Print the words on the image</span></label>
       <input class="pop-url fig" id="pop-url" readonly hidden aria-label="Link to this cube">
     </div>
   </div>

@@ -520,6 +520,12 @@ $('inverse').addEventListener('click', () => { closeChange(); inverse(); });
 $('twin').addEventListener('click', (e) => twin(e.shiftKey ? -1 : 1));
 $('twin-prev').addEventListener('click', () => twin(-1));
 $('twin-next').addEventListener('click', () => twin(1));
+// The menu sits over the Spells line, so it carries its own copy while open.
+new MutationObserver(() => {
+  $('menu-spells').textContent = $('ink').textContent;
+  $('menu-spells-label').textContent = $('ink-label').textContent;
+  $('menu-spells').classList.toggle('none', $('ink').classList.contains('none'));
+}).observe($('ink-line') ?? $('ink').parentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
 $('near').addEventListener('click', (e) => near(e.shiftKey ? -1 : 1));
 $('near-prev').addEventListener('click', () => near(-1));
 $('near-next').addEventListener('click', () => near(1));
@@ -1055,7 +1061,7 @@ $('pt-current').addEventListener('click', () => { ptNet.set(S.facelets); pattern
 // Share opens on a live preview of the Story image; Copy and Save confirm in place.
 const pop = $('share-pop');
 const story = { key: null, canvas: null, blob: null, busy: null };
-function storyKey() { return `${S.address}|${document.documentElement.dataset.theme}|${$('print-ink').checked}|${S.origin}`; }
+function storyKey() { return `${S.address}|${document.documentElement.dataset.theme}|${true}|${S.origin}`; }
 function storyCanvas() {
   const k = storyKey();
   if (story.key === k && story.canvas) return Promise.resolve(story.canvas);
@@ -1090,12 +1096,8 @@ function shareText() {
 function openPopover(anchor) {
   if (!pop.hidden) { closePopover(); return; }
   closeChange();
-  const ink = S.origin === 'ink' && !!field.value;
-  $('copy-words').hidden = !ink;
-  $('print-ink-row').hidden = !(S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n);
   $('copy-link-note').textContent = S.origin === 'seed' ? 'Opens this exact cube. Your words stay sealed.' : 'Opens this exact cube.';
   $('native-share').hidden = !navigator.share;
-  $('share-num').textContent = `Cube №${formatAddress(S.address)}`;
   pop.querySelectorAll('.share-act').forEach((b) => b.classList.remove('done'));
   pop.hidden = false;
   if (innerWidth >= 700) {
@@ -1110,7 +1112,8 @@ function openPopover(anchor) {
 }
 function closePopover() { pop.classList.remove('open'); pop.hidden = true; $('pop-url').hidden = true; }
 function baseUrl() { return `${location.origin}${location.pathname}`; }
-function cubeLink() { return `${baseUrl()}#k=${S.address}`; }
+// Words that spell the cube travel in the link, so it opens with them showing; sealed words never do.
+function cubeLink() { return S.origin === 'ink' && field.value ? `${baseUrl()}#ink=${encodeURIComponent(normaliseInscription(field.value))}` : `${baseUrl()}#k=${S.address}`; }
 function confirmIn(btn, word) {
   const b = btn.querySelector('b');
   b.dataset.label ??= b.textContent;
@@ -1157,10 +1160,8 @@ async function nativeShare() {
 }
 $('share-btn').addEventListener('click', (e) => openPopover(e.currentTarget));
 $('copy-link').addEventListener('click', (e) => copy(cubeLink(), 'Link copied. It opens this exact cube.', e.currentTarget));
-$('copy-words').addEventListener('click', () => copy(`${baseUrl()}#ink=${encodeURIComponent(normaliseInscription(field.value))}`, 'Link copied, words and all.'));
 $('save-story').addEventListener('click', () => saveStory());
 $('native-share').addEventListener('click', () => nativeShare());
-$('print-ink').addEventListener('change', () => refreshPreview());
 document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#share-btn')) closePopover(); });
 
 async function makeStory() {
@@ -1215,7 +1216,7 @@ async function makeStory() {
   g.font = "italic 400 34px 'Source Serif 4'";
   if (S.origin === 'seed') { g.fillStyle = ink; g.fillText('Sealed from words. Only they find it.', 96, 1590); }
   else if (S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n) {
-    if ($('print-ink').checked) {
+    if (true) {
       g.font = "600 30px 'Source Serif 4'"; g.fillStyle = muted; g.fillText('SPELLS', 96, 1590);
       g.font = "400 46px 'Martian Mono'"; g.fillStyle = ink; g.fillText(`“${readInscription(S.address)}”`, 250, 1594);
     } else { g.fillStyle = ink; g.fillText('This cube spells something. Open it to read.', 96, 1590); }

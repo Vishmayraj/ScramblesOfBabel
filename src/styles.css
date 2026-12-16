@@ -30,14 +30,15 @@
   scrollbar-color: var(--hairline) transparent;
   scrollbar-width: thin;
 }
-/* Three colours, all solid: Light, Dark, and one Lavender accent. Paper is Dark ink on Light ground;
+/* Two colours, all solid: Light and Dark. Paper is Dark ink on Light ground;
  * Night swaps them. Greys are Light and Dark mixed, never new hues. */
-:root { --light: #FFFFFF; --dark: #1D1D21; --accent: #B8A4F4; --on-accent: #1D1D21; }
+:root { --light: #FFFFFF; --dark: #1D1D21; }
 :root[data-theme="paper"] {
   --plate-black: var(--light);
   --sleeve: var(--light); --sleeve-pressed: #EFEFEF;
   --hairline: #DDDDDE; --hairline-strong: #8E8E91;
   --emulsion: var(--dark); --muted: #656568; --faint: #8E8E91; --on-ink: var(--light);
+  --accent: var(--dark); --on-accent: var(--light);
   --shadow-ui: rgba(23, 22, 27, 0.14);
   color-scheme: light;
 }
@@ -46,6 +47,7 @@
   --sleeve: var(--dark); --sleeve-pressed: #2D2D30;
   --hairline: #3F3F42; --hairline-strong: #838385;
   --emulsion: var(--light); --muted: #B7B7B8; --faint: #838385; --on-ink: var(--dark);
+  --accent: var(--light); --on-accent: var(--dark);
   --shadow-ui: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
@@ -474,23 +476,6 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
 @media (pointer: fine) { .front-sample:hover { color: var(--emulsion); text-decoration-color: var(--accent); } }
 @media (prefers-reduced-motion: reduce) { [data-reveal] { opacity: 1; transform: none; transition: none; } .about-steps li.in .step-n { animation: none; } }
 
-/* ---------- smoky glass (revision 4): everything that floats over the page ---------- */
-.menu, .popover, .toast, .tooltip {
-  --emulsion: #FFFFFF; --muted: rgba(255, 255, 255, 0.76); --faint: rgba(255, 255, 255, 0.52);
-  --hairline: rgba(255, 255, 255, 0.12); --hairline-strong: rgba(255, 255, 255, 0.3); --sleeve-pressed: rgba(255, 255, 255, 0.1); --plate-black: rgba(0, 0, 0, 0.25);
-  color: #FFFFFF;
-  background: rgba(29, 29, 33, 0.72);
-  -webkit-backdrop-filter: blur(22px) saturate(1.5);
-  backdrop-filter: blur(22px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.5);
-}
-:root[data-theme="night"] :is(.menu, .popover, .toast, .tooltip) { background: rgba(62, 62, 68, 0.6); border-color: rgba(255, 255, 255, 0.14); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .menu, .popover, .toast, .tooltip { background: rgba(29, 29, 33, 0.96); } }
-@media (prefers-reduced-transparency: reduce) { .menu, .popover, .toast, .tooltip { background: rgba(29, 29, 33, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-.menu-row, .mr-main, .mr-step { border-radius: 5px; }
-
 /* ---------- share: a live preview, three actions ---------- */
 .share-pop { width: 432px; display: grid; grid-template-columns: 112px 1fr; gap: 16px; padding: 14px; transform-origin: 85% 100%; transform: translateY(8px) scale(0.97); transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out); }
 .share-pop.open { transform: none; }
@@ -500,7 +485,6 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
 @media (pointer: fine) { .share-pop:hover .share-preview { transform: perspective(700px) rotateY(0) rotateX(0) translateY(-3px); } }
 .share-preview img { width: 100%; height: 100%; display: block; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 360ms var(--ease-out), transform 700ms var(--ease-out); }
 .share-preview.ready img { opacity: 1; transform: none; }
-.share-num { font-size: 12px; letter-spacing: 0.02em; color: var(--muted); margin: 2px 10px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .share-act { display: grid; width: 100%; text-align: left; padding: 8px 10px; min-height: 52px; border-radius: 5px; transition: background 120ms var(--ease-ui); }
 .share-act b { font-size: 15px; color: var(--emulsion); transition: color 160ms; }
 .share-act span { font-style: italic; font-size: 13px; color: var(--muted); }
@@ -511,7 +495,6 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
 .share-pop.open .share-act { animation: about-in 380ms var(--ease-out) both; }
 .share-pop.open .share-act:nth-of-type(2) { animation-delay: 50ms; }
 .share-pop.open .share-act:nth-of-type(3) { animation-delay: 100ms; }
-.share-words { font-size: 13px; color: var(--muted); padding: 6px 10px; min-height: 36px; }
 @media (max-width: 699px) {
   .share-pop { width: auto; grid-template-columns: 92px 1fr; gap: 12px; border-radius: 14px 14px 0 0; transform: translateY(24px); }
   .share-preview { width: 92px; transform: none; }
@@ -527,3 +510,12 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
 .facts b { color: var(--emulsion); font-weight: 600; }
 .sum-hint { margin-left: auto; margin-right: 12px; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 13px; letter-spacing: 0; font-variant-caps: normal; color: var(--muted); }
 .rail-readout { font-family: var(--serif); font-size: 13px; }
+
+/* the Change menu carries the Spells line, and on wide screens lays out 2 × 2 so it stays short */
+.menu-spells { grid-column: 1 / -1; margin: 2px 10px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); font-family: var(--mono); font-size: 15px; color: var(--emulsion); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-spells .label { margin-right: 8px; }
+.menu-spells .none { font-family: var(--serif); font-style: italic; color: var(--muted); }
+@media (min-width: 700px) {
+  .menu { width: 600px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+  .menu[hidden] { display: none; }
+}

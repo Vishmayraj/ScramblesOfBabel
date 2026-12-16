@@ -82,7 +82,39 @@ function letterTexture(hex, letter, dark) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   // ExtrudeGeometry UVs are shape coordinates (−0.42…0.42); map them onto 0…1
-  t.repeat.set(1 / 0.84, 1 / 0.84);
+  t.repeat.set(1 / TILE, 1 / TILE);
+  t.offset.set(0.5, 0.5);
+  return t;
+}
+
+const TILE = 0.93;
+// Our emblem, drawn on the white centre: a line-art cube, 3 × 3 on each of its three faces.
+function logoTexture(hex) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = hex;
+  g.fillRect(0, 0, 256, 256);
+  const R = 74, cx = 128, cy = 132, k = Math.cos(Math.PI / 6);
+  const P = { t: [cx, cy - R], ur: [cx + R * k, cy - R / 2], lr: [cx + R * k, cy + R / 2], b: [cx, cy + R], ll: [cx - R * k, cy + R / 2], ul: [cx - R * k, cy - R / 2], c: [cx, cy] };
+  g.strokeStyle = 'rgba(29, 29, 33, 0.78)';
+  g.lineJoin = g.lineCap = 'round';
+  const face = (o, u, v) => {
+    const at = (a, b) => [o[0] + (u[0] - o[0]) * a + (v[0] - o[0]) * b, o[1] + (u[1] - o[1]) * a + (v[1] - o[1]) * b];
+    for (let i = 1; i < 3; i++) {
+      g.lineWidth = 5;
+      g.beginPath(); g.moveTo(...at(i / 3, 0)); g.lineTo(...at(i / 3, 1)); g.stroke();
+      g.beginPath(); g.moveTo(...at(0, i / 3)); g.lineTo(...at(1, i / 3)); g.stroke();
+    }
+  };
+  face(P.c, P.ul, P.ur); face(P.c, P.ur, P.b); face(P.c, P.b, P.ul);
+  g.lineWidth = 9;
+  g.beginPath(); ['t', 'ur', 'lr', 'b', 'll', 'ul'].forEach((n, i) => g[i ? 'lineTo' : 'moveTo'](...P[n])); g.closePath(); g.stroke();
+  g.beginPath(); g.moveTo(...P.c); g.lineTo(...P.ul); g.moveTo(...P.c); g.lineTo(...P.ur); g.moveTo(...P.c); g.lineTo(...P.b); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.repeat.set(1 / TILE, 1 / TILE);
   t.offset.set(0.5, 0.5);
   return t;
 }
@@ -153,11 +185,12 @@ export class CubeScene {
     this.pivot = new THREE.Group();
     this.inner.add(this.pivot);
 
-    const bodyGeo = new RoundedBoxGeometry(0.98, 0.98, 0.98, 4, 0.085);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.55, metalness: 0 });
-    const stickerGeo = new THREE.ExtrudeGeometry(roundedRect(0.84, 0.11), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
-    const outlineGeo = new THREE.PlaneGeometry(0.9, 0.9);
-    this.plainMats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45 }));
+    const bodyGeo = new RoundedBoxGeometry(0.985, 0.985, 0.985, 4, 0.1);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0 });
+    const stickerGeo = new THREE.ExtrudeGeometry(roundedRect(TILE - 0.02, 0.15), { depth: 0.008, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 4, curveSegments: 8 });
+    const outlineGeo = new THREE.PlaneGeometry(TILE, TILE);
+    this.plainMats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.32 }));
+    this.logoMat = new THREE.MeshPhysicalMaterial({ map: logoTexture(STICKER_HEX[0]), color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.32 });
     this.mats = this.plainMats;
     this.letterMats = null;
     this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9 });
@@ -184,7 +217,7 @@ export class CubeScene {
       const up = Math.abs(n.y) > 0.5 ? new THREE.Vector3(0, 0, -n.y) : new THREE.Vector3(0, 1, 0);
       const xAxis = new THREE.Vector3().crossVectors(up, n).normalize();
       holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, up, n));
-      holder.position.copy(n).multiplyScalar(0.486);
+      holder.position.copy(n).multiplyScalar(0.488);
       const mesh = new THREE.Mesh(stickerGeo, this.mats[s.face]);
       mesh.castShadow = true;
       holder.add(mesh);
@@ -257,7 +290,8 @@ export class CubeScene {
   paint(i, c) {
     const s = this.stickers[i];
     s.color = c;
-    s.mesh.material = c >= 0 && c < 6 ? this.mats[c] : this.unexposedMat;
+    // a white centre carries the emblem, the way a speed cube carries its maker's mark
+    s.mesh.material = c === 0 && i % 9 === 4 && this.mats === this.plainMats ? this.logoMat : c >= 0 && c < 6 ? this.mats[c] : this.unexposedMat;
   }
   highlight(indices) {
     const set = new Set(indices || []);
