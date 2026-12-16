@@ -3,7 +3,7 @@
 // stickers are recoloured to the new state. So the scene is always exactly a facelet array.
 
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { STICKERS, SYMMETRIES } from './engine/facelets.js';
 
@@ -67,56 +67,215 @@ function hatchTexture() {
 }
 
 // A sticker face with its colour letter, for colour-blind visitors (DESIGN.md › Colour without colour).
+// Tiles and caps both carry planar 0…1 UVs, so one texture fits either.
 function letterTexture(hex, letter, dark) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
   g.fillStyle = hex;
   g.fillRect(0, 0, 128, 128);
-  g.fillStyle = dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.72)';
-  g.font = "500 52px 'Martian Mono', Consolas, monospace";
+  g.fillStyle = dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.8)';
+  g.font = "500 46px 'Martian Mono', Consolas, monospace";
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(letter, 64, 68);
+  g.fillText(letter, 64, 67);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  // ExtrudeGeometry UVs are shape coordinates (−0.42…0.42); map them onto 0…1
-  t.repeat.set(1 / TILE, 1 / TILE);
-  t.offset.set(0.5, 0.5);
   return t;
 }
 
-const TILE = 0.93;
-// Our emblem, drawn on the white centre: a line-art cube, 3 × 3 on each of its three faces.
-function logoTexture(hex) {
+// Stickerless, like a GAN magnetic speed cube: every face of a piece is its own pillowed tile of
+// glossy coloured plastic, wrapping its rounded edges up to the 45° line where the next colour
+// starts. Pieces sit a hair apart; where four tiles meet a small rounded notch shows the core.
+const HALF = 0.4945;    // half a piece: hairline seams, 1 − 2·HALF wide
+const ROUND = 0.15;     // a generous rounded edge on every piece
+const LIP = 0.025;      // how far a tile wraps down a side hidden inside the cube
+const DOME = 0.006;     // the faint pillow of each tile
+const WELL_R = 0.6;     // the round well about each centre, cut from the four edges beside it
+const WELL_FR = 0.05;   // its rim fillet
+const WELL_D = 0.13;    // its depth: the centre's floor sits this far down
+const CAP_R = 0.552;    // the centre's raised cylinder, standing in the well
+const CAP_H = WELL_D + 0.012;
+// The core and the pieces' inner faces, seen in the seams and mid-turn: pale cream plastic moulded
+// with a fine isometric lattice (the emblem's own grid).
+function coreTexture() {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#F4E8DA';
+  g.fillRect(0, 0, S, S);
+  g.strokeStyle = 'rgba(190, 140, 104, 0.42)';
+  g.lineWidth = 2;
+  const step = S / 8, k = Math.tan(Math.PI / 6) * S;
+  for (let x = -2 * S; x <= 2 * S; x += step) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke();
+  }
+  for (let y = -2 * S; y <= 2 * S; y += step / Math.cos(Math.PI / 6)) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(S, y + k); g.stroke();
+    g.beginPath(); g.moveTo(0, y); g.lineTo(S, y - k); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+// Our emblem, printed on the white centre cap like a maker's mark: a line-art cube, 3 × 3 on each face.
+function logoTexture(hex) { // for the centre cap: UVs 0…1
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = hex;
   g.fillRect(0, 0, 256, 256);
-  const R = 74, cx = 128, cy = 132, k = Math.cos(Math.PI / 6);
+  const R = 76, cx = 128, cy = 128, k = Math.cos(Math.PI / 6);
   const P = { t: [cx, cy - R], ur: [cx + R * k, cy - R / 2], lr: [cx + R * k, cy + R / 2], b: [cx, cy + R], ll: [cx - R * k, cy + R / 2], ul: [cx - R * k, cy - R / 2], c: [cx, cy] };
-  g.strokeStyle = 'rgba(29, 29, 33, 0.78)';
+  g.strokeStyle = '#3D6BF0';
   g.lineJoin = g.lineCap = 'round';
   const face = (o, u, v) => {
     const at = (a, b) => [o[0] + (u[0] - o[0]) * a + (v[0] - o[0]) * b, o[1] + (u[1] - o[1]) * a + (v[1] - o[1]) * b];
     for (let i = 1; i < 3; i++) {
-      g.lineWidth = 5;
+      g.lineWidth = 4.5;
       g.beginPath(); g.moveTo(...at(i / 3, 0)); g.lineTo(...at(i / 3, 1)); g.stroke();
       g.beginPath(); g.moveTo(...at(0, i / 3)); g.lineTo(...at(1, i / 3)); g.stroke();
     }
   };
   face(P.c, P.ul, P.ur); face(P.c, P.ur, P.b); face(P.c, P.b, P.ul);
-  g.lineWidth = 9;
+  g.lineWidth = 8;
   g.beginPath(); ['t', 'ur', 'lr', 'b', 'll', 'ul'].forEach((n, i) => g[i ? 'lineTo' : 'moveTo'](...P[n])); g.closePath(); g.stroke();
   g.beginPath(); g.moveTo(...P.c); g.lineTo(...P.ul); g.moveTo(...P.c); g.lineTo(...P.ur); g.moveTo(...P.c); g.lineTo(...P.b); g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  t.repeat.set(1 / TILE, 1 / TILE);
-  t.offset.set(0.5, 0.5);
   return t;
+}
+
+// One face of a rounded piece, built as the +z face of a box of half-size `h` pushed onto its rounded
+// shell (a box face maps exactly onto the shell up to the 45° lines). `wrap` = [+x, −x, +y, −y]:
+// on a side whose neighbouring face of the piece is hidden inside the cube, the tile wraps on round
+// the whole edge and a short lip down the side, as a moulded GAN tile does; on a side where another
+// colour starts, it stops at the 45° line (and its wrap elsewhere is cut on the diagonal to meet it).
+// Planar UVs 0…1 over the face.
+function shellFace(h, r, edgeSteps, midSteps, dome, wrap = [false, false, false, false], lip = 0) {
+  const f = h - r, X = r + lip;
+  const ext = (on) => (on ? [...Array.from({ length: edgeSteps }, (_, i) => (r * (i + 1)) / edgeSteps), ...(lip > 0 ? [X] : [])] : []);
+  const axis = (pos, neg) => {
+    const c = ext(neg).reverse().map((t) => -h - t);
+    for (let i = 0; i < edgeSteps; i++) c.push(-h + (r * i) / edgeSteps);
+    for (let i = 0; i < midSteps; i++) c.push(-f + (2 * f * i) / midSteps);
+    for (let i = 0; i <= edgeSteps; i++) c.push(f + (r * i) / edgeSteps);
+    return c.concat(ext(pos).map((t) => h + t));
+  };
+  const ca = axis(wrap[0], wrap[1]), cb = axis(wrap[2], wrap[3]);
+  const na = ca.length, nb = cb.length, pos = [], nor = [], uv = [], idx = [];
+  const pill = (a) => (Math.abs(a) >= 1 ? 0 : (1 - a * a) * (1 - a * a));
+  const dPill = (a) => (Math.abs(a) >= 1 ? 0 : -4 * a * (1 - a * a));
+  const clampF = (x) => Math.max(-f, Math.min(f, x));
+  const p = new THREE.Vector3(), v = new THREE.Vector3(), m = new THREE.Vector3();
+  for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
+    const a = ca[i], b = cb[j];
+    const ta = Math.max(0, Math.abs(a) - h), tb = Math.max(0, Math.abs(b) - h);
+    const sa = Math.sign(a), sb = Math.sign(b);
+    if (ta > 0 && tb > 0) p.set(sa * h, sb * h, h - Math.max(ta, tb));
+    else if (ta > 0) p.set(sa * h, wrap[sb > 0 ? 2 : 3] ? b : sb * Math.min(Math.abs(b), h - ta), h - ta);
+    else if (tb > 0) p.set(wrap[sa > 0 ? 0 : 1] ? a : sa * Math.min(Math.abs(a), h - tb), sb * h, h - tb);
+    else p.set(a, b, h);
+    const ix = clampF(p.x), iy = clampF(p.y), iz = clampF(p.z);
+    v.set(p.x - ix, p.y - iy, p.z - iz).normalize();
+    const ua = a / h, ub = b / h, d = dome * pill(ua) * pill(ub);
+    pos.push(ix + v.x * r, iy + v.y * r, iz + v.z * r + d);
+    // tilt the normal by the pillow's slope (zero at the tile's edge, so neighbours agree)
+    const gx = (dome * dPill(ua) * pill(ub)) / h, gy = (dome * pill(ua) * dPill(ub)) / h;
+    m.set(v.x - gx * v.z, v.y - gy * v.z, v.z).normalize();
+    nor.push(m.x, m.y, m.z);
+    uv.push((a + h) / (2 * h), (b + h) / (2 * h));
+  }
+  for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+    const q = j * na + i;
+    idx.push(q, q + 1, q + na + 1, q, q + na + 1, q + na);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+// The well round a centre (GAN-style): the edge pieces beside a centre have the corner that faces it
+// cut away in a concave arc, a round hole of radius `rho` about the centre's axis, with a soft fillet
+// `fr` at its rim and a wall down to `depth`. Done by sliding the mesh's vertices onto that surface:
+// in-plane distance q from the axis in [q0, rho + fr] is laid out along the fillet-then-wall profile.
+// notch: { n: face normal, c: a point on the centre's axis, surf: the face plane's offset along n }.
+function carveNotch(geo, notch, q0, rho, fr, depth) {
+  const { n, c, surf } = notch;
+  const p = geo.attributes.position, nm = geo.attributes.normal;
+  const P = new THREE.Vector3(), w = new THREE.Vector3(), N = new THREE.Vector3();
+  const arc = (Math.PI / 2) * fr, L = arc + Math.max(0, depth - fr), q1 = rho + fr;
+  for (let i = 0; i < p.count; i++) {
+    P.fromBufferAttribute(p, i);
+    const dep = surf - P.dot(n);
+    if (dep > depth + 0.06) continue;
+    w.copy(P).sub(c);
+    w.addScaledVector(n, -w.dot(n));
+    const q = w.length();
+    if (q >= q1 || q < 1e-6) continue;
+    w.divideScalar(q);
+    const s = Math.min(L, ((q1 - q) / (q1 - q0)) * L);
+    let rad, d;
+    if (s < arc) {
+      const th = s / fr;
+      rad = rho + fr - fr * Math.sin(th);
+      d = fr * (1 - Math.cos(th));
+      N.copy(n).multiplyScalar(Math.cos(th)).addScaledVector(w, -Math.sin(th));
+    } else {
+      rad = rho;
+      d = fr + (s - arc);
+      N.copy(w).negate();
+    }
+    const dd = Math.max(dep, d);
+    if (dd > d + 1e-4) N.fromBufferAttribute(nm, i); // already deeper (the lip down the side): keep its normal
+    P.copy(c).addScaledVector(w, rad).addScaledVector(n, surf - dd - c.dot(n));
+    p.setXYZ(i, P.x, P.y, P.z);
+    nm.setXYZ(i, N.x, N.y, N.z);
+  }
+  p.needsUpdate = nm.needsUpdate = true;
+  return geo;
+}
+// The whole rounded piece (for the core body): six shell faces.
+function shellBox(h, r, edgeSteps, midSteps) {
+  const rots = [[0, Math.PI / 2, 0], [0, -Math.PI / 2, 0], [-Math.PI / 2, 0, 0], [Math.PI / 2, 0, 0], [0, 0, 0], [0, Math.PI, 0]];
+  return mergeGeometries(rots.map(([x, y, z]) => {
+    const g = shellFace(h, r, edgeSteps, midSteps, 0);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z)));
+    return g;
+  }));
+}
+// A centre cap: a low disc with a rounded shoulder and a slight flare where it meets the tile.
+function capGeometry() {
+  const R = CAP_R, H = CAP_H, fr = 0.016, pts = [new THREE.Vector2(0, H)];
+  for (let i = 0; i <= 8; i++) {
+    const t = (i / 8) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(R - fr + Math.sin(t) * fr, H - fr + Math.cos(t) * fr));
+  }
+  pts.push(new THREE.Vector2(R + 0.004, 0.006), new THREE.Vector2(R + 0.012, 0));
+  const geo = new THREE.LatheGeometry(pts.reverse(), 64);
+  geo.rotateX(Math.PI / 2); // lathe axis y → the tile's normal z
+  const p = geo.attributes.position, uv = geo.attributes.uv, D = 2 * (R + 0.012);
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / D + 0.5, p.getY(i) / D + 0.5);
+  return geo;
+}
+// The ring drawn round a tile that needs attention.
+function ringGeometry(outer, inner, r) {
+  const s = roundedRect(outer, r);
+  s.holes.push(roundedRect(inner, r * 0.8));
+  return new THREE.ShapeGeometry(s, 10);
+}
+
+// Glossy injection-moulded plastic: a clear lacquer-like coat over a satin colour, so the lamp
+// and the room glint off every tile.
+function plastic(o) {
+  return new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.6, ...o });
 }
 
 function roundedRect(side, r) {
@@ -135,7 +294,7 @@ export class CubeScene {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.NeutralToneMapping; // keeps bright plastic bright
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -145,10 +304,10 @@ export class CubeScene {
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.35;
+    scene.environmentIntensity = 0.5;
     this.scene = scene;
 
-    const key = new THREE.DirectionalLight(0xfff1de, 2.4);
+    const key = new THREE.DirectionalLight(0xfffaf3, 1.9);
     key.position.set(4.5, 6.5, 5.0);
     key.castShadow = true;
     const big = devicePixelRatio >= 2 && matchMedia('(pointer: fine)').matches;
@@ -185,16 +344,43 @@ export class CubeScene {
     this.pivot = new THREE.Group();
     this.inner.add(this.pivot);
 
-    const bodyGeo = new RoundedBoxGeometry(0.985, 0.985, 0.985, 4, 0.1);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0 });
-    const stickerGeo = new THREE.ExtrudeGeometry(roundedRect(TILE - 0.02, 0.15), { depth: 0.008, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 4, curveSegments: 8 });
-    const outlineGeo = new THREE.PlaneGeometry(TILE, TILE);
-    this.plainMats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.32 }));
-    this.logoMat = new THREE.MeshPhysicalMaterial({ map: logoTexture(STICKER_HEX[0]), color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.32 });
+    // Each piece: a pale core body (its inner faces, seen in the seams and mid-turn) under one
+    // glossy coloured tile per outer face. The tiles meet at the piece's rounded edges, so the
+    // colours of a corner run into each other like moulded plastic, with no band between them.
+    const IN = 0.004; // the core sits this far inside the tiles
+    const bodyGeo = shellBox(HALF - IN, ROUND - IN, 3, 1);
+    const sides = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((a) => new THREE.Vector3(...a));
+    const edgeBody = (pos) => { // an edge's core, with the wells of both its centres cut out
+      const geo = shellBox(HALF - IN, ROUND - IN, 3, 9);
+      for (const n of sides) if (pos.dot(n) === 1) carveNotch(geo, { n, c: n.clone().sub(pos), surf: HALF - IN }, 1 - HALF + IN, WELL_R + IN, WELL_FR, WELL_D + 0.08);
+      return geo;
+    };
+    // tiles, by which sides wrap and where a well is cut (in the holder's frame: x, y in the face, z out)
+    const tiles = new Map();
+    const tileGeo = (wrap, well) => {
+      const key = wrap.join() + '|' + (well ? well.join() : '');
+      if (!tiles.has(key)) {
+        const geo = shellFace(HALF, ROUND, 5, well ? 10 : 4, DOME, wrap, LIP);
+        geo.translate(0, 0, -HALF); // the holder sits on the face; the tile's flat lies at z ≈ 0
+        if (well) carveNotch(geo, { n: new THREE.Vector3(0, 0, 1), c: new THREE.Vector3(well[0], well[1], 0), surf: 0 }, 1 - HALF, WELL_R, WELL_FR, WELL_D);
+        tiles.set(key, geo);
+      }
+      return tiles.get(key);
+    };
+    const capGeo = capGeometry();
+    const outlineGeo = ringGeometry(0.9, 0.74, 0.16);
+    const coreMap = coreTexture();
+    this.coreMat = new THREE.MeshStandardMaterial({ map: coreMap, color: 0xffffff, roughness: 0.62, metalness: 0 });
+    // the hub behind the centres, so a turning layer never shows daylight through the middle
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.6, 32, 16), this.coreMat);
+    this.inner.add(hub);
+    this.plainMats = STICKER_HEX.map((hex) => plastic({ color: new THREE.Color(hex) }));
+    this.logoMat = plastic({ map: logoTexture(STICKER_HEX[0]) });
+    this.letterCapMats = null;
     this.mats = this.plainMats;
     this.letterMats = null;
     this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9 });
-    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0x1d1d21, transparent: true, opacity: 1, depthWrite: false });
 
     this.cubies = new Map(); // "x,y,z" -> group
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
@@ -202,7 +388,13 @@ export class CubeScene {
       const g = new THREE.Group();
       g.position.set(x, y, z);
       g.userData.home = new THREE.Vector3(x, y, z);
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      const pos = new THREE.Vector3(x, y, z), kind = Math.abs(x) + Math.abs(y) + Math.abs(z);
+      const body = new THREE.Mesh(kind === 2 ? edgeBody(pos) : bodyGeo, this.coreMat);
+      if (kind === 1) { // a centre: its face sits down in the well
+        const n = pos.clone();
+        body.position.copy(n).multiplyScalar(-WELL_D); // (its back sinks harmlessly into the hub)
+      }
+      g.userData.body = body;
       body.castShadow = true;
       body.receiveShadow = true;
       g.add(body);
@@ -217,16 +409,32 @@ export class CubeScene {
       const up = Math.abs(n.y) > 0.5 ? new THREE.Vector3(0, 0, -n.y) : new THREE.Vector3(0, 1, 0);
       const xAxis = new THREE.Vector3().crossVectors(up, n).normalize();
       holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, up, n));
-      holder.position.copy(n).multiplyScalar(0.488);
-      const mesh = new THREE.Mesh(stickerGeo, this.mats[s.face]);
+      holder.position.copy(n).multiplyScalar(HALF);
+      const pos = new THREE.Vector3(...s.pos), kind = Math.abs(pos.x) + Math.abs(pos.y) + Math.abs(pos.z);
+      const yAxis = up;
+      const wrap = [xAxis, xAxis.clone().negate(), yAxis, yAxis.clone().negate()].map((d) => pos.dot(d) !== 1);
+      const toCentre = n.clone().sub(pos);
+      const well = kind === 2 ? [Math.round(toCentre.dot(xAxis)), Math.round(toCentre.dot(yAxis))] : null;
+      const mesh = new THREE.Mesh(tileGeo(wrap, well), this.mats[s.face]);
+      if (kind === 1) mesh.position.z = -WELL_D;
       mesh.castShadow = true;
+      mesh.receiveShadow = true;
       holder.add(mesh);
+      let cap = null;
+      if (s.row === 1 && s.col === 1) { // centres wear a raised round cap
+        cap = new THREE.Mesh(capGeo, this.mats[s.face]);
+        cap.position.z = DOME - 0.003;
+        cap.castShadow = true;
+        cap.receiveShadow = true;
+        mesh.add(cap);
+      }
       const outline = new THREE.Mesh(outlineGeo, this.outlineMat);
-      outline.position.z = 0.002;
+      outline.position.z = DOME + 0.02;
+      outline.renderOrder = 2;
       outline.visible = false;
       holder.add(outline);
       g.add(holder);
-      return { mesh, holder, outline, color: s.face };
+      return { mesh, cap, holder, outline, body: g.userData.body, color: s.face };
     });
 
     this.colors = STICKERS.map((s) => s.face);
@@ -261,9 +469,7 @@ export class CubeScene {
   }
   setLetters(on) {
     if (on && !this.letterMats) {
-      this.letterMats = STICKER_HEX.map((hex, i) => new THREE.MeshPhysicalMaterial({
-        map: letterTexture(hex, 'WRGYOB'[i], i === 0 || i === 3 || i === 4), color: 0xffffff, roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45,
-      }));
+      this.letterMats = STICKER_HEX.map((hex, i) => plastic({ map: letterTexture(hex, 'WRGYOB'[i], i === 0 || i === 3 || i === 4) }));
     }
     this.mats = on ? this.letterMats : this.plainMats;
     this.stickers.forEach((st, i) => this.paint(i, st.color));
@@ -290,8 +496,11 @@ export class CubeScene {
   paint(i, c) {
     const s = this.stickers[i];
     s.color = c;
-    // a white centre carries the emblem, the way a speed cube carries its maker's mark
-    s.mesh.material = c === 0 && i % 9 === 4 && this.mats === this.plainMats ? this.logoMat : c >= 0 && c < 6 ? this.mats[c] : this.unexposedMat;
+    const known = c >= 0 && c < 6;
+    const m = known ? this.mats[c] : this.unexposedMat;
+    s.mesh.material = m;
+    // the cap carries the emblem on white (the maker's mark), or the letter in letters mode
+    if (s.cap) s.cap.material = known && c === 0 && this.mats === this.plainMats ? this.logoMat : m;
   }
   highlight(indices) {
     const set = new Set(indices || []);
