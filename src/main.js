@@ -136,7 +136,7 @@ function showDepth(d, { pending = false } = {}) {
   const el = $('depth');
   el.dataset.tip = pending ? 'Working out a way home.'
     : d === 0 ? 'Solved. Cube №0 is where the shelves begin.'
-    : S.antipode ? 'One of the most scrambled cubes: it needs all 20 turns, proven. No cube is harder.'
+    : S.antipode ? 'One of the most scrambled cubes: it needs all 20 turns, proven. No cube needs more.'
     : `A way home in ${d} turns. No cube needs more than 20.`;
 }
 

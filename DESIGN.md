@@ -205,7 +205,7 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
   - the coda;
   - Keyboard keys and Settings, each of which opens the desk with that sheet.
 - **Motion:** blocks write themselves in as they scroll into view (opacity and 14 px rise, 640 ms, up to 80 ms apart). With reduced motion, everything is simply there.
-- **Naming:** the antipodes of Solved are **Most scrambled** in the interface ("Needs all 20 turns. No cube is harder to solve."), and **The most scrambled cube** on the front page. **Antipode** (Change menu, `O`) is the general move: a cube exactly twenty turns from *this* cube, made by playing a known depth-20 antipode's twenty turns after it; steppable `1 of 4` like Nearby. Most scrambled is the antipode of Solved.
+- **Naming:** the antipodes of Solved are **Most scrambled** in the interface ("Needs all 20 turns. No cube needs more."), and **The most scrambled cube** on the front page. **Antipode** (Change menu, `O`) is the general move: a cube exactly twenty turns from *this* cube, made by playing a known depth-20 antipode's twenty turns after it; steppable `1 of 4` like Nearby. Most scrambled is the antipode of Solved.
 
 ## Cube, Nearby and Share (revision 5)
 - **Two colours only:** White and Soft black, solid; the Lavender accent is retired (primary fills are ink: Soft black on paper, White at night). Nothing floats as glass: menus and Share are solid surfaces.

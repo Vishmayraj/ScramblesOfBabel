@@ -84,7 +84,7 @@
       <h2 class="label page-h" data-reveal>What the buttons mean</h2>
       <dl class="glossary" data-reveal>
         <dt>New cube</dt><dd>Any cube, picked at random from all of them.</dd>
-        <dt>Most scrambled</dt><dd>A cube that needs all 20 turns to solve. No cube is harder. These are the antipodes of Solved.</dd>
+        <dt>Most scrambled</dt><dd>A cube that needs all 20 turns to solve. No cube needs more. These are the antipodes of Solved.</dd>
         <dt>Antipode</dt><dd>A cube exactly twenty turns from this one, as far from it as any cube can be. Step through the four we know for every cube. Most scrambled is the antipode of Solved.</dd>
         <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
         <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, which is every way to turn or reflect a cube, and each is its own cube with its own number.</dd>
@@ -155,7 +155,7 @@
           <button class="btn" id="change-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="change-menu">Change <span class="caret" aria-hidden="true">▾</span></button>
           <div class="menu" id="change-menu" role="menu" aria-label="Change this cube" hidden>
             <p class="menu-spells" aria-hidden="true"><span class="label" id="menu-spells-label">Spells</span> <span id="menu-spells"></span></p>
-            <button class="menu-row" id="antipode" role="menuitem" type="button" aria-labelledby="mt-antipode" aria-describedby="md-antipode"><span class="mr-t" id="mt-antipode">Most scrambled</span><span class="mr-d" id="md-antipode">Needs all 20 turns. No cube is harder to solve.</span><kbd class="fig">A</kbd></button>
+            <button class="menu-row" id="antipode" role="menuitem" type="button" aria-labelledby="mt-antipode" aria-describedby="md-antipode"><span class="mr-t" id="mt-antipode">Most scrambled</span><span class="mr-d" id="md-antipode">Needs all 20 turns. No cube needs more.</span><kbd class="fig">A</kbd></button>
             <div class="menu-row mirror" role="group" aria-label="Antipode">
               <button class="mr-main" id="opposite" role="menuitem" type="button" aria-labelledby="mt-opposite" aria-describedby="opposite-desc"><span class="mr-t" id="mt-opposite">Antipode</span><span class="mr-d" id="opposite-desc">Twenty turns from this cube, as far as any cube gets.</span></button>
               <button class="mr-step" id="opposite-prev" role="menuitem" type="button" aria-label="Previous antipode">‹</button>
