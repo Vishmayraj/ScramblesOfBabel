@@ -91,7 +91,9 @@ Why only thirteen? Each extra sign costs bits. 32¹⁴ is already about 17 times
 
 ### Sealed (one-way)
 
-Anything else (longer text, other characters, or a spell you choose to keep secret) is a **fingerprint**: SHA-256 of the exact UTF-8 text, reduced mod N. The same words always give the same cube, but the cube cannot be turned back into words. Only someone who already knows the words can find it. Sealed cubes share as `#k=<number>`, so the words never appear in the link.
+Anything else (longer text, other characters, or a spell you choose to keep secret) is a **fingerprint**: SHA-256 of the exact UTF-8 text, reduced mod N. The same words always give the same cube, but the cube cannot be turned back into words. Only someone who already knows the words can find it. Sealed cubes share as `#k=<number>&sealed`, so the words never appear in the link. Opened from a link, a sealed cube shows *Sealed* rather than the letters its number happens to spell, which are not the message.
+
+Sealed text is exact: "Im just better" and "im just better" are different cubes.
 
 The code is in `engine/src/text.rs` and `src/engine/text.js`. They are mirrored and cross-checked in the tests.
 
@@ -143,8 +145,9 @@ All state lives in the URL fragment, so links work on any static host and never 
 
 | Link | Opens |
 |---|---|
-| `#k=47553` | Cube №47,553 (commas allowed) |
-| `#ink=anna` | The cube that spells "anna" |
+| `#k=47553` | Cube №47,553 (commas allowed). Every shared link is this form: the number alone. A spelled cube reads its own words back, so words never need to travel. |
+| `#k=…&sealed` | A cube sealed from words. The words are not in the link; the page just says it was sealed instead of showing the number's own (nonsense) letters. |
+| `#ink=anna` | The cube that spells "anna" (accepted, then rewritten to `#k=`) |
 | `#seed=…` | A sealed cube from text. It is rewritten to `#k=` once opened, so the words don't stay in the address bar |
 | `#moves=R.U.R'.U'` | The cube made by those moves |
 | `#p=…` | A pattern search |

@@ -52,7 +52,7 @@ function parseHash() {
       if (!/^[\d,]+$/.test(params.get('k'))) return { error: 'smudged' };
       const a = parseAddress(params.get('k'));
       if (a == null) return { error: 'range' };
-      return { kind: 'k', address: a, mods };
+      return { kind: 'k', address: a, sealed: params.has('sealed'), mods };
     }
     if (params.has('seed')) {
       if (!params.get('seed').trim()) return { error: 'smudged' };
@@ -83,10 +83,9 @@ function randomAddress() {
 function writeHash() {
   if (pageOn()) return; // the front page and About have no cube of their own
   let h;
-  const fieldText = $('field').value;
-  // sealed words never go in the address bar or history: a sealed cube is written by its number
-  if (S.origin === 'ink' && fieldText && inscribeSafe(normaliseInscription(fieldText)) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
-  else h = `k=${S.address}`;
+  // words never travel in the address: the number is the link (the cube spells its own words),
+  // and a sealed cube says only that it was sealed, so nobody mistakes its letters for the message
+  h = `k=${S.address}${S.origin === 'seed' ? '&sealed' : ''}`;
   if (S.scramble && !S.building && Math.round(S.pos) !== S.scramble.length) h += `&t=${Math.round(S.pos)}`;
   if (`#${h}` !== location.hash) {
     if (S.pushNext) history.pushState(null, '', `#${h}`);
@@ -95,7 +94,6 @@ function writeHash() {
   S.pushNext = false;
   document.title = `Cube №${formatAddress(S.address)} · Scrambles of Babel`;
 }
-function inscribeSafe(t) { try { return inscribe(t); } catch { return -1n; } }
 
 // ---------- register ----------
 function showInscription(addr, { pace = 'ambient', bright = false } = {}) {
@@ -1174,7 +1172,7 @@ function openPopover(anchor) {
 function closePopover() { pop.classList.remove('open'); pop.hidden = true; $('pop-url').hidden = true; }
 function baseUrl() { return `${location.origin}${location.pathname}`; }
 // Words that spell the cube travel in the link, so it opens with them showing; sealed words never do.
-function cubeLink() { return S.origin === 'ink' && field.value ? `${baseUrl()}#ink=${encodeURIComponent(normaliseInscription(field.value))}` : `${baseUrl()}#k=${S.address}`; }
+function cubeLink() { return `${baseUrl()}#k=${S.address}${S.origin === 'seed' ? '&sealed' : ''}`; }
 function confirmIn(btn, word) {
   const b = btn.querySelector('b');
   b.dataset.label ??= b.textContent;
@@ -1642,7 +1640,7 @@ function loadFromHash(h) {
     setMode('ink');
   } else if (field.value) { field.value = ''; setMode('ink'); }
   if (h?.kind === 'moves') origin = 'moves';
-  if (h?.kind === 'k') origin = 'address';
+  if (h?.kind === 'k') origin = h.sealed ? 'seed' : 'address';
   restStatus();
   return origin;
 }
@@ -1734,7 +1732,7 @@ function boot() {
       patternChanged();
       return;
     }
-    if (n.address === S.address) { writeHash(); return; }
+    if (n.address === S.address && !(n.kind === 'k' && n.sealed !== (S.origin === 'seed'))) { writeHash(); return; }
     const o = loadFromHash(n);
     restHelp();
     go({ address: n.address }, { origin: o, fromField: true, push: false, bright: o === 'ink' });

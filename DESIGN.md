@@ -213,7 +213,7 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
 - **The Change menu carries the Spells line** at its top (it covers the page's own), and on wide screens lays out 2 × 2 so it stays short.
 - **The cube (revision 6):** a stickerless speed cube modelled on the owner's own cube: coloured shells over white plastic, no gaps, squircle centres in dark crevices, the logo printed on the white centre, glossy clearcoat. See *3D Cube: Geometry, Materials, Lighting*. (The classic stickered cube is in history at 234fe8d.)
 - **Nearby (Change menu):** the 18 cubes one turn away from the cube you started on; "n of 18", "Your cube, then R′." Mirror stays at 48: every way to turn or reflect a cube.
-- **Share** holds only what people use: a live preview of the Story image, **Copy link** (with the words in it when the cube was spelled from them), **Save image**, and **Share…** where the device supports it. Copy and Save confirm in place. The image always prints the spelled words.
+- **Share** holds only what people use: a live preview of the Story image, **Copy link** (the number alone, `#k=`; sealed cubes add `&sealed`, never the words), **Save image**, and **Share…** where the device supports it. Copy and Save confirm in place. The image always prints the spelled words.
 - **About › Things you might not know:** eight short facts.
 
 ## Colors
