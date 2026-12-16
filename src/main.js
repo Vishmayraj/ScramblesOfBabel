@@ -1208,15 +1208,23 @@ async function saveStory() {
   confirmIn($('save-story'), 'Saved');
 }
 async function nativeShare() {
-  const data = { title: `Cube №${formatAddress(S.address)}`, text: shareText(), url: cubeLink() };
-  const blob = story.blob ?? await storyBlob();
-  const file = blob && new File([blob], `cube-${S.address}.png`, { type: 'image/png' });
+  const title = `Cube №${formatAddress(S.address)}`, url = cubeLink();
+  // Phones allow the share sheet only right after a tap, so never wait here: if the image
+  // isn't ready yet, share the link now and let the image come next time.
+  const file = story.blob && story.key === storyKey() ? new File([story.blob], `cube-${S.address}.png`, { type: 'image/png' }) : null;
+  const withFile = file && navigator.canShare?.({ files: [file] });
   try {
-    // many apps drop the url when an image rides along, so the link goes in the text itself
-    if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ title: data.title, text: `${data.text}\n${data.url}`, files: [file] });
-    else await navigator.share(data);
+    // many apps drop the url when an image rides along, so the link also goes in the text
+    if (withFile) await navigator.share({ title, text: `${shareText()}\n${url}`, files: [file] });
+    else await navigator.share({ title, text: shareText(), url });
     closePopover();
-  } catch { /* the visitor closed the sheet */ }
+  } catch (err) {
+    if (err?.name === 'AbortError') return; // the visitor closed the sheet
+    try { // some apps refuse files: try the link alone
+      if (withFile) { await navigator.share({ title, text: shareText(), url }); closePopover(); return; }
+    } catch (e2) { if (e2?.name === 'AbortError') return; }
+    copy(url, 'Sharing didn’t open, so the link is copied instead. Save image works too.');
+  }
 }
 $('share-btn').addEventListener('click', (e) => openPopover(e.currentTarget));
 $('copy-link').addEventListener('click', (e) => copy(cubeLink(), 'Link copied. It opens this exact cube.', e.currentTarget));
