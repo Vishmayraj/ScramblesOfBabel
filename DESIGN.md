@@ -24,15 +24,16 @@ colors:
   emulsion: "#ECE7DA"
   emulsion-muted: "#A39F93"
   emulsion-faint: "#6E6B62"
-  sticker-white: "#ECE9DF"
-  sticker-yellow: "#E9C23B"
-  sticker-green: "#2F9D5C"
-  sticker-blue: "#2B5DB7"
-  sticker-red: "#C7322D"
-  sticker-orange: "#E8722B"
+  sticker-white: "#FFFFFF"
+  sticker-yellow: "#FFD500"
+  sticker-green: "#009B48"
+  sticker-blue: "#0046AD"
+  sticker-red: "#B71234"
+  sticker-orange: "#FF5800"
   sticker-unexposed: "#1E1F1B"
   sticker-unexposed-hatch: "#3A3B34"
-  cubie-body: "#121311"
+  cubie-inner: "#FFFFFF"
+  crevice: "#0B0B0D"
 typography:
   coordinate:
     fontFamily: "'Martian Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
@@ -165,10 +166,10 @@ The interface is a *desk*, not an app: one object, one number, one timeline, one
 
 Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny. Things have weight: turns click into detents, numbers roll like an odometer, the playhead has inertia-free precision. Nothing glows, nothing floats, nothing sells.
 
-**What it must never look like:** a SaaS landing page; a crypto dashboard; a speedcubing timer; a three.js demo with a gradient sky. Purple only as the one Lavender accent (Colors › revision 3), never as a gradient or glow. No gradient text, no glassmorphism or backdrop blur, no neon edge glow, no emoji, no confetti, no rounded pill buttons, no card grids, no eyebrow/kicker labels above headings, no "AI sparkle" iconography, no drop-shadowed floating panels, no stock "space" starfields.
+**What it must never look like:** a SaaS landing page; a crypto dashboard; a speedcubing timer; a three.js demo with a gradient sky. No accent hue: the interface is White and Soft black only (Colors › revision 5). No gradient text, no glassmorphism or backdrop blur, no neon edge glow, no emoji, no confetti, no rounded pill buttons, no card grids, no eyebrow/kicker labels above headings, no "AI sparkle" iconography, no drop-shadowed floating panels, no stock "space" starfields.
 
 **Key Characteristics:**
-- A flat white ground by day (Paper) or a flat soft-black ground by night (Night); the lit cube and one Lavender accent are the only colour on screen.
+- A flat white ground by day (Paper) or a flat soft-black ground by night (Night); the lit cube is the only colour on screen.
 - A fixed-width, zero-padded 20-digit catalogue number as the headline. Always 26 characters wide.
 - A 0–20 rail (God's number) that never changes length; unreachable moves are drawn as unexposed.
 - One signature motion, **The Build**: every new cube is twisted into existence from Solved, move by move, never cut or faded in.
@@ -180,7 +181,7 @@ A bare address (no `#`) opens a quiet index before the desk. Any `#k=`, `#ink=`,
 - **Order, centred, top to bottom:** the emblem, the italic wordmark, six links, the total (mono, faint) and one italic line: "Every way a cube can be turned already has a number."
 - **The links:** Type a name · A random cube · Find my cube · Patterns · The most scrambled cubes · About. Each one enters the desk already doing that thing, so the visitor never lands and then has to look for it.
 - **The emblem:** the cube as line art. It is an isometric hexagon whose three visible faces each hold nine facelet outlines, drawn by script (27 polygons plus a rim, about 1 KB).
-- **Hover, the one effect:** the link under the pointer (or keyboard focus) turns solid ink, and a 28 px Lavender rule grows beneath it. The other links blur by 1.6 px and drop to 50% opacity, like a lens pulling focus. The emblem fills the pattern that belongs to that link:
+- **Hover, the one effect:** the link under the pointer (or keyboard focus) turns solid ink, and a 28 px ink rule grows beneath it. The other links blur by 1.6 px and drop to 50% opacity, like a lens pulling focus. The emblem fills the pattern that belongs to that link:
   - Type a name: lines of writing (rows 1 and 3).
   - A random cube: a new random fill on each hover.
   - Find my cube: a cross.
@@ -210,29 +211,28 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
 ## Cube, Nearby and Share (revision 5)
 - **Two colours only:** White and Soft black, solid; the Lavender accent is retired (primary fills are ink: Soft black on paper, White at night). Nothing floats as glass: menus and Share are solid surfaces.
 - **The Change menu carries the Spells line** at its top (it covers the page's own), and on wide screens lays out 2 × 2 so it stays short.
-- **The cube stays the classic stickered cube** (soft-black body, rounded stickers). A stickerless GAN-style replica was tried and set aside (commit 8250132 holds it).
+- **The cube (revision 6):** a stickerless speed cube modelled on the owner's own cube: coloured shells over white plastic, no gaps, squircle centres in dark crevices, the logo printed on the white centre, glossy clearcoat. See *3D Cube: Geometry, Materials, Lighting*. (The classic stickered cube is in history at 234fe8d.)
 - **Nearby (Change menu):** the 18 cubes one turn away from the cube you started on; "n of 18", "Your cube, then R′." Mirror stays at 48: every way to turn or reflect a cube.
 - **Share** holds only what people use: a live preview of the Story image, **Copy link** (with the words in it when the cube was spelled from them), **Save image**, and **Share…** where the device supports it. Copy and Save confirm in place. The image always prints the spelled words.
 - **About › Things you might not know:** eight short facts.
 
 ## Colors
 
-### Three colours, all solid (revision 3: supersedes the hex values, sweep, pool and grain below)
-The page uses exactly three colours, all flat. There are no gradients, no grain and no vignette.
+### Two colours, all solid (revision 5: Lavender retired; supersedes the hex values, sweep, pool and grain below)
+The page uses exactly two colours, all flat. There are no gradients, no grain and no vignette.
 
 | Name | Hex | Paper | Night |
 |---|---|---|---|
 | **White** | `#FFFFFF` | ground, surfaces | ink (text, lines) |
 | **Soft black** | `#1D1D21` | ink (text, lines) | ground, surfaces |
-| **Lavender** | `#B8A4F4` | the accent | the accent |
 
 - **Pure white and a soft black.** The black is softened (`#1D1D21`, never `#000`), so text reads ink-dark without the glare of pure black on pure white.
 - **Greys are White and Soft black mixed, never new hues.** Paper: muted `#656568` (68% black), faint and edge `#99999B` (45%), hairline `#DDDDDE` (15%), pressed `#EFEFEF` (7%). Night: muted `#B7B7B8`, faint and edge `#838385`, hairline `#3F3F42`, pressed `#2D2D30`.
-- **Lavender is a fill, never text on Light.** Its contrast on White is about 2.1:1, so it only ever fills a shape, with Soft black on top (about 8:1). It fills the primary button (Share), the play button, a selected segment, a switched-on toggle and text selection. Focus rings, the playhead and the field underline stay ink, so they keep full contrast.
+- **The accent is ink.** Primary fills (Share, the play button, a selected segment, a switched-on toggle, text selection) are Soft black with White on Paper, and White with Soft black at Night.
 - **No gradient anywhere:** not on the page, not in the story image, and not behind the cube. The cube's own lighting and contact shadow give it depth. The cube body is Soft black, and its outline is White.
 - The six sticker colours are unchanged; they are the cube, not the interface.
 
-Restrained strategy: the interface is two neutrals and one accent; every other colour belongs to the six stickers.
+Restrained strategy: the interface is two neutrals; every other colour belongs to the six piece colours.
 
 ### Themes (revision 2)
 Two themes, one system. Tokens are CSS custom properties on `:root[data-theme="paper"]` and `:root[data-theme="night"]`; components use only the role names below, never hex.
@@ -256,7 +256,7 @@ Two themes, one system. Tokens are CSS custom properties on `:root[data-theme="p
 - **The sweep (Paper):** `body { background: linear-gradient(180deg, var(--ground-top) 0%, var(--ground) 58%, var(--ground-sweep) 100%) }`: a photographer's seamless paper, lighter above, falling into a soft floor where the cube's shadow lands. Grain: the existing tile, `mix-blend-mode: multiply`, opacity 0.05.
 - **Night:** flat `--ground` plus one neutral pool, `radial-gradient(60% 50% at var(--pool-x) var(--pool-y), #1A1B17 0%, #121310 70%)`. No amber tint, no brown vignette, no second gradient. Grain overlay 0.04.
 - The 3D scene is unchanged across themes except `--shadow-opacity` and `toneMappingExposure` (Paper 1.05, Night 1.0). The canvas clears to alpha 0 so the CSS ground shows.
-- Sticker white (#ECE9DF) is close to Paper (#EFEBE3) but never touches it: the black cubie body always separates them. In 2D nets every cell carries a 1px inset `rgba(0,0,0,0.28)` edge.
+- Piece white (#FFFFFF) sits on a white page: the dark crevices, seam shading and contact shadow separate the cube from the ground. In 2D nets every cell carries a 1px inset `rgba(0,0,0,0.28)` edge.
 
 The names below (Emulsion, Plate Black, …) are the Night values; read "Emulsion" as `--ink`, "Plate Black" as `--ground`, "Sleeve" as `--surface`, "Hairline Strong" as `--edge` wherever older sections use them.
 
@@ -274,20 +274,20 @@ The names below (Emulsion, Plate Black, …) are the Night values; read "Emulsio
 - **Emulsion Muted** (#9A968A): secondary text, labels, digit-group commas, inactive move labels. 6.5:1 on Plate Black.
 - **Emulsion Faint** (#67655C): leading zeros of the coordinate, tick indices, unreachable segments. 3.3:1; used only for large text or redundant/decorative marks, never for information that exists nowhere else.
 
-### Sticker colours (the only hues in the system)
-Western scheme, tuned slightly toward printed vinyl so they sit in the warm palette and survive ACES tone mapping without going neon. Values are sRGB *albedo* for the 3D material and literal fills for the 2D net and chips.
-- **U — White** (#ECE9DF)
-- **D — Yellow** (#E9C23B)
-- **F — Green** (#2F9D5C)
-- **B — Blue** (#2B5DB7)
-- **R — Red** (#C7322D)
-- **L — Orange** (#E8722B)
+### Piece colours (the only hues in the system; revision 6)
+The widely published Rubik's reference palette (`src/colors.js`, `STICKER_HEX`, order U R F D L B). Values are sRGB albedo for the 3D plastic and literal fills for the 2D net and chips.
+- **U — White** (#FFFFFF)
+- **D — Yellow** (#FFD500)
+- **F — Green** (#009B48)
+- **B — Blue** (#0046AD)
+- **R — Red** (#B71234)
+- **L — Orange** (#FF5800)
 
 Canonical orientation for every view, paint guide and story card: **White on top (U), Green facing (F), Red on the right (R).**
 
 ### Unexposed (wildcard / unknown)
 - **Unexposed** (#1E1F1B) with **Unexposed Hatch** (#3A3B34): a sticker whose colour is unknown or unconstrained. 2D: `background: #1E1F1B repeating-linear-gradient(135deg, #3A3B34 0 1px, transparent 1px 5px)`. 3D: same pattern baked into a 64×64 CanvasTexture (hatch at 135°, 1px line every 5px scaled to the sticker), roughness 0.9, no clearcoat. Reads as "film not yet exposed," never as grey plastic.
-- **Cubie Body** (#121311): the plastic between stickers.
+- **Inner plastic** (#FFFFFF, matte, woven) and **crevice floor** (#0B0B0D): see the 3D cube section.
 
 ### Named Rules
 **The Only Colour Rule.** Hue appears on stickers and nowhere else: not in buttons, links, focus rings, errors, the scrubber, or the background. If a UI element needs emphasis, it gets Emulsion, weight, or size.
@@ -653,27 +653,35 @@ If WebGL2 is unavailable, render the current cube as the static 2D net (net pain
 
 Renderer: three.js r16x+, `WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })`, `setPixelRatio(Math.min(devicePixelRatio, 2))`, `outputColorSpace = SRGBColorSpace`, `toneMapping = ACESFilmicToneMapping`, `toneMappingExposure = 1.0`, `shadowMap.enabled = true`, `shadowMap.type = PCFSoftShadowMap`. Clear alpha 0 (the CSS ground shows through).
 
-### Geometry
-- Cubie pitch 1.0 world unit; cubie body is a `RoundedBoxGeometry(0.98, 0.98, 0.98, 4, 0.085)` → 0.02 gap between cubies, so seams read as fine black lines.
-- 26 visible cubies (skip the core). Internal faces stay body-coloured (they show during mid-turns: that black interior is part of the tactile read).
-- **Stickers:** rounded squares, side 0.84, corner radius 0.11, built as `ExtrudeGeometry` of a rounded-rect `Shape`, depth 0.012, `bevelEnabled: true, bevelThickness 0.006, bevelSize 0.006, bevelSegments 2`. Placed 0.492 from the cubie centre along the face normal (sitting proud of the body by ~0.012). Share one geometry across all 54; colour per instance.
-- Whole cube spans ≈ 2.98 units.
+### Geometry (revision 6: a stickerless speed cube, `src/scene.js`)
+Modelled on the owner's own stickerless cube and the GAN 12 exploded view. Every number below is a named constant at the top of `scene.js`.
+- **Cell:** pitch 1.0; 26 cubies plus a fixed, non-turning white core so the cube never shows through.
+- **Shells, not stickers:** each outer face of a piece is a coloured tile (`tileGeometry`) that fills its whole 1×1 cell, `SHELL` 0.16 deep, over a white inner body. Pieces touch: there is **no gap** anywhere. Seams are only where two rounded edges meet.
+- **Roundings:** `BEV_SEAM` 0.036 where two pieces meet; `BEV_EDGE` 0.085 on the cube's own edges (half per tile, mitred); `R_CUBE` 0.085 at outer corners, `R_MIX` 0.06 where an outer edge meets a seam.
+- **Carving around the centres:** a tile corner between two seams is a superellipse (`R_INNER` / `SQUIRCLE`): corner pieces 0.12 at exponent 2.2, edges 0.23 at 2.5, centres 0.4 at 2.7. So centres read as squircles, edges curve around them on their centre-facing side and stay crisp outside, and corners are plain.
+- **Centre cap:** a gentle `DOME` of 0.016 up to its middle.
+- **Crevices:** the body's outer face is a dark floor set `BODY_TOP` 0.15 below the surface, running right to each piece's edge so neighbours meet with no slit. Tiles carry baked darkening toward their seams (strongest around centres, lighter between edges and corners, none on the cube's outer edges). Where a centre, two edges and a corner meet, the pocket drops into shadow.
+- **Insides (mid-turn only):** body faces sit `BODY_IN` 0.4985 from the cell centre and wear one shared texture (`mechanismTextures`): white plastic with a fine weave, a raised rim, a slot toward the core and two pin holes per piece, the turning track, and a ribbed hub with its screw, with bump relief.
+- **Sharing:** 9 tile shapes for 54 tiles; textures are drawn once; about 37k triangles a pass. `paint()` never allocates.
 
 ### Materials
-- **Cubie body:** `MeshStandardMaterial({ color: #121311, roughness: 0.55, metalness: 0.0 })`. Matte black plastic, slight sheen at grazing angles.
-- **Stickers:** `MeshPhysicalMaterial({ color: <sticker hex>, roughness: 0.36, metalness: 0.0, clearcoat: 0.3, clearcoatRoughness: 0.45, sheen: 0 })`. One material per colour (six + unexposed), shared.
-- **Unexposed sticker:** `MeshStandardMaterial({ map: hatchTexture, color: #FFFFFF, roughness: 0.9 })` where hatchTexture is the #1E1F1B / #3A3B34 hatch described in Colors, `colorSpace = SRGBColorSpace`, anisotropy 4.
-- **Highlight (validation):** offending stickers get a 2px-equivalent Emulsion outline via a slightly larger (side 0.90) flat quad behind them in `MeshBasicMaterial({ color: #E8E3D6 })`, pulsing opacity 0.4 ↔ 1.0 at 1.2s period (static under reduced motion).
+- **Tiles and logo:** `plastic()` = `MeshPhysicalMaterial({ roughness 0.2, metalness 0, clearcoat 1, clearcoatRoughness 0.035, specularIntensity 0.75, envMapIntensity 1.0, vertexColors })`. Vertex colours carry the seam darkening, and a shader tweak dims the gloss with it so crevices never mirror the room. One material per colour, shared.
+- **Inner body:** `MeshStandardMaterial({ map, bumpMap (scale 1.2), color #FFFFFF, roughness 0.58 })`. Matte.
+- **Crevice floor:** `MeshStandardMaterial({ color #0B0B0D, roughness 0.95 })`.
+- **Logo:** the line-art isometric cube (hexagon split into three 3×3 rhombi), printed in ink `#1D1D21` at about 57% of the white centre cap. It stays on any centre painted white (index 4, colour 0). In letters mode the cap shows "W" instead.
+- **Unexposed (painting):** the hatch texture, roughness 0.9, unchanged.
+- **Highlight (validation):** a thin ring following each tile's outline, white with dark edges, so it reads on white pieces too. It replaces the old quad behind the sticker.
+- **Letters mode:** letter textures cover each tile edge to edge.
 
 ### Light rig (The Lamp Rule)
-- **Environment:** `PMREMGenerator.fromScene(new RoomEnvironment(), 0.04)`, `scene.environment` set, `environmentIntensity` 0.35 (gives stickers soft reflections; never visible as a background).
-- **Key:** `DirectionalLight(#FFF1DE, 2.4)` at (4.5, 6.5, 5.0) targeting origin. Casts shadow: map 1024×1024 (2048 on DPR ≥ 2 desktop), orthographic shadow camera ±3, near 1, far 20, `bias -0.0005`, `normalBias 0.02`, `radius 6`.
-- **Fill:** `DirectionalLight(#DCE4F2, 0.45)` at (−6, 2, 3). No shadow.
-- **Rim:** `DirectionalLight(#FFFFFF, 1.3)` at (−2.5, 4, −6). No shadow. Separates the black body from the black ground along the top-back edges.
-- **Ambient:** none beyond the environment.
+- **Environment:** RoomEnvironment through PMREM, `environmentIntensity` 0.35; exposure 1.05 on Paper, 1.0 on Night.
+- **Key:** `DirectionalLight(#FFF1DE, 1.55)` at (3.0, 7.5, 3.4), nearly overhead so the shadow sits under the cube. Casts the shadow; the shadow camera spans ±5.
+- **Lamp:** `PointLight(#FFF3E4, 6)` at (2.2, 4.6, 3.4). A desk lamp: a small crisp highlight near the back-right top, never a wash.
+- **Fill:** `DirectionalLight(#DCE4F2, 0.45)` at (−6, 2, 3), plus a soft cool front-left fill `DirectionalLight(#E6EEFC, 0.5)` at (−3.5, 1.5, 6) so the left face has shape.
+- **Rim:** `DirectionalLight(#FFFFFF, 1.3)` at (−2.5, 4, −6).
 
 ### Ground and shadow
-- Invisible shadow catcher: `PlaneGeometry(14, 14)` rotated flat at y = −1.95, `ShadowMaterial({ opacity: 0.42, color: #000000 })`, `receiveShadow`. The shadow moves as the cube rotates; it reads because of the CSS Plate Pool behind it.
+- Invisible shadow catcher: `PlaneGeometry(14, 14)` flat at **y = −2.9** (lowered so the cube reads as floating), `ShadowMaterial({ opacity 0.42 })`.
 - No reflective floor, no visible horizon.
 
 ### Camera
