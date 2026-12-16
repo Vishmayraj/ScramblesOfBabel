@@ -88,7 +88,7 @@ function letterTexture(hex, letter, dark) {
 // Vertex colours carry the tiles' baked occlusion down into the crevices.
 // The occlusion also dims the gloss, so crevices stay dark instead of mirroring the room.
 const occludeGloss = (shader) => {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= vColor.rgb;\n#include <opaque_fragment>');
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= vColor.rgb * vColor.rgb;\n#include <opaque_fragment>');
 };
 function plastic(opts) {
   const m = new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.7, envMapIntensity: 0.9, vertexColors: true, ...opts });
@@ -105,7 +105,7 @@ function logoTexture(hex) { // for the centre cap: UVs 0…1
   g.fillRect(0, 0, 512, 512);
   const R = 168, cx = 256, cy = 256, k = Math.cos(Math.PI / 6);
   const P = { t: [cx, cy - R], ur: [cx + R * k, cy - R / 2], lr: [cx + R * k, cy + R / 2], b: [cx, cy + R], ll: [cx - R * k, cy + R / 2], ul: [cx - R * k, cy - R / 2], c: [cx, cy] };
-  g.strokeStyle = '#3D6BF0';
+  g.strokeStyle = '#1D1D21'; // the front page's ink
   g.lineJoin = g.lineCap = 'round';
   const face = (o, u, v) => {
     const at = (a, b) => [o[0] + (u[0] - o[0]) * a + (v[0] - o[0]) * b, o[1] + (u[1] - o[1]) * a + (v[1] - o[1]) * b];
@@ -188,7 +188,7 @@ function tileGeometry(edges, radii, expo, dome, deepShade) {
       const a = t * (e ? Math.PI / 4 : Math.PI / 2), b = e ? BEV_EDGE : BEV_SEAM;
       d[k] = b * (1 - Math.sin(a)); h[k] = b * (1 - Math.cos(a));
     });
-    ringPoints(radii, expo, d, h, 1, 0, pos, deepShade.map((k) => 1 - k * (k > 0.6 ? 0.95 * t ** 1.4 : 0.6 * t * t)), col);
+    ringPoints(radii, expo, d, h, 1, 0, pos, deepShade.map((k) => 1 - k * (k > 0.6 ? 0.95 * t ** 1.1 : 0.8 * t ** 1.3)), col);
   }
   const deep = edges.map((e) => (e ? SHELL : 0)); // mitre at 45° on the cube's edges, wall elsewhere
   ringPoints(radii, expo, deep, [SHELL, SHELL, SHELL, SHELL], 1, 0, pos, deepShade.map((k) => 1 - k * 0.97), col);
@@ -242,7 +242,11 @@ function bodyGeometry(x, y, z) {
   for (let a = 0; a < 3; a++) for (const sgn of [-1, 1]) {
     const b = (a + 1) % 3, c = (a + 2) % 3;
     const base = pos.length / 3;
-    const corners = [[lo[b], lo[c]], [hi[b], lo[c]], [hi[b], hi[c]], [lo[b], hi[c]]];
+    // the dark floor under the shells runs right to the cell's edge, so no white hairline
+    // of the bodies' inner faces shows between neighbouring floors
+    const floor = p[a] === sgn;
+    const reach = (v) => (floor && Math.abs(v) === BODY_IN ? Math.sign(v) * 0.5 : v);
+    const corners = [[reach(lo[b]), reach(lo[c])], [reach(hi[b]), reach(lo[c])], [reach(hi[b]), reach(hi[c])], [reach(lo[b]), reach(hi[c])]];
     for (const [vb, vc] of corners) {
       const v = [0, 0, 0];
       v[a] = sgn > 0 ? hi[a] : lo[a]; v[b] = vb; v[c] = vc;
@@ -252,7 +256,7 @@ function bodyGeometry(x, y, z) {
     }
     if (sgn > 0) index.push(base, base + 1, base + 2, base, base + 2, base + 3);
     else index.push(base, base + 2, base + 1, base, base + 3, base + 2);
-    groups.push([index.length - 6, p[a] === sgn ? 1 : 0]);
+    groups.push([index.length - 6, floor ? 1 : 0]);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -439,7 +443,7 @@ export class CubeScene {
       const dome = seams === 4 ? DOME : 0;
       // crevice shading per side: deepest round the centre, lighter between edges and corners
       const nb = [[px + 1, py], [px, py + 1], [px - 1, py], [px, py - 1]];
-      const deepShade = edges.map((e, k) => (e ? 0 : seams === 4 || (!nb[k][0] && !nb[k][1]) ? 0.85 : 0.5));
+      const deepShade = edges.map((e, k) => (e ? 0 : seams === 4 || (!nb[k][0] && !nb[k][1]) ? 0.88 : 0.7));
       const key = edges.join();
       if (!tileGeos.has(key)) {
         tileGeos.set(key, tileGeometry(edges, radii, SQUIRCLE[seams], dome, deepShade));
