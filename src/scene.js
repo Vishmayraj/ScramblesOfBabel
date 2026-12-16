@@ -83,23 +83,60 @@ function letterTexture(hex, letter, dark) {
   return t; // tile UVs run 0…1 across the piece's face
 }
 
-// Moulded speed-cube plastic: satin, with a soft sheen rather than a lacquered shine.
+// Moulded speed-cube plastic, polished: a glossy clearcoat that throws crisp highlights as the
+// cube turns, over a base that stays the plastic's own colour (gloss, not brightness).
+// Vertex colours carry the tiles' baked occlusion down into the crevices.
+// The occlusion also dims the gloss, so crevices stay dark instead of mirroring the room.
+const occludeGloss = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= vColor.rgb;\n#include <opaque_fragment>');
+};
 function plastic(opts) {
-  return new THREE.MeshPhysicalMaterial({ roughness: 0.38, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.26, specularIntensity: 0.6, envMapIntensity: 1.6, ...opts });
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.7, envMapIntensity: 0.9, vertexColors: true, ...opts });
+  m.onBeforeCompile = occludeGloss;
+  return m;
+}
+
+// Our emblem, printed on the white centre cap like a maker's mark: a line-art cube, 3 × 3 on each face.
+function logoTexture(hex) { // for the centre cap: UVs 0…1
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = hex;
+  g.fillRect(0, 0, 512, 512);
+  const R = 168, cx = 256, cy = 256, k = Math.cos(Math.PI / 6);
+  const P = { t: [cx, cy - R], ur: [cx + R * k, cy - R / 2], lr: [cx + R * k, cy + R / 2], b: [cx, cy + R], ll: [cx - R * k, cy + R / 2], ul: [cx - R * k, cy - R / 2], c: [cx, cy] };
+  g.strokeStyle = '#3D6BF0';
+  g.lineJoin = g.lineCap = 'round';
+  const face = (o, u, v) => {
+    const at = (a, b) => [o[0] + (u[0] - o[0]) * a + (v[0] - o[0]) * b, o[1] + (u[1] - o[1]) * a + (v[1] - o[1]) * b];
+    for (let i = 1; i < 3; i++) {
+      g.lineWidth = 10;
+      g.beginPath(); g.moveTo(...at(i / 3, 0)); g.lineTo(...at(i / 3, 1)); g.stroke();
+      g.beginPath(); g.moveTo(...at(0, i / 3)); g.lineTo(...at(1, i / 3)); g.stroke();
+    }
+  };
+  face(P.c, P.ul, P.ur); face(P.c, P.ur, P.b); face(P.c, P.b, P.ul);
+  g.lineWidth = 17;
+  g.beginPath(); ['t', 'ur', 'lr', 'b', 'll', 'ul'].forEach((n, i) => g[i ? 'lineTo' : 'moveTo'](...P[n])); g.closePath(); g.stroke();
+  g.beginPath(); g.moveTo(...P.c); g.lineTo(...P.ul); g.moveTo(...P.c); g.lineTo(...P.ur); g.moveTo(...P.c); g.lineTo(...P.b); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 // ---------- the pieces (a stickerless speed cube: the colour is the plastic) ----------
 // Every cubie is a white inner body (the part that hooks into the core) wearing one coloured
 // shell tile per outer face. Tiles fill their whole cell, so neighbours touch with no gap; the
 // seams are only the creases where two rounded tile edges meet. Where the rounded corners of a
-// centre, its edges and a corner meet, a small pocket shows the white plastic underneath.
+// centre, its edges and a corner meet, a small pocket drops away into the dark between pieces.
 const SHELL = 0.16;        // depth of the coloured shell under each face
-const BODY_TOP = 0.095;    // the white body's outer face sits this far below the surface
+const BODY_TOP = 0.15;     // the body's outer face (a dark floor) sits this far below the surface
 const BODY_IN = 0.4985;    // a body's inner faces (a hair inside the cell, so shells read proud)
-const BEV_SEAM = 0.031;    // rounding where two pieces meet
-const BEV_EDGE = 0.022;    // rounding of the cube's own edges (half of it per tile: they meet mitred)
+const BEV_SEAM = 0.036;    // rounding where two pieces meet
+const BEV_EDGE = 0.085;    // rounding of the cube's own edges (half of it per tile: they meet mitred)
 const CORNER_SEGS = 9, BEV_SEGS = 5;
-const R_CUBE = 0.018, R_MIX = 0.03;                  // tile corners on the cube's edges
+const R_CUBE = 0.085, R_MIX = 0.06;                   // tile corners on the cube's edges
 const R_INNER = { 2: 0.12, 3: 0.23, 4: 0.4 };     // corners between two seams: corner / edge / centre
 const SQUIRCLE = { 2: 2.2, 3: 2.5, 4: 2.7 };        // superellipse exponent of those corners
 const DOME = 0.016;        // the centre cap's gentle slope up to its middle
@@ -107,7 +144,7 @@ const DOME = 0.016;        // the centre cap's gentle slope up to its middle
 // One ring of a tile's outline. d / h: per-side inset and drop for sides R, T, L, B.
 const CORNER_SIGN = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
 const CORNER_SIDES = [[0, 1], [2, 1], [2, 3], [0, 3]]; // [x-side, y-side] of each corner
-function ringPoints(radii, expo, d, h, scale, dz, out) {
+function ringPoints(radii, expo, d, h, scale, dz, out, shade, shadeOut) {
   const x1 = 0.5 - d[0], y1 = 0.5 - d[1], x0 = -0.5 + d[2], y0 = -0.5 + d[3];
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
   const lim = Math.min(x1 - x0, y1 - y0) / 2;
@@ -122,6 +159,7 @@ function ringPoints(radii, expo, d, h, scale, dz, out) {
       const py = cy + r * Math.sign(s) * Math.abs(s) ** (2 / expo);
       const drop = c * c * h[ix] + s * s * h[iy];
       out.push(mx + (px - mx) * scale, my + (py - my) * scale, dz - drop);
+      if (shadeOut) { const v = c * c * shade[ix] + s * s * shade[iy]; shadeOut.push(v, v, v); }
     }
   }
   return out;
@@ -130,15 +168,18 @@ function ringPoints(radii, expo, d, h, scale, dz, out) {
 // A coloured shell tile in its holder's frame (x, y across the face, z out; top at z = 0).
 // edges[R,T,L,B]: true where that side is the cube's own edge (mitred to the neighbouring
 // tile of the same piece), false where it meets another piece (rounded, then straight down).
-function tileGeometry(edges, radii, expo, dome) {
+// deep[R,T,L,B]: how strongly that side's crevice falls into shadow (baked into vertex colours):
+// 0 on the cube's edges, more where a seam meets the centre.
+function tileGeometry(edges, radii, expo, dome, deepShade) {
   const P = 4 * (CORNER_SEGS + 1);
-  const pos = [];
+  const pos = [], col = [];
+  const ones = [1, 1, 1, 1];
   const top = edges.map((e) => (e ? BEV_EDGE : BEV_SEAM));
   const zero = [0, 0, 0, 0];
   const K = dome ? 7 : 2;
   for (let k = 0; k <= K; k++) { // the cap, from its middle out
     const s = k / K;
-    ringPoints(radii, expo, top, zero, s, dome * (1 - s * s), pos);
+    ringPoints(radii, expo, top, zero, s, dome * (1 - s * s), pos, ones, col);
   }
   for (let j = 1; j <= BEV_SEGS; j++) { // the rounded rim
     const t = j / BEV_SEGS;
@@ -147,10 +188,10 @@ function tileGeometry(edges, radii, expo, dome) {
       const a = t * (e ? Math.PI / 4 : Math.PI / 2), b = e ? BEV_EDGE : BEV_SEAM;
       d[k] = b * (1 - Math.sin(a)); h[k] = b * (1 - Math.cos(a));
     });
-    ringPoints(radii, expo, d, h, 1, 0, pos);
+    ringPoints(radii, expo, d, h, 1, 0, pos, deepShade.map((k) => 1 - k * (k > 0.6 ? 0.95 * t ** 1.4 : 0.6 * t * t)), col);
   }
   const deep = edges.map((e) => (e ? SHELL : 0)); // mitre at 45° on the cube's edges, wall elsewhere
-  ringPoints(radii, expo, deep, [SHELL, SHELL, SHELL, SHELL], 1, 0, pos);
+  ringPoints(radii, expo, deep, [SHELL, SHELL, SHELL, SHELL], 1, 0, pos, deepShade.map((k) => 1 - k * 0.97), col);
   const rings = pos.length / 3 / P;
   const uv = [];
   for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] + 0.5, pos[i + 1] + 0.5);
@@ -162,6 +203,7 @@ function tileGeometry(edges, radii, expo, dome) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(index);
   g.computeVertexNormals();
   return g;
@@ -194,7 +236,7 @@ function outlineGeometry(radii, expo, dome) {
 // track and the core's hub line up across pieces whenever a turn opens the cube).
 function bodyGeometry(x, y, z) {
   const p = [x, y, z];
-  const pos = [], uv = [], nrm = [], index = [];
+  const pos = [], uv = [], nrm = [], index = [], groups = [];
   const lo = p.map((v) => (v === -1 ? -0.5 + BODY_TOP : -BODY_IN));
   const hi = p.map((v) => (v === 1 ? 0.5 - BODY_TOP : BODY_IN));
   for (let a = 0; a < 3; a++) for (const sgn of [-1, 1]) {
@@ -210,17 +252,19 @@ function bodyGeometry(x, y, z) {
     }
     if (sgn > 0) index.push(base, base + 1, base + 2, base, base + 2, base + 3);
     else index.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    groups.push([index.length - 6, p[a] === sgn ? 1 : 0]);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(index);
+  for (const [start, m] of groups) g.addGroup(start, 6, m);
   return g;
 }
 
-// The mechanism seen mid-turn: white plastic, the pieces' outlines, the circular track the layer
-// rides on, and the core's hub with its screw.
+// The mechanism seen mid-turn: white moulded plastic with a fine weave, each piece's rim, slot and
+// pins, the circular track the layer rides on, and the core's ribbed hub with its screw.
 function mechanismTextures() {
   const S = 1024, u = S / 3, mid = S / 2;
   const c = document.createElement('canvas');
@@ -229,29 +273,49 @@ function mechanismTextures() {
   const h = document.createElement('canvas'); // height map for the bump
   h.width = h.height = S;
   const k = h.getContext('2d');
-  g.fillStyle = '#F1EFEA'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#ECEBE7'; g.fillRect(0, 0, S, S);
   k.fillStyle = '#808080'; k.fillRect(0, 0, S, S);
-  const ring = (r, w, col, hcol) => {
-    g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(mid, mid, r * u, 0, Math.PI * 2); g.stroke();
-    k.strokeStyle = hcol; k.lineWidth = w; k.beginPath(); k.arc(mid, mid, r * u, 0, Math.PI * 2); k.stroke();
-  };
+  // a fine moulded weave over every inner surface
+  for (let i = -S; i < S; i += 6) {
+    for (const [ctx, col] of [[g, 'rgba(120,115,105,0.07)'], [k, 'rgba(0,0,0,0.10)']]) {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + S, S); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i + S, 0); ctx.lineTo(i, S); ctx.stroke();
+    }
+  }
+  const both = (fn, col, hcol) => { g.fillStyle = g.strokeStyle = col; k.fillStyle = k.strokeStyle = hcol; fn(g); fn(k); };
+  const rrect = (ctx, x, y, w, hh, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, hh, r); };
+  const ring = (r, w, col, hcol) => both((ctx) => { ctx.lineWidth = w; ctx.beginPath(); ctx.arc(mid, mid, r * u, 0, Math.PI * 2); ctx.stroke(); }, col, hcol);
+  // each piece's moulding: a raised rim, a recessed slot pointing at the core, two pin holes
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    if (i === 1 && j === 1) continue;
+    const x0 = i * u, y0 = j * u, cx = x0 + u / 2, cy = y0 + u / 2;
+    both((ctx) => { ctx.lineWidth = 0.05 * u; rrect(ctx, x0 + 0.1 * u, y0 + 0.1 * u, 0.8 * u, 0.8 * u, 0.12 * u); ctx.stroke(); }, '#F6F5F2', '#A6A6A6');
+    const dx = mid - cx, dy = mid - cy, len = Math.hypot(dx, dy);
+    g.save(); k.save();
+    for (const ctx of [g, k]) { ctx.translate(cx, cy); ctx.rotate(Math.atan2(dy, dx)); }
+    g.shadowColor = 'rgba(60,55,48,0.55)'; g.shadowBlur = 10;
+    both((ctx) => { rrect(ctx, -0.26 * u, -0.08 * u, 0.42 * u, 0.16 * u, 0.08 * u); ctx.fill(); }, '#B9B4AA', '#3A3A3A');
+    g.shadowBlur = 0;
+    for (const off of [-0.2, 0.2]) both((ctx) => { ctx.beginPath(); ctx.arc(0.3 * u * (len ? 1 : 0), off * u, 0.04 * u, 0, Math.PI * 2); ctx.fill(); }, '#A7A196', '#303030');
+    g.restore(); k.restore();
+  }
   // the raised turning track and its groove
-  ring(1.22, 0.16 * u, '#F7F6F2', '#9A9A9A');
-  ring(1.22, 0.035 * u, '#D3CFC6', '#4A4A4A');
-  ring(0.86, 0.03 * u, '#DAD6CE', '#555555');
-  ring(1.62, 0.028 * u, '#D6D2C9', '#505050');
-  ring(1.92, 0.05 * u, '#F7F6F2', '#A0A0A0');
-  ring(1.92, 0.016 * u, '#D9D5CC', '#5A5A5A');
+  ring(1.22, 0.1 * u, '#F7F6F3', '#A8A8A8');
+  ring(1.22, 0.03 * u, '#C9C4BA', '#404040');
+  ring(1.92, 0.04 * u, '#F7F6F3', '#A8A8A8');
   // the core's hub, a little proud, with its screw
-  g.fillStyle = '#E8E5DE'; g.beginPath(); g.arc(mid, mid, 0.42 * u, 0, Math.PI * 2); g.fill();
-  k.fillStyle = '#A8A8A8'; k.beginPath(); k.arc(mid, mid, 0.42 * u, 0, Math.PI * 2); k.fill();
-  ring(0.42, 0.02 * u, '#C9C4BA', '#505050');
-  g.fillStyle = '#BDB7AC'; g.beginPath(); g.arc(mid, mid, 0.1 * u, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#8F897F'; g.beginPath(); g.arc(mid, mid, 0.055 * u, 0, Math.PI * 2); g.fill();
-  k.fillStyle = '#2A2A2A'; k.beginPath(); k.arc(mid, mid, 0.1 * u, 0, Math.PI * 2); k.fill();
-  // where one piece ends and the next begins
+  both((ctx) => { ctx.beginPath(); ctx.arc(mid, mid, 0.42 * u, 0, Math.PI * 2); ctx.fill(); }, '#E6E3DC', '#B0B0B0');
+  ring(0.42, 0.025 * u, '#BFB9AF', '#404040');
+  for (let a = 0; a < 6; a++) { // ribs on the hub
+    const ang = (a * Math.PI) / 3;
+    both((ctx) => { ctx.lineWidth = 0.035 * u; ctx.beginPath(); ctx.moveTo(mid + Math.cos(ang) * 0.14 * u, mid + Math.sin(ang) * 0.14 * u); ctx.lineTo(mid + Math.cos(ang) * 0.36 * u, mid + Math.sin(ang) * 0.36 * u); ctx.stroke(); }, '#F4F2EE', '#C8C8C8');
+  }
+  both((ctx) => { ctx.beginPath(); ctx.arc(mid, mid, 0.1 * u, 0, Math.PI * 2); ctx.fill(); }, '#AEA89D', '#2A2A2A');
+  g.fillStyle = '#7F796F'; g.beginPath(); g.arc(mid, mid, 0.05 * u, 0, Math.PI * 2); g.fill();
+  // where one piece ends and the next begins: a dark hairline gap
   for (const t of [1, 2]) {
-    for (const [ctx, col, w] of [[g, '#C8C3B9', 0.022 * u], [k, '#303030', 0.022 * u]]) {
+    for (const [ctx, col, w] of [[g, '#5E5A53', 0.014 * u], [k, '#202020', 0.02 * u]]) {
       ctx.fillStyle = col;
       ctx.fillRect(t * u - w / 2, 0, w, S);
       ctx.fillRect(0, t * u - w / 2, S, w);
@@ -303,7 +367,7 @@ export class CubeScene {
     rim.position.set(-2.5, 4, -6);
     scene.add(rim);
     // a nearby lamp: its fall-off grades each face the way a desk light does a real cube
-    const lamp = new THREE.PointLight(0xfff3e4, 12, 0, 2);
+    const lamp = new THREE.PointLight(0xfff3e4, 9, 0, 2);
     lamp.position.set(2.2, 4.6, 3.4);
     scene.add(lamp);
 
@@ -331,12 +395,15 @@ export class CubeScene {
     this.plainMats = STICKER_HEX.map((hex) => plastic({ color: new THREE.Color(hex) }));
     this.mats = this.plainMats;
     this.letterMats = null;
-    this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9 });
+    this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9, vertexColors: true });
+    this.logoMat = plastic({ map: logoTexture(STICKER_HEX[0]), color: 0xffffff });
+    // the floor of the crevices between pieces: dark, matte, out of the light
+    const cavityMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.95, metalness: 0 });
     this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
     this.cubies = new Map(); // "x,y,z" -> group
     const addBody = (parent, x, y, z) => {
-      const body = new THREE.Mesh(bodyGeometry(x, y, z), bodyMat);
+      const body = new THREE.Mesh(bodyGeometry(x, y, z), [bodyMat, cavityMat]);
       body.castShadow = true;
       body.receiveShadow = true;
       parent.add(body);
@@ -370,9 +437,12 @@ export class CubeScene {
       const seams = edges.filter((e) => !e).length; // 2 corner, 3 edge, 4 centre
       const radii = CORNER_SIDES.map(([ix, iy]) => (edges[ix] && edges[iy] ? R_CUBE : edges[ix] || edges[iy] ? R_MIX : R_INNER[seams]));
       const dome = seams === 4 ? DOME : 0;
+      // crevice shading per side: deepest round the centre, lighter between edges and corners
+      const nb = [[px + 1, py], [px, py + 1], [px - 1, py], [px, py - 1]];
+      const deepShade = edges.map((e, k) => (e ? 0 : seams === 4 || (!nb[k][0] && !nb[k][1]) ? 0.85 : 0.5));
       const key = edges.join();
       if (!tileGeos.has(key)) {
-        tileGeos.set(key, tileGeometry(edges, radii, SQUIRCLE[seams], dome));
+        tileGeos.set(key, tileGeometry(edges, radii, SQUIRCLE[seams], dome, deepShade));
         outlineGeos.set(key, outlineGeometry(radii, SQUIRCLE[seams], dome));
       }
       const mesh = new THREE.Mesh(tileGeos.get(key), this.mats[s.face]);
@@ -384,10 +454,11 @@ export class CubeScene {
       outline.visible = false;
       holder.add(outline);
       g.add(holder);
-      return { mesh, holder, outline, color: s.face };
+      return { mesh, holder, outline, color: s.face, centre: seams === 4 };
     });
 
     this.colors = STICKERS.map((s) => s.face);
+    this.stickers.forEach((st, i) => this.paint(i, st.color));
     this.turn = null; // { move, cubies }
     this.tweens = [];
     this.yaw = 0;
@@ -446,7 +517,8 @@ export class CubeScene {
   paint(i, c) {
     const s = this.stickers[i];
     s.color = c;
-    s.mesh.material = c >= 0 && c < 6 ? this.mats[c] : this.unexposedMat;
+    // a white centre wears our printed mark (letters mode shows its letter instead)
+    s.mesh.material = c === 0 && s.centre && this.mats === this.plainMats ? this.logoMat : c >= 0 && c < 6 ? this.mats[c] : this.unexposedMat;
   }
   highlight(indices) {
     const set = new Set(indices || []);

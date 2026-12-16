@@ -1,5 +1,4 @@
 // Piece colours (DESIGN.md > Sticker colours), U R F D L B, and the unexposed marker.
-// Matched to a stickerless speed cube: grey-white, pinkish red, fluorescent green,
-// lime yellow, bright orange and royal blue, toned to read as plastic rather than neon.
-export const STICKER_HEX = ['#E4E3DE', '#D73447', '#2FAE3F', '#CCD81E', '#EE7D22', '#2260CC'];
+// The widely published Rubik's reference palette: white, red, green, yellow, orange, blue.
+export const STICKER_HEX = ['#FFFFFF', '#B71234', '#009B48', '#FFD500', '#FF5800', '#0046AD'];
 export const UNEXPOSED = 255;
