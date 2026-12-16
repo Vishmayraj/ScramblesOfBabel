@@ -37,7 +37,7 @@
   --plate-black: var(--light);
   --sleeve: var(--light); --sleeve-pressed: #EFEFEF;
   --hairline: #DDDDDE; --hairline-strong: #8E8E91;
-  --emulsion: var(--dark); --muted: #656568; --faint: #8E8E91; --on-ink: var(--light);
+  --emulsion: var(--dark); --muted: #656568; --faint: #737376; --on-ink: var(--light);
   --accent: var(--dark); --on-accent: var(--light);
   --shadow-ui: rgba(23, 22, 27, 0.14);
   color-scheme: light;
@@ -46,7 +46,7 @@
   --plate-black: var(--dark);
   --sleeve: var(--dark); --sleeve-pressed: #2D2D30;
   --hairline: #3F3F42; --hairline-strong: #838385;
-  --emulsion: var(--light); --muted: #B7B7B8; --faint: #838385; --on-ink: var(--dark);
+  --emulsion: var(--light); --muted: #B7B7B8; --faint: #8F8F91; --on-ink: var(--dark);
   --accent: var(--light); --on-accent: var(--dark);
   --shadow-ui: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
@@ -164,7 +164,7 @@ kbd { font-family: var(--mono); }
 .show-btn { position: absolute; right: 0; bottom: 8px; }
 .field.masked .field-status { right: 56px; }
 .field-help { min-height: 20px; margin: 6px 0 0; font-style: italic; font-size: 13px; line-height: 1.4; color: var(--muted); }
-.field-help .textbtn { font-style: normal; font-size: 13px; color: var(--emulsion); margin-left: 6px; padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 3px; background: none; }
+.field-help .textbtn { font-style: normal; font-size: 13px; color: var(--emulsion); margin: -13px -6px -13px 0; padding: 13px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; background: none; }
 
 /* ---------- actions (L1) and Change (L2) ---------- */
 .actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
@@ -519,3 +519,8 @@ textarea#moves-input:focus { border-color: var(--emulsion); }
   .menu { width: 600px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
   .menu[hidden] { display: none; }
 }
+
+/* a sticker no cube could have: the cell shakes it off */
+.net .cell.nope { animation: nope 260ms var(--ease-out); }
+@keyframes nope { 0%, 100% { transform: none; } 20% { transform: translateX(-3px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .net .cell.nope { animation: none; outline: 2px solid var(--emulsion); outline-offset: -2px; } }

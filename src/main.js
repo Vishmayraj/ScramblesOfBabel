@@ -54,9 +54,12 @@ function parseHash() {
       if (a == null) return { error: 'range' };
       return { kind: 'k', address: a, mods };
     }
-    if (params.has('seed')) return { kind: 'seed', text: params.get('seed'), address: fingerprint(params.get('seed')), mods };
+    if (params.has('seed')) {
+      if (!canonWords(params.get('seed'))) return { error: 'smudged' };
+      return { kind: 'seed', text: params.get('seed'), address: fingerprint(sealKey(params.get('seed'))), mods };
+    }
     if (params.has('ink')) {
-      const t = normaliseInscription(params.get('ink'));
+      const t = normaliseInscription(canonWords(params.get('ink')));
       return { kind: 'ink', text: t, address: inscribe(t), mods };
     }
     if (params.has('moves')) {
@@ -81,8 +84,8 @@ function writeHash() {
   if (pageOn()) return; // the front page and About have no cube of their own
   let h;
   const fieldText = $('field').value;
-  if (S.origin === 'seed' && fieldText && (S.forceSeal || kindOf(fieldText) === 'fp') && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
-  else if (S.origin === 'ink' && fieldText && inscribeSafe(normaliseInscription(fieldText)) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
+  // sealed words never go in the address bar or history: a sealed cube is written by its number
+  if (S.origin === 'ink' && fieldText && inscribeSafe(normaliseInscription(canonWords(fieldText))) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
   else h = `k=${S.address}`;
   if (S.scramble && !S.building && Math.round(S.pos) !== S.scramble.length) h += `&t=${Math.round(S.pos)}`;
   if (`#${h}` !== location.hash) {
@@ -115,6 +118,12 @@ function showInscription(addr, { pace = 'ambient', bright = false } = {}) {
     el.classList.remove('bright');
     el.textContent = 'nothing: too large to spell';
     el.title = 'This number is too large to spell in thirteen letters.';
+    el.removeAttribute('data-tip');
+    return;
+  }
+  if (addr === 0n) {
+    el.classList.add('none'); el.classList.remove('bright');
+    el.textContent = 'nothing: the blank page';
     el.removeAttribute('data-tip');
     return;
   }
@@ -413,6 +422,7 @@ async function inverse() {
   S.invertBase = S.inverted ? base : null;
   if (S.inverted) S.invertOrigin = origin;
   $('inverse').setAttribute('aria-checked', String(S.inverted));
+  if (S.address === base && S.inverted) toast('This cube is its own reverse.');
 }
 
 function matMul(a, b) { return a.map((r) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j])); }
@@ -534,9 +544,10 @@ $('near-next').addEventListener('click', () => near(1));
 // The base stays put while you step, so "3 of 18" always means "your cube, then the third turn".
 async function near(step = 1) {
   if (S.nearBase == null) { S.nearBase = S.address; S.nearIndex = -1; }
-  const k = S.nearIndex < 0 ? (step > 0 ? 0 : 17) : (S.nearIndex + step + 18) % 18;
+  const k = ((S.nearIndex + 1 + step + 19) % 19) - 1; // −1 is your own cube
   S.nearIndex = k;
   const base = S.nearBase;
+  if (k < 0) { updateNear(); await go({ address: base }, { origin: 'address', keepNear: true, push: true }); S.nearIndex = -1; updateNear(); return; }
   const a = stateToAddress(applyMoves(addressToState(base), [k]));
   const token = ++S.token;
   stopPlay();
@@ -563,7 +574,7 @@ async function near(step = 1) {
 }
 function updateNear() {
   const has = S.nearBase != null && S.nearIndex >= 0;
-  $('near-n').textContent = has ? `${S.nearIndex + 1} of 18` : '18';
+  $('near-n').textContent = has ? `${S.nearIndex + 1} of 18` : S.nearBase != null ? 'yours' : '18';
   $('near-desc').textContent = has ? `Your cube, then ${prettyMove(S.nearIndex)}.` : 'The 18 cubes one turn away.';
 }
 
@@ -572,12 +583,15 @@ function updateNear() {
 // Anything else is sealed: SHA-256, one-way. "Keep it secret" seals short text too.
 const field = $('field');
 const fieldBox = $('field-box');
+// Stray spaces and capitals never change the cube: "Anna " is "anna".
+function canonWords(t) { return String(t).trim().replace(/\s+/g, ' '); }
+function sealKey(t) { return canonWords(t).toLowerCase(); }
 function kindOf(text) {
-  const t = normaliseInscription(text);
+  const t = normaliseInscription(canonWords(text));
   return [...t].length <= MAX_INSCRIPTION && [...t].every(isInscribable) ? 'ink' : 'fp';
 }
 function effectiveKind(text) { return S.forceSeal ? 'fp' : kindOf(text); }
-function addressOfText(text) { return effectiveKind(text) === 'ink' ? inscribe(normaliseInscription(text)) : fingerprint(text); }
+function addressOfText(text) { return effectiveKind(text) === 'ink' ? inscribe(normaliseInscription(canonWords(text))) : fingerprint(sealKey(text)); }
 function plainLetters(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function setMode(mode) { S.mode = mode; fieldBox.classList.toggle('ink-mode', mode === 'ink'); }
 let statusTimer = null;
@@ -888,12 +902,12 @@ async function reveal(address, entryPromise) {
   lookupEntry = { address, promise: entryPromise };
   const e = await entryPromise.catch(() => null);
   if (token !== revealToken || !e || e.error) return;
-  $('reveal-depth').textContent = e.length === 0 ? 'Solved' : `${e.length} turns from solved`;
+  $('reveal-depth').textContent = turnsText(e.length);
 }
 $('guess-btn').addEventListener('click', () => { $('guess').hidden = false; $('guess-input').focus(); });
 $('guess-input').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !lookupEntry) return;
-  const a = fingerprint(e.target.value);
+  const a = fingerprint(sealKey(e.target.value));
   const st = $('guess-status');
   if (a === lookupEntry.address) { st.className = 'status voice on'; st.textContent = 'Those are the words. They seal this exact cube.'; fb.thunk(); fb.vibrate([10, 40, 18]); }
   else { st.className = 'status voice'; st.textContent = `Not these. Those words seal Cube №…${groupDigits(a.toString()).slice(-7)}.`; }
@@ -1085,7 +1099,7 @@ async function refreshPreview() {
   small.width = 270; small.height = 480;
   small.getContext('2d').drawImage(c, 0, 0, 270, 480);
   img.src = small.toDataURL('image/jpeg', 0.86);
-  await img.decode().catch(() => {});
+  await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
   fig.classList.add('ready');
   storyBlob(); // ready before the tap, so Share keeps the gesture
 }
@@ -1233,7 +1247,7 @@ async function makeStory() {
   for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) g.fillRect(qx + (col + 1) * cell, qy + (r + 1) * cell, Math.ceil(cell), Math.ceil(cell));
   g.font = "400 30px 'Martian Mono'";
   g.fillStyle = muted;
-  const short = `${location.host}${location.pathname.replace(/\/$/, '')}/#k=${S.address}`;
+  const short = `${location.host}${location.pathname.replace(/\/$/, '')}`;
   let ls = 30;
   g.font = `400 ${ls}px 'Martian Mono'`;
   while (g.measureText(short).width > 640 && ls > 16) { ls -= 1; g.font = `400 ${ls}px 'Martian Mono'`; }
@@ -1242,6 +1256,8 @@ async function makeStory() {
   g.fillText('Scan to open this exact cube.', 96, 1740);
   return c;
 }
+// No cube has that sticker there: buzz, don't lecture.
+function refuseSticker() { fb.refusal(); fb.vibrate([28, 40, 28]); }
 function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
 // ---------- settings: sound, theme, letters, shortcuts, vibration ----------
@@ -1459,7 +1475,7 @@ function enter(choice) {
   const keep = () => { S.pushNext = true; writeHash(); };
   switch (choice) {
     // focus inside the tap, so phones raise the keyboard; start from the blank page, Solved
-    case 'name': field.focus({ preventScroll: true }); go({ address: 0n }, { origin: 'address' }); break;
+    case 'name': field.focus({ preventScroll: true }); go({ address: 0n }, { origin: 'address', push: false }); break;
     case 'sample': location.hash = 'ink=anna'; break;
     case 'random': another(); break;
     case 'find': keep(); toggleDrawer('drawer-lookup'); break;
@@ -1633,8 +1649,8 @@ function boot() {
     scene.onFirstFrame = () => $('stage').classList.add('ready');
     scene.onTap = () => { if (openDrawer) toggleDrawer(null); };
     layoutStage();
-    lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged, onFace: onPaintFace });
-    ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged, onFace: onPaintFace });
+    lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged, onFace: onPaintFace, onRefuse: refuseSticker });
+    ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged, onFace: onPaintFace, onRefuse: refuseSticker });
     go({ address: start, entry: engineReady.then(() => engine.call('at_address', String(start))) }, { origin, initial: true, fromField: true, bright: origin === 'ink', revealInk: origin === 'ink' }).then(() => {
       if (h?.kind === 'p') { toggleDrawer('drawer-pattern'); ptNet.set([...h.pattern].map((ch) => 'URFDLB'.indexOf(ch.toUpperCase()))); patternChanged(); }
     });
@@ -1682,8 +1698,8 @@ function fallback2D() {
   p.className = 'voice muted';
   p.textContent = 'This browser cannot draw the cube in three dimensions. The number still holds.';
   host.appendChild(p);
-  lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged });
-  ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged });
+  lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged, onRefuse: refuseSticker });
+  ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged, onRefuse: refuseSticker });
   engineReady.then(() => engine.call('at_address', String(S.address))).then((e) => { adoptEntry(e, {}); S.pos = S.scramble.length; rail.setPos(S.pos, { silent: true }); });
   rail.onScrub = (pp) => { S.pos = pp; net.set(S.path[Math.round(pp)]); };
 }

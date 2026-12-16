@@ -1,6 +1,42 @@
 // Cube-net painter (DESIGN.md › Cube-net painter). Western cross: U over F; L F R B; D under F.
 // Values: 0..5 = U R F D L B colours, 255 = unexposed.
 import { STICKER_HEX, UNEXPOSED } from './colors.js';
+import { CORNER_FACELET, EDGE_FACELET, CORNER_COLOR, EDGE_COLOR } from './engine/facelets.js';
+
+// Which piece each sticker belongs to, and where on it.
+const PIECE_OF = new Map();
+CORNER_FACELET.forEach((fs, p) => fs.forEach((i, k) => PIECE_OF.set(i, { kind: 'c', p, k })));
+EDGE_FACELET.forEach((fs, p) => fs.forEach((i, k) => PIECE_OF.set(i, { kind: 'e', p, k })));
+const fits = (known, real) => known.every((v, k) => v === UNEXPOSED || v === real[k]);
+// Could these known colours (UNEXPOSED = unknown) be some real piece, read in this order?
+function pieceCandidates(known, kind) {
+  const out = [];
+  if (kind === 'c') CORNER_COLOR.forEach((cc, n) => { for (let r = 0; r < 3; r++) { const rot = [cc[r], cc[(r + 1) % 3], cc[(r + 2) % 3]]; if (fits(known, rot)) out.push(n); } });
+  else EDGE_COLOR.forEach((ec, n) => { if (fits(known, ec) || fits(known, [ec[1], ec[0]])) out.push(n); });
+  return out;
+}
+// A painting can be refused before it lands: too many of a colour, a piece no cube has
+// (two of a colour, opposite colours, a corner turned inside out), or a piece used twice.
+export function canPlace(values, i, c) {
+  if (c === UNEXPOSED || i % 9 === 4) return true;
+  const v = values.slice();
+  v[i] = c;
+  if (v.filter((x) => x === c).length > 9) return false;
+  const used = { c: new Map(), e: new Map() };
+  for (const [kind, table] of [['c', CORNER_FACELET], ['e', EDGE_FACELET]]) {
+    for (const fs of table) {
+      const known = fs.map((j) => v[j]);
+      const cand = pieceCandidates(known, kind);
+      if (!cand.length) return false;
+      if (known.every((x) => x !== UNEXPOSED)) {
+        const n = cand[0];
+        if (used[kind].has(n)) return false;
+        used[kind].set(n, true);
+      }
+    }
+  }
+  return true;
+}
 
 const FACE_ORDER = ['U', 'R', 'F', 'D', 'L', 'B'];
 const LETTERS = ['U', 'R', 'F', 'D', 'L', 'B'];
@@ -9,8 +45,9 @@ export const COLOR_LETTERS = ['W', 'R', 'G', 'Y', 'O', 'B'];
 const FACE_NAMES = ['Up', 'Right', 'Front', 'Down', 'Left', 'Back'];
 
 export class NetPainter {
-  constructor(host, { allowUnexposed = false, readOnly = false, onChange, onFace } = {}) {
+  constructor(host, { allowUnexposed = false, readOnly = false, onChange, onFace, onRefuse } = {}) {
     this.onFace = onFace;
+    this.onRefuse = onRefuse;
     this.host = host;
     this.values = new Array(54).fill(UNEXPOSED);
     for (let f = 0; f < 6; f++) this.values[f * 9 + 4] = f;
@@ -103,8 +140,16 @@ export class NetPainter {
     this.bad = new Set(indices || []);
     this.paintAll();
   }
-  paint(i, c) {
+  paint(i, c, { quiet = false } = {}) {
     if (i % 9 === 4 || this.values[i] === c) return;
+    if (!canPlace(this.values, i, c)) {
+      // refuse in the hand, not in a sentence: a shake and a buzz
+      const cell = this.cells[i];
+      cell.classList.remove('nope'); void cell.offsetWidth; cell.classList.add('nope');
+      if (!quiet) this.onRefuse?.(i, c); // one buzz per stroke, however many cells it crosses
+      this.strokeRefused = true;
+      return;
+    }
     this.values[i] = c;
     this.drawCell(i);
     this.onFace?.(Math.floor(i / 9));
@@ -127,13 +172,14 @@ export class NetPainter {
       const c = e.button === 2 || e.altKey ? UNEXPOSED : this.selected;
       if (c === UNEXPOSED && !this.allowUnexposed && this.values[i] !== UNEXPOSED) { /* allow clearing */ }
       stroke = c;
+      this.strokeRefused = false;
       this.net.setPointerCapture(e.pointerId);
       this.paint(i, c);
     });
     this.net.addEventListener('pointermove', (e) => {
       if (stroke == null) return;
       const i = cellAt(e);
-      if (i != null) this.paint(i, stroke);
+      if (i != null) this.paint(i, stroke, { quiet: this.strokeRefused });
     });
     const end = () => { stroke = null; };
     this.net.addEventListener('pointerup', end);
