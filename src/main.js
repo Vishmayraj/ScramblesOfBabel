@@ -7,6 +7,7 @@ import { N, parseAddress, addressToState, stateToAddress, formatAddress } from '
 import { toFaceletArray, fromFacelets, SYMMETRIES } from './engine/facelets.js';
 import { fingerprint, inscribe, readInscription, normaliseInscription, isInscribable, INSCRIPTION_LIMIT, MAX_INSCRIPTION } from './engine/text.js';
 import { Coordinate, Rail, Feedback, decode, toast, bindTooltips, pad20, groupDigits, prettyMove } from './ui.js';
+import { NetPainter, COLOR_NAMES } from './net.js';
 
 const $ = (id) => document.getElementById(id);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,17 +76,18 @@ function randomAddress() {
   return ((b[0] << 64n) | b[1]) % N;
 }
 
-let writingHash = false;
 function writeHash() {
   let h;
   const fieldText = $('field').value;
-  if (S.origin === 'seed' && fieldText && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
-  else if (S.origin === 'ink' && inscribeSafe(normaliseInscription(fieldText)) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
+  if (S.origin === 'seed' && fieldText && (S.forceSeal || kindOf(fieldText) === 'fp') && fingerprint(fieldText) === S.address) h = `seed=${encodeURIComponent(fieldText)}`;
+  else if (S.origin === 'ink' && fieldText && inscribeSafe(normaliseInscription(fieldText)) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
   else h = `k=${S.address}`;
   if (S.scramble && !S.building && Math.round(S.pos) !== S.scramble.length) h += `&t=${Math.round(S.pos)}`;
-  writingHash = true;
-  history.replaceState(null, '', `#${h}`);
-  setTimeout(() => { writingHash = false; });
+  if (`#${h}` !== location.hash) {
+    if (S.pushNext) history.pushState(null, '', `#${h}`);
+    else history.replaceState(null, '', `#${h}`);
+  }
+  S.pushNext = false;
   document.title = `Cube №${formatAddress(S.address)} · Scrambles of Babel`;
 }
 function inscribeSafe(t) { try { return inscribe(t); } catch { return -1n; } }
@@ -96,24 +98,28 @@ function showInscription(addr, { pace = 'ambient', bright = false } = {}) {
   const label = $('ink-label');
   el.classList.remove('none');
   clearInterval(el._timer);
-  if (S.origin === 'seed' && $('field').value) {
+  el.removeAttribute('title');
+  if (S.origin === 'seed') {
     label.textContent = 'Sealed';
     el.classList.add('none'); el.classList.remove('bright');
-    el.textContent = 'from your words. Only someone who knows them can find it.';
+    el.textContent = 'only the words find it';
+    el.title = 'Sealed from words. Only someone who knows them can find this cube.';
     el.removeAttribute('data-tip');
     return;
   }
-  label.textContent = 'Reads';
+  label.textContent = 'Spells';
   if (addr > INSCRIPTION_LIMIT) {
     el.classList.add('none');
     el.classList.remove('bright');
-    el.textContent = 'nothing. Its number is too large to spell.';
+    el.textContent = 'nothing: too large to spell';
+    el.title = 'This number is too large to spell in thirteen letters.';
     el.removeAttribute('data-tip');
     return;
   }
   const text = readInscription(addr);
-  el.dataset.tip = addr === 0n ? 'The empty inscription. Solved is the blank page.'
-    : `Every address up to Cube №${formatAddress(INSCRIPTION_LIMIT)} spells something in thirteen letters or fewer. Most of it is nonsense, as in any honest library.`;
+  el.dataset.tip = addr === 0n ? 'Solved spells nothing: the blank page.'
+    : 'This number spells these letters. Most numbers spell nonsense, as in any honest library. Click to write it in the field.';
+  el.title = readInscription(addr);
   decode(el, text, {
     pace, bright,
     onLock: pace === 'reveal' ? () => fb.letter() : null,
@@ -122,20 +128,20 @@ function showInscription(addr, { pace = 'ambient', bright = false } = {}) {
 }
 
 function showDepth(d, { pending = false } = {}) {
-  $('depth-n').textContent = pending ? `${FIGSP}·` : String(d).padStart(2, FIGSP);
-  // "Depth" only where it is proven (antipodes, Solved); otherwise it is the length of the path home
-  $('depth-label').textContent = S.antipode || d === 0 ? 'Depth' : 'Path';
+  $('depth-text').textContent = pending ? 'finding the way home…' : turnsText(d);
+  $('depth-text').classList.toggle('muted', pending);
   const el = $('depth');
-  el.dataset.tip = pending ? 'Finding the way home…'
+  el.dataset.tip = pending ? 'Working out a way home.'
     : d === 0 ? 'Solved. Cube №0 is where the shelves begin.'
-    : S.antipode ? 'An antipode: as far from Solved as anything can be. Twenty turns, proven.'
-    : `A way home in ${d} turns. No cube is more than 20 from Solved, and only antipodes need all 20.`;
+    : S.antipode ? 'One of the farthest cubes: it needs all 20 turns, proven.'
+    : `A way home in ${d} turns. No cube needs more than 20.`;
 }
 
+function turnsText(d) { return d === 0 ? 'Solved' : S.antipode ? '20 turns · the farthest' : `${d} turn${d === 1 ? '' : 's'} from solved`; }
 function describeCube() {
   const f = S.facelets;
   const words = (face) => f.slice(face * 9, face * 9 + 9).map((c) => COLOR_WORDS[c] || 'unknown').join(', ');
-  return { short: `Cube ${formatAddress(S.address)}, depth ${S.scramble ? S.scramble.length : 'unknown'}. Up face: ${words(0)}. Front face: ${words(2)}.`, full: ['Up', 'Right', 'Front', 'Down', 'Left', 'Back'].map((n, i) => `${n}: ${words(i)}.`).join(' ') };
+  return { short: `Cube ${formatAddress(S.address)}, ${S.scramble ? turnsText(S.scramble.length) : ''}. Up face: ${words(0)}. Front face: ${words(2)}.`, full: ['Up', 'Right', 'Front', 'Down', 'Left', 'Back'].map((n, i) => `${n}: ${words(i)}.`).join(' ') };
 }
 
 // ---------- the path ----------
@@ -189,6 +195,7 @@ async function play() {
   if (!S.scramble || !scene) return;
   if (S.playing) { stopPlay(); return; }
   S.playing = true;
+  playState(true);
   let p = Math.round(S.pos);
   const d = S.scramble.length;
   const dir = p >= d ? -1 : 1;
@@ -205,19 +212,28 @@ async function play() {
     await sleep(reduced() ? 700 : 120);
   }
   S.playing = false;
+  playState(false);
   writeHash();
 }
-function stopPlay() { S.playing = false; S.seekToken++; }
+function stopPlay() { S.playing = false; S.seekToken++; playState(false); }
+function playState(on) {
+  const b = $('play');
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Pause' : 'Play the way home');
+}
 
 // ---------- navigation: the Build ----------
 // `source` is either { address } (the entry is fetched) or a promise of an engine entry.
-async function go(source, { origin = 'random', prelude = null, bright = false, revealInk = false, keepTwin = false, keepInverse = false, initial = false, riffle = false } = {}) {
+async function go(source, { origin = 'random', prelude = null, bright = false, revealInk = false, keepTwin = false, keepInverse = false, initial = false, riffle = false, fromField = false, push = !initial && !fromField } = {}) {
   const token = ++S.token;
+  // the field never claims a cube it did not make
+  if (!fromField) clearField();
+  S.pushNext = push;
   S.building = true;
   stopPlay();
   closePopover();
   if (!keepTwin) { S.twinIndex = 0; S.twinBase = null; updateTwin(); }
-  if (!keepInverse) { S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-pressed', 'false'); }
+  if (!keepInverse) { S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-checked', 'false'); }
   S.antipode = origin === 'antipode';
   S.origin = origin;
 
@@ -309,8 +325,14 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
   land(token);
 }
 
+function announce() {
+  const a = S.address;
+  const spelled = S.origin === 'seed' ? 'Sealed.' : a <= INSCRIPTION_LIMIT && a > 0n ? `Spells “${readInscription(a)}”.` : '';
+  $('live').textContent = `Cube ${formatAddress(a)}. ${S.scramble ? turnsText(S.scramble.length) : ''}. ${spelled}`;
+}
 function applyAddress(address, { bright, revealInk, initial } = {}) {
   S.address = BigInt(address);
+  $('coordinate').setAttribute('aria-label', `Cube number ${formatAddress(S.address)}`);
   coord.set(S.address, { animate: !initial });
   showInscription(S.address, { pace: revealInk ? 'reveal' : 'ambient', bright });
   S.facelets = facesOf(S.address);
@@ -336,8 +358,9 @@ function land(token, { quiet = false } = {}) {
     fb.thunk();
     fb.vibrate(S.antipode ? [18, 60, 18, 60, 40] : [10, 40, 18]);
   } else fb.vibrate([6]);
-  reseedGrain();
+
   $('stage').setAttribute('aria-label', describeCube().short);
+  announce();
   // a #...&t= modifier positions the playhead after the first Build
   if (pendingT != null && S.scramble) {
     const t = Math.max(0, Math.min(S.scramble.length, pendingT));
@@ -350,9 +373,9 @@ function land(token, { quiet = false } = {}) {
 }
 let pendingT = null;
 
-// ---------- actions ----------
-const RIFFLE_ORDER = [...[0, 4, 2, 1, 5, 3].flatMap((f) => Array.from({ length: 9 }, (_, i) => f * 9 + i))];
+const RIFFLE_ORDER = [0, 4, 2, 1, 5, 3].flatMap((f) => Array.from({ length: 9 }, (_, i) => f * 9 + i));
 
+// ---------- actions ----------
 function another() { go({ address: randomAddress() }, { origin: 'random' }); }
 
 async function antipode() {
@@ -374,17 +397,42 @@ async function inverse() {
   await engineReady;
   const wasInverted = S.inverted;
   const base = S.invertBase ?? S.address;
+  const origin = S.origin;
   const p = engine.call('inverse', String(S.address));
-  $('inverse').setAttribute('aria-pressed', String(!wasInverted));
-  await go(p, { origin: wasInverted ? S.origin : 'inverse', keepInverse: true, keepTwin: false });
+  await go(p, { origin: wasInverted ? (S.invertOrigin ?? 'address') : 'inverse', keepInverse: true });
   S.inverted = !wasInverted;
   S.invertBase = S.inverted ? base : null;
-  $('inverse').setAttribute('aria-pressed', String(S.inverted));
+  if (S.inverted) S.invertOrigin = origin;
+  $('inverse').setAttribute('aria-checked', String(S.inverted));
 }
 
-function matMul(a, b) { return a.map((r, i) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j])); }
+function matMul(a, b) { return a.map((r) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j])); }
 function transpose(a) { return [0, 1, 2].map((i) => [0, 1, 2].map((j) => a[j][i])); }
 function symIndex(M) { return SYMMETRIES.findIndex((s) => s.matrix.every((r, i) => r.every((v, j) => v === M[i][j]))); }
+
+// A plain-words name for each of the 48 views.
+const AXIS_NAMES = { '1,0,0': 'left–right', '0,1,0': 'up–down', '0,0,1': 'front–back' };
+function symName(k) {
+  if (k === 0) return 'As it is.';
+  const M = SYMMETRIES[k].matrix;
+  const det = M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+  const R = det < 0 ? M.map((r) => r.map((v) => -v)) : M; // the rotation part
+  const tr = R[0][0] + R[1][1] + R[2][2];
+  const angle = Math.round((Math.acos(Math.max(-1, Math.min(1, (tr - 1) / 2))) * 180) / Math.PI);
+  let axis = [R[2][1] - R[1][2], R[0][2] - R[2][0], R[1][0] - R[0][1]];
+  if (axis.every((v) => v === 0)) {
+    const A = R.map((r, i) => r.map((v, j) => v + (i === j ? 1 : 0)));
+    axis = [0, 1, 2].map((j) => [A[0][j], A[1][j], A[2][j]]).find((c) => c.some((v) => v !== 0)) || [0, 1, 0];
+  }
+  const nz = axis.filter((v) => v !== 0).length;
+  const axisKey = axis.map((v) => Math.abs(Math.sign(v))).join(',');
+  const kind = nz === 1 ? `the ${AXIS_NAMES[axisKey]} axis` : nz === 2 ? 'an edge-to-edge axis' : 'a corner-to-corner axis';
+  const turn = angle === 90 ? 'a quarter turn' : angle === 180 ? 'a half turn' : angle === 120 ? 'a third of a turn' : `${angle}°`;
+  if (det > 0) return `Turned ${turn} around ${kind}.`;
+  if (angle === 180 && nz === 1) return `Mirrored ${AXIS_NAMES[axisKey]}.`;
+  if (angle === 0) return 'Mirrored through its centre.';
+  return `Mirrored, then turned ${turn} around ${kind}.`;
+}
 
 async function twin(step = 1) {
   await engineReady;
@@ -393,12 +441,14 @@ async function twin(step = 1) {
   const to = (from + step + 48) % 48;
   const token = ++S.token;
   stopPlay();
+  clearField();
   const entry = await engine.call('twin', String(S.twinBase), to);
   if (token !== S.token) return;
   S.twinIndex = to;
   updateTwin();
   S.origin = 'twin';
   S.antipode = false;
+  S.pushNext = true;
   const rel = symIndex(matMul(SYMMETRIES[to].matrix, transpose(SYMMETRIES[from].matrix)));
   applyAddress(BigInt(entry.address), {});
   fb.vibrate([8]);
@@ -414,18 +464,66 @@ async function twin(step = 1) {
   land(token, { quiet: true });
 }
 function updateTwin() {
-  $('twin-n').textContent = `${String(S.twinIndex + 1).padStart(2, '0')} / 48`;
+  $('twin-n').textContent = `${S.twinIndex + 1} of 48`;
+  $('twin-desc').textContent = S.twinIndex === 0 ? 'Turned or reflected; 48 views.' : symName(S.twinIndex);
 }
 
-// ---------- the field: one input ----------
-// Short text (13 letters or fewer, a–z space . , ' ! ?) is written into the address and reads back.
-// Anything else is sealed: SHA-256, one-way. The visitor never has to choose.
+// ---------- Change ▾ (L2) ----------
+const changeBtn = $('change-btn'), changeMenu = $('change-menu');
+let changeCloseTimer = null, changeOpenTimer = null;
+function openChange({ focus = false } = {}) {
+  clearTimeout(changeCloseTimer);
+  if (!changeMenu.hidden) return;
+  closePopover();
+  changeMenu.hidden = false;
+  changeBtn.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => changeMenu.classList.add('open'));
+  if (focus) $('antipode').focus();
+}
+function closeChange({ refocus = false } = {}) {
+  clearTimeout(changeCloseTimer); clearTimeout(changeOpenTimer);
+  if (changeMenu.hidden) return;
+  changeMenu.classList.remove('open');
+  changeBtn.setAttribute('aria-expanded', 'false');
+  setTimeout(() => { if (!changeMenu.classList.contains('open')) changeMenu.hidden = true; }, 120);
+  if (refocus) changeBtn.focus();
+}
+changeBtn.addEventListener('click', () => (changeMenu.hidden ? openChange() : closeChange()));
+changeBtn.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || ((e.key === 'Enter' || e.key === ' ') && changeMenu.hidden)) { e.preventDefault(); openChange({ focus: true }); }
+});
+const fine = () => matchMedia('(pointer: fine)').matches;
+const wrapEl = $('change-wrap');
+wrapEl.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || !fine()) return; clearTimeout(changeCloseTimer); changeOpenTimer = setTimeout(openChange, 150); });
+wrapEl.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(changeOpenTimer); changeCloseTimer = setTimeout(closeChange, 300); });
+changeMenu.addEventListener('keydown', (e) => {
+  const items = [...changeMenu.querySelectorAll('#antipode, #inverse, #twin, #twin-prev, #twin-next')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeChange({ refocus: true }); }
+  if (e.key === 'Tab') closeChange();
+});
+document.addEventListener('pointerdown', (e) => { if (!changeMenu.hidden && !wrapEl.contains(e.target)) closeChange(); });
+$('antipode').addEventListener('click', () => { closeChange(); antipode(); });
+$('inverse').addEventListener('click', () => { closeChange(); inverse(); });
+$('twin').addEventListener('click', (e) => twin(e.shiftKey ? -1 : 1));
+$('twin-prev').addEventListener('click', () => twin(-1));
+$('twin-next').addEventListener('click', () => twin(1));
+
+// ---------- the field: one input (L1) ----------
+// Short text (13 letters or fewer, a–z space . , ' ! ?) is spelled into the number and reads back.
+// Anything else is sealed: SHA-256, one-way. "Keep it secret" seals short text too.
 const field = $('field');
+const fieldBox = $('field-box');
 function kindOf(text) {
   const t = normaliseInscription(text);
   return [...t].length <= MAX_INSCRIPTION && [...t].every(isInscribable) ? 'ink' : 'fp';
 }
-function addressOfText(text) { return kindOf(text) === 'ink' ? inscribe(normaliseInscription(text)) : fingerprint(text); }
+function effectiveKind(text) { return S.forceSeal ? 'fp' : kindOf(text); }
+function addressOfText(text) { return effectiveKind(text) === 'ink' ? inscribe(normaliseInscription(text)) : fingerprint(text); }
+function plainLetters(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function setMode(mode) { S.mode = mode; fieldBox.classList.toggle('ink-mode', mode === 'ink'); }
 let statusTimer = null;
 function status(html, ms = 2400) {
   clearTimeout(statusTimer);
@@ -436,117 +534,184 @@ function restStatus() {
   const el = $('mode-status');
   const text = field.value;
   if (!text) { el.innerHTML = ''; return; }
-  if (S.mode === 'ink') {
-    const n = [...normaliseInscription(text)].length;
-    el.innerHTML = `<span data-tip="Short and simple, so it is written into the number itself. Anyone holding this cube can read it back.">reads back <span class="fig">${n}/13</span></span>`;
-  } else {
-    el.innerHTML = '<span data-tip="Too long or too fancy to write into 20 digits, so it is sealed one-way. The cube can be found from your words, never the words from the cube.">sealed · one-way</span>';
-  }
+  if (S.mode === 'ink') el.innerHTML = `Spells it · <span class="fig">${[...normaliseInscription(text)].length}/13</span>`;
+  else el.textContent = 'Sealed';
 }
-function setMode(mode) { S.mode = mode; fieldBox.classList.toggle('ink-mode', mode === 'ink'); }
-const fieldBox = $('field-box');
+function help(html) { $('field-help').innerHTML = html; }
+function restHelp() {
+  const text = field.value;
+  if (!text) { help(''); return; }
+  if (S.mode === 'ink') {
+    help('Anyone who finds this cube can read it. <button class="textbtn" id="keep-secret" type="button">Keep it secret</button>');
+    $('keep-secret').addEventListener('click', () => { S.forceSeal = true; setMode('fp'); restStatus(); restHelp(); submitField(true); fb.click?.(0.5); });
+    return;
+  }
+  const plain = plainLetters(text);
+  if (!S.forceSeal && plain !== text && kindOf(plain) === 'ink') {
+    const p = escapeHtml(plain.toLowerCase());
+    help(`A letter here can’t be spelled, so this is sealed. <button class="textbtn" id="use-plain" type="button">Use “${p}” to spell it</button>`);
+    $('use-plain').addEventListener('click', () => { field.value = plain.toLowerCase(); field.dispatchEvent(new Event('input')); submitField(true); field.focus(); });
+    return;
+  }
+  help(S.forceSeal ? 'Only someone who knows the words can find this cube. <button class="textbtn" id="unseal" type="button">Spell it instead</button>' : 'Only someone who knows the words can find this cube.');
+  $('unseal')?.addEventListener('click', () => { S.forceSeal = false; setMode(kindOf(field.value)); restStatus(); restHelp(); submitField(true); });
+}
+function clearField() {
+  if (!field.value && !S.forceSeal) return;
+  field.value = '';
+  S.beforeTyping = null;
+  S.forceSeal = false;
+  unmask();
+  setMode('ink');
+  restStatus();
+  help('');
+}
+function mask() { field.type = 'password'; fieldBox.classList.add('masked'); $('show-btn').hidden = false; $('show-btn').textContent = 'Show'; }
+function unmask() { field.type = 'text'; fieldBox.classList.remove('masked'); $('show-btn').hidden = true; }
+$('show-btn').addEventListener('click', () => {
+  const show = field.type === 'password';
+  field.type = show ? 'text' : 'password';
+  $('show-btn').textContent = show ? 'Hide' : 'Show';
+});
 
 let debounce = null;
 function submitField(now = false) {
   clearTimeout(debounce);
   const run = () => {
     const text = field.value;
-    if (!text) { if (S.beforeTyping != null) { const b = S.beforeTyping; S.beforeTyping = null; go({ address: b }, { origin: 'random' }); } return; }
+    if (!text) {
+      if (S.beforeTyping != null) { const b = S.beforeTyping; S.beforeTyping = null; go({ address: b }, { origin: 'random', fromField: true }); }
+      return;
+    }
     if (S.beforeTyping == null) S.beforeTyping = S.address;
-    const kind = kindOf(text);
+    const kind = effectiveKind(text);
     const a = addressOfText(text);
     const origin = kind === 'ink' ? 'ink' : 'seed';
     if (a === S.address && S.origin === origin) return;
-    go({ address: a }, { origin, bright: kind === 'ink', riffle: true });
+    // the first keystroke leaves a history entry, so Back returns to the cube before typing
+    go({ address: a }, { origin, bright: kind === 'ink', riffle: true, fromField: true, push: !S.typedOnce });
+    S.typedOnce = true;
   };
   if (now) run();
   else debounce = setTimeout(run, 280);
 }
 field.addEventListener('input', () => {
-  const k = field.value ? kindOf(field.value) : 'ink';
-  if (k !== S.mode && field.value) fb.detent?.();
-  setMode(k);
+  if (!field.value) { S.forceSeal = false; S.typedOnce = false; }
+  setMode(field.value ? effectiveKind(field.value) : 'ink');
   restStatus();
+  restHelp();
   submitField();
+  seen();
 });
 field.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); submitField(true); }
   if (e.key === 'Escape') field.blur();
 });
-let firstFocus = true;
 field.addEventListener('focus', () => {
-  if (firstFocus && !field.value) { firstFocus = false; status('<i>Worked out on this device. Nothing you type leaves it.</i>', 3000); }
+  if (!field.value && !$('field-help').textContent) help('Worked out on this device. Nothing you type leaves it.');
+});
+field.addEventListener('blur', () => {
+  S.typedOnce = false;
+  if (!field.value && $('field-help').textContent.startsWith('Worked out')) help('');
 });
 $('ink').addEventListener('click', () => {
-  if (S.address > INSCRIPTION_LIMIT || S.origin === 'seed') return;
+  if (S.address > INSCRIPTION_LIMIT || S.origin === 'seed' || S.address === 0n) return;
+  const was = S.origin;
   field.value = readInscription(S.address);
+  S.forceSeal = false;
   setMode('ink');
   restStatus();
+  restHelp();
   S.origin = 'ink';
   S.beforeTyping = null;
   $('ink').classList.add('bright');
   field.focus();
-  writeHash();
+  if (was !== 'ink') writeHash();
 });
 
-// ---------- drawers ----------
+// ---------- layout: the stage is whatever the register leaves ----------
 let openDrawer = null;
 function layoutStage() {
   const w = innerWidth, h = innerHeight;
   const mobile = w < 700;
-  const reg = $('register').getBoundingClientRect();
-  const top = mobile ? 48 : 56;
+  const landscape = h < 500 && w > h;
+  const top = mobile || landscape ? 48 : 56;
   let cx = 0.5, cy, diag;
-  if (h < 500 && w > h) { cx = 0.25; cy = 0.5; diag = 0.7; }
-  else if (mobile) {
-    const stageH = Math.max(280, reg.top - top);
-    cy = (top + stageH / 2) / h;
-    diag = Math.min(0.78 * w, stageH * 0.86) / h;
+  if (landscape) {
+    cx = 0.25; cy = (top + (h - top) / 2) / h; diag = Math.min(0.46 * w, (h - top) * 0.86) / h;
   } else {
-    cy = (top + reg.top) / 2 / h;
-    diag = Math.min(0.46, ((reg.top - top) * 0.92) / h);
-  }
-  let shift = 0;
-  if (openDrawer && !reduced()) {
-    if (mobile) { cy = 0.36 * 0.5 + 0.02; diag = Math.min(diag, 0.3) * 0.82 / 0.82; }
-    else {
-      shift = -Math.min(210, Math.max(0, (w - 880) / 2 + 210 - 32));
-      cx = Math.max(0.2, (w - 420) / 2 / w);
+    let reg = $('register').getBoundingClientRect();
+    let stageH = reg.top - top - 8;
+    // on short screens the number shrinks before the cube does
+    const want = mobile && stageH < 220 ? Math.max(30, coord.size - (220 - stageH) / 2) : null;
+    if (want !== (coord.cap ?? null)) { coord.cap = want; coord.measure(); reg = $('register').getBoundingClientRect(); stageH = reg.top - top - 8; }
+    stageH = Math.max(0, stageH);
+    cy = (top + stageH / 2) / h;
+    diag = Math.min(mobile ? 0.78 * w : 0.46 * h, stageH * 0.86) / h;
+    if (openDrawer && mobile) {
+      const free = h * 0.28 - top;
+      cy = (top + free / 2) / h;
+      diag = Math.max(0.08, Math.min(diag, (free * 0.9) / h));
+    } else if (openDrawer && w >= 1024) {
+      cx = (w - 420) / 2 / w;
     }
   }
-  document.documentElement.style.setProperty('--stage-shift', `${shift}px`);
-  document.documentElement.style.setProperty('--toast-bottom', `${h - reg.top + 16}px`);
   scene?.place({ cx, cy, diag }, scene && scene.placed ? 380 : 0);
   if (scene) scene.placed = true;
 }
-function toggleDrawer(id) {
+
+// ---------- drawers (L3) ----------
+let drawerTrigger = null;
+function toggleDrawer(id, { title } = {}) {
   const target = id ? $(id) : null;
+  closeChange();
+  closePopover();
   if (openDrawer && openDrawer !== target) {
-    openDrawer.classList.remove('open');
     const d = openDrawer;
+    d.classList.remove('open');
     setTimeout(() => { if (!d.classList.contains('open')) d.hidden = true; }, 260);
     onDrawerClose(d.id);
   }
   if (!target || openDrawer === target) {
     if (openDrawer === target && target) { target.classList.remove('open'); setTimeout(() => { if (!target.classList.contains('open')) target.hidden = true; }, 260); onDrawerClose(target.id); }
     openDrawer = null;
-    layoutStage();
-    drawerTrigger?.focus?.();
+    document.body.classList.remove('drawer-open');
+    document.querySelector('.controls').inert = false;
+    $('menu-btn').setAttribute('aria-expanded', 'false');
+    relayout();
+    drawerTrigger?.focus?.({ preventScroll: true });
     return;
   }
-  drawerTrigger = document.activeElement;
+  if (!openDrawer) drawerTrigger = document.activeElement;
+  if (title && id === 'drawer-menu') { $('menu-title').textContent = title; target.setAttribute('aria-label', title); }
   target.hidden = false;
   void target.offsetHeight;
   target.classList.add('open');
   openDrawer = target;
-  const sum = target.querySelector('.sheet-summary');
-  if (sum) sum.textContent = `№…${groupDigits(S.address.toString()).slice(-11)} · Depth ${S.scramble ? S.scramble.length : '·'}/20`;
-  layoutStage();
+  document.body.classList.add('drawer-open');
+  document.querySelector('.controls').inert = true;
+  if (id === 'drawer-menu') $('menu-btn').setAttribute('aria-expanded', 'true');
+  relayout();
   onDrawerOpen(target.id);
-  setTimeout(() => target.querySelector('textarea, .net, button.close')?.focus(), 50);
+  // on touch, never raise the keyboard by surprise: focus the heading instead
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  setTimeout(() => {
+    const el = coarse ? target.querySelector('h2') : [...target.querySelectorAll('textarea, .net, h2')].find((x) => x.offsetParent !== null);
+    el?.focus({ preventScroll: true });
+  }, 60);
 }
-let drawerTrigger = null;
+function relayout() { coord.measure(); layoutStage(); setTimeout(() => { coord.measure(); layoutStage(); rail.draw?.(); }, 400); }
 document.querySelectorAll('.drawer .close').forEach((b) => b.addEventListener('click', () => toggleDrawer(null)));
+// keep focus inside an open drawer
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !openDrawer) return;
+  const f = [...openDrawer.querySelectorAll('button:not([disabled]), textarea, input, [tabindex="0"], summary, .net')].filter((el) => el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (!openDrawer.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 // mobile sheet: drag down to dismiss
 document.querySelectorAll('.drawer').forEach((d) => {
   let y0 = null;
@@ -567,19 +732,44 @@ function rollDigits(el, text) {
 }
 function onDrawerOpen(id) {
   if (id === 'drawer-about' && !reduced()) rollDigits($('about-total'), '43,252,003,274,489,856,000');
-  if (id === 'drawer-lookup') { lookupMode(lkMode); }
-  if (id === 'drawer-pattern') { S.painting = true; scene?.clearTurn(); scene?.setFacelets(ptNet.values); patternChanged(); }
+  if (id === 'drawer-lookup') lookupMode(lkMode);
+  if (id === 'drawer-pattern') { startPainting(ptNet); patternChanged(); }
+  if (id === 'drawer-menu') syncSettings();
 }
 function onDrawerClose(id) {
-  if (id === 'drawer-lookup' || id === 'drawer-pattern') {
-    S.painting = false;
-    scene?.highlight([]);
-    if (scene) showAt(S.pos);
-  }
+  if (id === 'drawer-lookup' || id === 'drawer-pattern') stopPainting();
+}
+function startPainting(net) {
+  S.painting = true;
+  document.body.classList.add('painting');
+  scene?.clearTurn();
+  scene?.setFacelets(net.values);
+}
+function stopPainting() {
+  if (!S.painting) return;
+  S.painting = false;
+  document.body.classList.remove('painting');
+  scene?.highlight([]);
+  scene?.showFace(null);
+  if (scene) showAt(S.pos);
+}
+// guided painting: the cube turns to show the face being painted
+const GUIDE = [
+  'Top: hold the cube with white on top and green facing you.',
+  'Right: turn the whole cube so red faces you, white still on top.',
+  'Front: green facing you, white on top.',
+  'Bottom: tip the cube towards you so yellow faces you.',
+  'Left: turn the whole cube so orange faces you, white still on top.',
+  'Back: turn the whole cube so blue faces you, white still on top.',
+];
+function onPaintFace(f) {
+  if (!S.painting) return;
+  scene?.showFace(f);
+  if (openDrawer?.id === 'drawer-lookup') $('lk-guide').textContent = GUIDE[f];
 }
 
-// --- Look up ---
-let lkMode = 'moves';
+// --- Find my cube ---
+let lkMode = 'stickers';
 let lookupEntry = null;
 let lkNet = null, ptNet = null;
 function lookupMode(mode) {
@@ -588,18 +778,15 @@ function lookupMode(mode) {
   $('lk-stickers-tab').setAttribute('aria-selected', String(mode === 'stickers'));
   $('lk-moves').hidden = mode !== 'moves';
   $('lk-stickers').hidden = mode !== 'stickers';
-  S.painting = mode === 'stickers' && openDrawer?.id === 'drawer-lookup';
-  if (S.painting) {
-    if (!lkNet.touched) { lkNet.set(S.facelets); lkNet.touched = true; }
-    scene?.clearTurn(); scene?.setFacelets(lkNet.values); stickersChanged();
-  }
-  else { scene?.highlight([]); if (scene && openDrawer) showAt(S.pos); movesChanged(); }
+  if (mode === 'stickers' && openDrawer?.id === 'drawer-lookup') { startPainting(lkNet); stickersChanged(); }
+  else { stopPainting(); movesChanged(); }
 }
 $('lk-moves-tab').addEventListener('click', () => lookupMode('moves'));
 $('lk-stickers-tab').addEventListener('click', () => lookupMode('stickers'));
 
 function clearReveal(msg) {
   lookupEntry = null;
+  revealToken++;
   $('reveal').classList.remove('filled');
   $('reveal').querySelector('.reveal-empty').hidden = false;
   if (msg) $('reveal').querySelector('.reveal-empty').textContent = msg;
@@ -613,10 +800,11 @@ async function reveal(address, entryPromise) {
   $('reveal').querySelector('.reveal-empty').hidden = true;
   $('reveal').querySelector('.reveal-body').hidden = false;
   $('reveal-coord').textContent = groupDigits(address.toString());
-  $('reveal-depth').innerHTML = `Path ${FIGSP}· / 20`;
+  $('reveal-depth').textContent = 'finding the way home…';
   const inkEl = $('reveal-ink');
   inkEl.classList.remove('none');
-  if (address > INSCRIPTION_LIMIT) { inkEl.classList.add('none'); inkEl.textContent = 'It carries no inscription.'; }
+  if (address > INSCRIPTION_LIMIT) { inkEl.classList.add('none'); inkEl.textContent = 'nothing: too large to spell'; }
+  else if (address === 0n) { inkEl.classList.add('none'); inkEl.textContent = 'nothing: it is solved'; }
   else decode(inkEl, readInscription(address), { pace: 'reveal', bright: true, onLock: () => fb.letter(), onDone: () => { fb.thunk(); fb.vibrate([10, 30, 10]); } });
   $('guess').hidden = true;
   $('guess-status').innerHTML = '&nbsp;';
@@ -624,39 +812,55 @@ async function reveal(address, entryPromise) {
   lookupEntry = { address, promise: entryPromise };
   const e = await entryPromise.catch(() => null);
   if (token !== revealToken || !e || e.error) return;
-  $('reveal-depth').innerHTML = `${e.length === 0 ? 'Depth' : 'Path'} ${String(e.length).padStart(2, FIGSP)} <span class="muted">/ 20</span>`;
+  $('reveal-depth').textContent = e.length === 0 ? 'Solved' : `${e.length} turns from solved`;
 }
 $('guess-btn').addEventListener('click', () => { $('guess').hidden = false; $('guess-input').focus(); });
 $('guess-input').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !lookupEntry) return;
   const a = fingerprint(e.target.value);
   const st = $('guess-status');
-  if (a === lookupEntry.address) { st.className = 'status voice on'; st.textContent = 'That is the phrase. It lands on this exact cube.'; fb.thunk(); fb.vibrate([10, 40, 18]); }
-  else { st.className = 'status voice'; st.textContent = `Not this one. That phrase lives at Cube №…${groupDigits(a.toString()).slice(-7)}.`; }
+  if (a === lookupEntry.address) { st.className = 'status voice on'; st.textContent = 'Those are the words. They seal this exact cube.'; fb.thunk(); fb.vibrate([10, 40, 18]); }
+  else { st.className = 'status voice'; st.textContent = `Not these. Those words seal Cube №…${groupDigits(a.toString()).slice(-7)}.`; }
 });
 $('open-cube').addEventListener('click', () => {
   if (!lookupEntry) return;
-  const { address, promise } = lookupEntry;
+  const { promise } = lookupEntry;
   toggleDrawer(null);
   go(promise, { origin: 'lookup', bright: true, revealInk: true });
-  void address;
 });
 
+// Move notation: face turns only. Brackets repeat, // starts a comment.
+function expandMoves(text) {
+  let t = text.replace(/\/\/.*$/gm, ' ').replace(/[’`´′]/g, "'");
+  for (let n = 0; n < 8 && /\(([^()]*)\)\s*(\d*)/.test(t); n++) t = t.replace(/\(([^()]*)\)\s*(\d*)/g, (_, body, k) => ` ${Array(Math.min(12, +k || 1)).fill(body).join(' ')} `);
+  const bad = t.match(/(?:^|\s)([udlrfb]w?|[UDLRFB]w|[MESxyz])(?=[2'\s]|$)/);
+  if (bad) {
+    const tok = bad[1];
+    const why = /[xyz]/.test(tok) ? 'turns the whole cube' : /[MES]/.test(tok) ? 'is a middle-slice turn' : 'is a wide turn (two layers)';
+    const e = new Error(`“${tok}” ${why}. Only face turns U D L R F B for now.`);
+    e.friendly = true;
+    throw e;
+  }
+  return t;
+}
 function movesChanged() {
   const text = $('moves-input').value;
   const st = $('moves-status');
   try {
-    const moves = parseMoves(text);
+    const moves = parseMoves(expandMoves(text));
     const a = stateToAddress(applyMoves(solved(), moves));
     st.className = 'status voice';
-    if (!moves.length) { st.textContent = 'An empty sequence is Solved. Cube №0 sits at the start of nothing in particular.'; }
-    else st.innerHTML = 'Found.';
+    if (!moves.length) { st.textContent = 'No turns yet.'; clearReveal('The number appears when you type some turns.'); return; }
+    st.textContent = `${moves.length} turn${moves.length > 1 ? 's' : ''} read.`;
     reveal(a, engineReady.then(() => engine.call('from_moves', moves.map((m) => MOVE_NAMES[m]).join(' '))));
   } catch (err) {
-    const bad = (err.message.match(/“(.*)”/) || [])[1] || '';
-    st.className = 'status voice';
-    st.innerHTML = `“<span class="bad">${escapeHtml(bad.slice(0, 1))}</span>” isn’t a face. Use U D L R F B, with ′ or 2.`;
-    clearReveal('The address appears when the cube is complete.');
+    st.className = 'status voice on';
+    if (err.friendly) st.textContent = err.message;
+    else {
+      const bad = (err.message.match(/“(.*)”/) || [])[1] || '';
+      st.innerHTML = `“<span class="bad">${escapeHtml(bad.slice(0, 3))}</span>” isn’t a face turn. Use U D L R F B, with ′ or 2.`;
+    }
+    clearReveal('The number appears when the turns make sense.');
   }
 }
 $('moves-input').addEventListener('input', () => { clearTimeout(movesChanged.t); movesChanged.t = setTimeout(movesChanged, 200); });
@@ -672,10 +876,10 @@ function stickersChanged(values, changed) {
   lkNet.markBad([]);
   scene?.highlight([]);
   if (!complete) {
-    const names = ['White', 'Red', 'Green', 'Yellow', 'Orange', 'Blue'];
+    const left = v.filter((c) => c >= 6).length;
     st.className = 'status voice';
-    st.innerHTML = [0, 3, 2, 5, 1, 4].map((c) => `<span class="${counts[c] !== 9 ? 'on' : ''}">${names[c]} ${counts[c]}</span>`).join(' · ') + '.';
-    clearReveal('The address appears when the cube is complete.');
+    st.innerHTML = `${left} sticker${left === 1 ? '' : 's'} left to paint. ` + [0, 3, 2, 5, 1, 4].map((c) => `<span class="${counts[c] > 9 ? 'on' : ''}">${COLOR_NAMES[c]} ${counts[c]}</span>`).join(' · ');
+    clearReveal('The number appears when the cube is complete.');
     return;
   }
   try {
@@ -689,49 +893,49 @@ function stickersChanged(values, changed) {
     st.textContent = friendlyError(err, counts);
     lkNet.markBad(err.stickers);
     scene?.highlight(err.stickers);
-    clearReveal('The address appears when the cube is complete.');
+    clearReveal('The number appears when the cube is possible.');
   }
 }
 function friendlyError(err, counts) {
-  const names = ['white', 'red', 'green', 'yellow', 'orange', 'blue'];
+  const names = COLOR_NAMES.map((n) => n.toLowerCase());
   switch (err.code) {
     case 'COUNT': {
-      const over = counts.map((n, c) => [n, c]).filter(([n]) => n > 9).map(([n, c]) => `${n} ${names[c]}`);
-      const under = counts.map((n, c) => [n, c]).filter(([n]) => n < 9).map(([n, c]) => `${n} ${names[c]}`);
-      return `Nine of each sticker, no more. This net holds ${[...over, ...under].join(' and ')}.`;
+      const off = counts.map((n, c) => [n, c]).filter(([n]) => n !== 9).map(([n, c]) => `${n} ${names[c]}`);
+      return `Nine of each colour, no more. This net holds ${off.join(' and ')}.`;
     }
     case 'CORNER': case 'EDGE': {
       const cols = [...new Set(err.stickers.map((i) => names[lkNet.values[i]]))];
       return `A${err.code === 'CORNER' ? ' corner' : 'n edge'} shows ${cols.join(' and ')} together. No such piece was ever made.`;
     }
     case 'CORNER_SET': case 'EDGE_SET': return 'Two pieces here are the same piece. Every piece exists once.';
-    case 'TWIST': return 'One corner is twisted in place. No sequence of turns makes this cube; it is not in the archive.';
+    case 'TWIST': return 'One corner is twisted in place. No sequence of turns makes this cube.';
     case 'FLIP': return 'One edge is flipped. Someone has taken this cube apart.';
-    case 'PARITY': return 'Two pieces are swapped. Only a screwdriver gets here; the archive does not.';
+    case 'PARITY': return 'Two pieces are swapped. Only a screwdriver gets here.';
     default: return err.message;
   }
 }
 $('lk-clear').addEventListener('click', () => lkNet.clear());
 $('lk-current').addEventListener('click', () => { lkNet.set(S.facelets); stickersChanged(); });
 
-// --- Pattern ---
+// --- Patterns ---
 let ptMatch = 0n, ptCount = 0n, ptString = '';
+function paintedCount() { return ptNet.values.filter((c, i) => c < 6 && i % 9 !== 4).length; }
 function patternChanged(values, changed) {
   const v = ptNet.values;
   if (scene && S.painting) { if (changed != null) scene.paint(changed, v[changed]); else scene.setFacelets(v); }
   ptString = ptNet.string();
   $('stepper').hidden = true;
   $('pattern-addr').innerHTML = '&nbsp;';
-  const painted = v.filter((c, i) => c < 6 && i % 9 !== 4).length;
+  const painted = paintedCount();
   const st = $('pattern-status');
-  if (!painted) { st.textContent = 'Nothing painted yet. Every cube matches an empty pattern. Try a cross on top.'; $('pattern-count').innerHTML = '&nbsp;'; return; }
+  if (!painted) { st.textContent = 'Nothing painted yet. Try a cross on top.'; $('pattern-count').innerHTML = '&nbsp;'; $('find-match').disabled = false; return; }
   clearTimeout(patternChanged.t);
   patternChanged.t = setTimeout(async () => {
     await engineReady;
     const r = await engine.call('pattern_count', ptString);
     if (ptNet.string() !== ptString) return;
     if (r.error) {
-      st.textContent = r.error === 'CORNER' || r.error === 'EDGE' ? 'No cube in the archive wears this pattern. Look for an impossible piece.' : `No cube in the archive wears this pattern. ${r.message}`;
+      st.textContent = r.error === 'CORNER' || r.error === 'EDGE' ? 'No cube wears this pattern. Look for an impossible piece.' : `No cube wears this pattern. ${r.message}`;
       $('pattern-count').innerHTML = '&nbsp;';
       $('find-match').disabled = true;
       fb.vibrate([30, 50, 30]);
@@ -740,7 +944,7 @@ function patternChanged(values, changed) {
     $('find-match').disabled = false;
     ptCount = BigInt(r.count);
     st.textContent = `${painted} sticker${painted > 1 ? 's' : ''} painted.`;
-    $('pattern-count').textContent = `${sci(ptCount)} ${ptCount === 1n ? 'cube wears' : 'cubes share'} this pattern`;
+    $('pattern-count').textContent = `${sci(ptCount)} ${ptCount === 1n ? 'cube wears' : 'cubes wear'} this pattern`;
   }, 150);
 }
 function sci(n) {
@@ -757,13 +961,14 @@ async function showMatch(n) {
   const slow = setTimeout(() => { st.textContent = 'Searching the stacks…'; }, 300);
   const r = await engine.call('pattern_match', ptString, n.toString());
   clearTimeout(slow);
-  if (r.error) { st.textContent = 'No cube in the archive wears this pattern. Look for an impossible piece.'; fb.refusal(); return; }
+  if (r.error) { st.textContent = 'No cube wears this pattern. Look for an impossible piece.'; fb.refusal(); return; }
   ptMatch = BigInt(r.match);
   ptCount = BigInt(r.count);
   $('stepper').hidden = false;
-  $('pt-index').textContent = `Match ${String(ptMatch + 1n).padStart(6, '0')}`;
+  $('pt-index').textContent = `${groupDigits((ptMatch + 1n).toString())} of ${sci(ptCount)}`;
   $('pattern-addr').textContent = `Cube №${groupDigits(r.address)}`;
-  st.textContent = `Match ${groupDigits((ptMatch + 1n).toString())} of ${groupDigits(ptCount.toString())}.`;
+  const painted = paintedCount();
+  st.textContent = `${painted} sticker${painted === 1 ? '' : 's'} painted.`;
   fb.vibrate([6]);
   // the painter keeps the pattern; the main cube riffles into the match
   S.painting = false;
@@ -780,21 +985,24 @@ $('pt-current').addEventListener('click', () => { ptNet.set(S.facelets); pattern
 const pop = $('share-pop');
 function openPopover(anchor) {
   if (!pop.hidden) { closePopover(); return; }
-  $('copy-seed').hidden = !(S.origin === 'seed' && field.value);
-  $('seed-warn').hidden = $('copy-seed').hidden;
-  $('copy-ink').hidden = S.origin !== 'ink';
-  $('print-ink-row').hidden = S.origin !== 'ink';
-  $('copy-link').textContent = navigator.share && matchMedia('(pointer: coarse)').matches ? 'Share cube link…' : 'Copy cube link';
+  closeChange();
+  const ink = S.origin === 'ink' && !!field.value;
+  $('copy-words').hidden = !ink;
+  $('print-ink-row').hidden = !(S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n);
+  $('copy-link-note').textContent = S.origin === 'seed' ? 'Opens this exact cube. Your words stay sealed.' : 'Opens this exact cube.';
+  const label = $('copy-link').querySelector('b') || $('copy-link');
+  if (label !== $('copy-link')) label.textContent = navigator.share && matchMedia('(pointer: coarse)').matches ? 'Share link…' : 'Copy link';
   pop.hidden = false;
   const r = anchor.getBoundingClientRect();
   const pr = pop.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(innerWidth - pr.width - 8, r.right - pr.width))}px`;
-  pop.style.top = `${r.top - pr.height - 8}px`;
+  pop.style.top = `${Math.max(8, r.top - pr.height - 8)}px`;
   requestAnimationFrame(() => pop.classList.add('open'));
   $('copy-link').focus();
 }
 function closePopover() { pop.classList.remove('open'); pop.hidden = true; $('pop-url').hidden = true; }
-function cubeLink() { return `${location.origin}${location.pathname}#k=${S.address}`; }
+function baseUrl() { return `${location.origin}${location.pathname}`; }
+function cubeLink() { return `${baseUrl()}#k=${S.address}`; }
 async function copy(text, msg) {
   try {
     await navigator.clipboard.writeText(text);
@@ -807,31 +1015,32 @@ async function copy(text, msg) {
     u.hidden = false;
     u.value = text;
     u.select();
-    toast('Copying was blocked. The link is selected; press Ctrl+C.');
+    toast('Copying was blocked. The link is selected; copy it from there.');
   }
 }
 $('share-btn').addEventListener('click', (e) => openPopover(e.currentTarget));
-$('share-top').addEventListener('click', (e) => openPopover(e.currentTarget));
 $('copy-link').addEventListener('click', async () => {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ url: cubeLink(), title: `Cube №${formatAddress(S.address)}` }); closePopover(); return; } catch { /* fall through */ }
   }
-  copy(cubeLink(), 'Link copied. It opens on exactly this cube.');
+  copy(cubeLink(), 'Link copied. It opens this exact cube.');
 });
-$('copy-seed').addEventListener('click', () => copy(`${location.origin}${location.pathname}#seed=${encodeURIComponent(field.value)}`, 'Phrase link copied. Anyone can read the phrase in it.'));
-$('copy-ink').addEventListener('click', () => copy(`${location.origin}${location.pathname}#ink=${encodeURIComponent(field.value)}`, 'Link copied. It opens on exactly this cube.'));
+$('copy-words').addEventListener('click', () => copy(`${baseUrl()}#ink=${encodeURIComponent(normaliseInscription(field.value))}`, 'Link copied, words and all.'));
 $('save-story').addEventListener('click', () => saveStory());
-document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#share-btn, #share-top')) closePopover(); });
+document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#share-btn')) closePopover(); });
 
 async function saveStory() {
   if (!scene) return;
   const W = 1080, H = 1920;
+  const css = getComputedStyle(document.documentElement);
+  const v = (n) => css.getPropertyValue(n).trim();
+  const paper = document.documentElement.dataset.theme === 'paper';
+  const ink = v('--emulsion'), muted = v('--muted'), faint = v('--faint');
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const pool = g.createRadialGradient(540, 780, 0, 540, 780, 1100);
-  pool.addColorStop(0, '#1A1B17'); pool.addColorStop(0.62, '#0D0E0C'); pool.addColorStop(1, '#080907');
-  g.fillStyle = pool; g.fillRect(0, 0, W, H);
+  g.fillStyle = paper ? '#F3F1EC' : '#17161B';
+  g.fillRect(0, 0, W, H);
   // the cube, rendered square at the default view
   scene.clearTurn();
   scene.setFacelets(S.facelets);
@@ -839,20 +1048,17 @@ async function saveStory() {
   img.src = scene.snapshot(1100);
   showAt(S.pos);
   await img.decode();
-  g.drawImage(img, 540 - 550, 800 - 550, 1100, 1100);
+  g.drawImage(img, 540 - 550, 780 - 550, 1100, 1100);
   await document.fonts.ready;
   g.textAlign = 'center';
-  g.fillStyle = '#9A968A';
+  g.fillStyle = muted;
   g.font = "italic 500 40px 'Source Serif 4'";
-  g.fillText('Scrambles of Babel', 540, 200);
+  g.fillText('Scrambles of Babel', 540, 180);
   g.textAlign = 'left';
   g.font = "600 30px 'Source Serif 4'";
-  g.fillStyle = '#9A968A';
-  g.fillText('CUBE №', 96, 1260);
+  g.fillText('CUBE №', 96, 1250);
   const digits = pad20(S.address);
-  const grouped = groupDigits(digits.replace(/^0+/, '') || '0').padStart(26, ' ');
-  const full = [2, 3, 3, 3, 3, 3, 3].reduce((acc, n, i) => { acc.parts.push(digits.slice(acc.at, acc.at + n)); acc.at += n; return acc; }, { parts: [], at: 0 }).parts.join(',');
-  void grouped;
+  const full = [2, 3, 3, 3, 3, 3, 3].reduce((acc, n) => { acc.parts.push(digits.slice(acc.at, acc.at + n)); acc.at += n; return acc; }, { parts: [], at: 0 }).parts.join(',');
   const lines = [full.slice(0, 14), full.slice(15)];
   let size = 110;
   g.font = `300 ${size}px 'Martian Mono'`;
@@ -863,31 +1069,39 @@ async function saveStory() {
     let x = 96;
     for (const ch of line) {
       const isLead = ch === ',' ? digitIndex <= lead : digitIndex < lead;
-      g.fillStyle = isLead ? '#67655C' : ch === ',' ? '#9A968A' : '#E8E3D6';
-      g.fillText(ch, x, 1300 + size * 0.85 + li * size * 1.05);
+      g.fillStyle = isLead ? faint : ch === ',' ? muted : ink;
+      g.fillText(ch, x, 1290 + size * 0.85 + li * size * 1.05);
       x += g.measureText(ch).width;
       if (ch !== ',') digitIndex++;
     }
   });
   g.font = "400 34px 'Martian Mono'";
-  g.fillStyle = '#E8E3D6';
-  g.fillText(`Depth ${S.scramble ? S.scramble.length : '–'} / 20`, 96, 1530);
-  g.font = "500 26px 'Martian Mono'";
-  g.fillStyle = '#9A968A';
-  wrap(g, (S.scramble || []).map(prettyMove).join(' '), 96, 1590, 888, 36);
-  g.font = "italic 400 32px 'Source Serif 4'";
-  g.fillStyle = '#E8E3D6';
-  if (S.origin === 'seed') g.fillText('The fingerprint of a phrase. Paint it and find its number.', 96, 1700);
-  else if (S.origin === 'ink') {
-    if ($('print-ink').checked && S.address <= INSCRIPTION_LIMIT) {
-      g.font = "600 30px 'Source Serif 4'"; g.fillStyle = '#9A968A'; g.fillText('INSCRIBED', 96, 1700);
-      g.font = "400 48px 'Martian Mono'"; g.fillStyle = '#E8E3D6'; g.fillText(`“${readInscription(S.address)}”`, 300, 1704);
-    } else g.fillText('This cube carries an inscription. Paint it to read it.', 96, 1700);
+  g.fillStyle = ink;
+  g.fillText(S.scramble ? turnsText(S.scramble.length) : '', 96, 1520);
+  g.font = "italic 400 34px 'Source Serif 4'";
+  if (S.origin === 'seed') { g.fillStyle = ink; g.fillText('Sealed from words. Only they find it.', 96, 1590); }
+  else if (S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n) {
+    if ($('print-ink').checked) {
+      g.font = "600 30px 'Source Serif 4'"; g.fillStyle = muted; g.fillText('SPELLS', 96, 1590);
+      g.font = "400 46px 'Martian Mono'"; g.fillStyle = ink; g.fillText(`“${readInscription(S.address)}”`, 250, 1594);
+    } else { g.fillStyle = ink; g.fillText('This cube spells something. Open it to read.', 96, 1590); }
   }
-  g.font = "400 24px 'Martian Mono'";
-  g.fillStyle = '#67655C';
-  const link = `${location.host}/#k=${S.address}`;
-  g.fillText(link.length > 60 ? `${link.slice(0, 59)}…` : link, 96, 1760);
+  // a QR code that opens this exact cube, and a link people can read
+  const { default: qrcode } = await import('qrcode-generator');
+  const qr = qrcode(0, 'M');
+  qr.addData(cubeLink());
+  qr.make();
+  const n = qr.getModuleCount(), box = 220, cell = box / (n + 2), qx = 764, qy = 1600;
+  g.fillStyle = '#F3F1EC';
+  g.fillRect(qx, qy, box, box);
+  g.fillStyle = '#17161B';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) g.fillRect(qx + (col + 1) * cell, qy + (r + 1) * cell, Math.ceil(cell), Math.ceil(cell));
+  g.font = "400 30px 'Martian Mono'";
+  g.fillStyle = muted;
+  const host = location.host + location.pathname.replace(/\/$/, '');
+  g.fillText(host.length > 34 ? `${host.slice(0, 33)}…` : host, 96, 1690);
+  g.font = "italic 400 30px 'Source Serif 4'";
+  g.fillText('Scan to open this exact cube.', 96, 1740);
   const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
   const file = new File([blob], `cube-${S.address}.png`, { type: 'image/png' });
   closePopover();
@@ -903,37 +1117,73 @@ async function saveStory() {
   fb.chime();
   fb.vibrate([12]);
 }
-function wrap(g, text, x, y, max, lh) {
-  let line = '';
-  for (const w of text.split(' ')) {
-    const t = line ? `${line} ${w}` : w;
-    if (g.measureText(t).width > max) { g.fillText(line, x, y); y += lh; line = w; } else line = t;
-  }
-  if (line) g.fillText(line, x, y);
-}
-function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
-// ---------- sound / about / keys ----------
-function cycleSound() {
-  const m = fb.cycle();
-  const label = { both: 'Sound: clicks', tune: 'Sound: tune', touch: 'Sound off', silent: 'Silent' }[m];
-  $('sound').textContent = label;
-  $('sound-m').textContent = label;
-  toast({ both: 'Clicks on. Every turn lands with a click.', tune: 'Tune on. Every cube plays its own melody on its way home.', touch: 'Sound off.', silent: 'Silent. No sound, no vibration.' }[m]);
+// ---------- settings: sound, theme, letters, shortcuts, vibration ----------
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const SOUND_LABEL = { touch: 'Off', both: 'Clicks', tune: 'Tune' };
+function setSound(m, { say = true } = {}) {
+  if (!SOUND_LABEL[m]) m = 'touch';
+  fb.mode = m;
+  store.set('sob.sound', m);
+  $('sound').textContent = `Sound: ${SOUND_LABEL[m]}`;
+  syncSettings();
+  if (!say) return;
+  toast({ both: 'Clicks on. Every turn lands with a click.', tune: 'Tune on. Every cube plays its own melody on its way home.', touch: 'Sound off.' }[m]);
   if (m === 'tune' && S.scramble?.length) S.scramble.slice(0, 5).forEach((mv, i) => setTimeout(() => fb.turn(mv), i * 140));
 }
+function cycleSound() { setSound({ touch: 'both', both: 'tune', tune: 'touch' }[fb.mode] || 'touch'); }
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const pref = store.get('sob.theme', 'auto');
+  const t = pref === 'auto' ? (darkQuery.matches ? 'night' : 'paper') : pref;
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === 'paper' ? '#F3F1EC' : '#17161B';
+  scene?.setTheme(t);
+  rail.draw?.();
+}
+darkQuery.addEventListener('change', applyTheme);
+function setLetters(on) {
+  document.documentElement.dataset.letters = on ? 'on' : 'off';
+  store.set('sob.letters', on ? '1' : '0');
+  scene?.setLetters(on);
+}
+function syncSettings() {
+  document.querySelectorAll('#set-sound [data-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === fb.mode)));
+  const pref = store.get('sob.theme', 'auto');
+  document.querySelectorAll('#set-theme [data-v]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === pref)));
+  $('set-letters').checked = document.documentElement.dataset.letters === 'on';
+  $('set-keys').checked = store.get('sob.keys', '1') === '1';
+  $('set-vibe').checked = store.get('sob.vibe', '1') === '1';
+  $('set-vibe-row').hidden = !navigator.vibrate;
+}
+document.querySelectorAll('#set-sound [data-v]').forEach((b) => b.addEventListener('click', () => setSound(b.dataset.v)));
+document.querySelectorAll('#set-theme [data-v]').forEach((b) => b.addEventListener('click', () => { store.set('sob.theme', b.dataset.v); applyTheme(); syncSettings(); }));
+$('set-letters').addEventListener('change', (e) => setLetters(e.target.checked));
+$('set-keys').addEventListener('change', (e) => store.set('sob.keys', e.target.checked ? '1' : '0'));
+$('set-vibe').addEventListener('change', (e) => { store.set('sob.vibe', e.target.checked ? '1' : '0'); fb.vibe = e.target.checked; });
+
+// ---------- buttons ----------
 $('sound').addEventListener('click', cycleSound);
-$('sound-m').addEventListener('click', cycleSound);
 $('about-btn').addEventListener('click', () => toggleDrawer('drawer-about'));
 $('wordmark').addEventListener('click', () => toggleDrawer('drawer-about'));
 $('keys-btn').addEventListener('click', () => toggleDrawer('drawer-keys'));
+$('keys-top').addEventListener('click', () => toggleDrawer('drawer-keys'));
+$('settings-btn').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Settings' }));
+$('keys-settings').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Settings' }));
+$('menu-btn').addEventListener('click', () => toggleDrawer('drawer-menu', { title: 'Menu' }));
+$('m-lookup').addEventListener('click', () => toggleDrawer('drawer-lookup'));
+$('m-pattern').addEventListener('click', () => toggleDrawer('drawer-pattern'));
+$('m-about').addEventListener('click', () => toggleDrawer('drawer-about'));
 $('describe').addEventListener('click', () => { $('describe-out').textContent = describeCube().full; });
 $('another').addEventListener('click', another);
-$('antipode').addEventListener('click', antipode);
-$('inverse').addEventListener('click', inverse);
-$('twin').addEventListener('click', (e) => twin(e.shiftKey ? -1 : 1));
 $('lookup-btn').addEventListener('click', () => toggleDrawer('drawer-lookup'));
 $('pattern-btn').addEventListener('click', () => toggleDrawer('drawer-pattern'));
+$('play').addEventListener('click', () => play());
 
 $('rail').addEventListener('keydown', (e) => {
   if (!S.scramble) return;
@@ -955,86 +1205,102 @@ $('rail').addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   const typing = e.target.closest?.('input, textarea, [contenteditable]');
   if (e.key === 'Escape') {
-    if (!pop.hidden) closePopover();
+    if (!changeMenu.hidden) closeChange({ refocus: true });
+    else if (!pop.hidden) closePopover();
     else if (openDrawer) toggleDrawer(null);
     else if (typing) e.target.blur();
     return;
   }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('.net') && /^[0-6 ]$|^Arrow|^Enter$/.test(e.key)) return;
-  dismissIntro();
+  if (e.target.closest?.('button, summary, [role=menu], [role=slider]') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (changeMenu.contains(e.target) && e.key.startsWith('Arrow')) return;
   const k = e.key;
   const d = S.scramble?.length ?? 0;
   const p = Math.round(S.pos);
-  const map = {
+  const always = {
     ArrowRight: () => seek(Math.min(d, e.shiftKey ? d : p + 1)),
     ArrowLeft: () => seek(Math.max(0, e.shiftKey ? 0 : p - 1)),
     Home: () => seek(0, 400), End: () => seek(d, 400),
     ' ': () => play(),
+  };
+  // single-character shortcuts can be switched off (WCAG 2.1.4)
+  const single = {
     '/': () => field.focus(),
     r: another, a: antipode, i: inverse,
     s: () => twin(1), S: () => twin(-1),
     l: () => toggleDrawer('drawer-lookup'),
     p: () => toggleDrawer('drawer-pattern'),
-    c: () => copy(cubeLink(), 'Link copied. It opens on exactly this cube.'),
+    c: () => copy(cubeLink(), 'Link copied. It opens this exact cube.'),
     m: cycleSound,
     0: () => scene?.resetView(),
     '?': () => toggleDrawer('drawer-keys'),
   };
-  const fn = map[k] || map[k.toLowerCase?.()];
+  const keysOn = store.get('sob.keys', '1') === '1';
+  const fn = always[k] || (keysOn ? single[k] || single[k.toLowerCase?.()] : null);
   if (fn) { e.preventDefault(); fn(); }
 });
 
-// ---------- intro, grain ----------
-function dismissIntro() {
-  const el = $('intro');
-  if (el.hidden || el.classList.contains('gone')) return;
-  el.classList.add('gone');
-  document.body.classList.remove('intro-on');
-  setTimeout(() => { el.hidden = true; }, 600);
+// ---------- first visit: one line, in the help slot under the field ----------
+function seen() { if (S.firstVisit) { S.firstVisit = false; store.set('sob.seen', '1'); } }
+function firstVisitLine(kind) {
+  const lines = {
+    k: 'Someone sent you this cube. Every arrangement of a Rubik’s Cube has its own number; this is one.',
+    ink: 'Someone wrote words into this cube. They’re spelled under the number.',
+    seed: 'Someone sealed words into this cube. Only they know them.',
+    none: 'Every arrangement of a Rubik’s Cube has a permanent number. Type a name to find yours.',
+  };
+  return lines[kind] || lines.none;
 }
-['pointerdown', 'keydown', 'wheel'].forEach((ev) => addEventListener(ev, dismissIntro, { once: false, passive: true }));
-try {
-  if (!localStorage.getItem('sob.seen')) {
-    $('intro').hidden = false;
-    document.body.classList.add('intro-on');
-    localStorage.setItem('sob.seen', '1');
-  }
-} catch { /* storage blocked: no intro */ }
 
-function makeGrain() {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>`;
-  document.querySelector('.grain').style.backgroundImage = `url("data:image/svg+xml;utf8,${svg}")`;
-}
-function reseedGrain() {
-  if (reduced()) return;
-  document.querySelector('.grain').style.backgroundPosition = `${(Math.random() * 256) | 0}px ${(Math.random() * 256) | 0}px`;
-}
 
 // ---------- boot ----------
 let engineReadyResolve;
 const engineReady = new Promise((r) => { engineReadyResolve = r; });
 
-function boot() {
-  bindTooltips();
-  makeGrain();
-  restStatus();
-  coord.measure();
-  // 1. synchronous first paint: the hash becomes an address and a cube by arithmetic alone
-  let h = parseHash();
-  if (h?.error === 'range') { toast('That address is past the last shelf. The archive ends at Cube №43,252,003,274,489,855,999.'); h = null; }
-  if (h?.error === 'smudged') { toast('That link is smudged. Here is another cube instead.'); h = null; }
-  const start = h?.address ?? randomAddress();
+function loadFromHash(h) {
   let origin = 'random';
-  if (h?.kind === 'seed') { origin = 'seed'; field.value = h.text; setMode('fp'); restStatus(); }
-  if (h?.kind === 'ink') { origin = 'ink'; field.value = h.text; setMode('ink'); restStatus(); }
+  S.forceSeal = false;
+  S.beforeTyping = null;
+  unmask();
+  if (h?.kind === 'seed') {
+    origin = 'seed';
+    field.value = h.text;
+    S.forceSeal = kindOf(h.text) === 'ink';
+    setMode('fp');
+    mask();
+  } else if (h?.kind === 'ink') {
+    origin = 'ink';
+    field.value = h.text;
+    setMode('ink');
+  } else if (field.value) { field.value = ''; setMode('ink'); }
   if (h?.kind === 'moves') origin = 'moves';
   if (h?.kind === 'k') origin = 'address';
+  restStatus();
+  return origin;
+}
+
+function boot() {
+  bindTooltips();
+  coord.measure();
+  fb.vibe = store.get('sob.vibe', '1') === '1';
+  setSound(store.get('sob.sound', 'touch'), { say: false });
+  // 1. synchronous first paint: the hash becomes an address and a cube by arithmetic alone
+  let h = parseHash();
+  if (h?.error === 'range') { toast('That number is past the last shelf. The archive ends at Cube №43,252,003,274,489,855,999.'); h = null; }
+  if (h?.error === 'smudged') { toast('That link is smudged. Here is another cube instead.'); h = null; }
+  const start = h?.address ?? randomAddress();
+  const origin = loadFromHash(h);
   if (h?.mods?.t != null) pendingT = Number(h.mods.t);
   S.origin = origin;
-  applyAddress(start, { initial: true, bright: origin === 'ink', revealInk: false });
-  S.origin = origin;
+  applyAddress(start, { initial: true, bright: origin === 'ink' });
   showDepth(0, { pending: true });
+  S.firstVisit = store.get('sob.seen', '') !== '1';
+  if (S.firstVisit) {
+    help(firstVisitLine(h?.kind === 'k' || h?.kind === 'moves' ? 'k' : h?.kind || 'none'));
+    // a returning visitor is one who has used the page for a while
+    setTimeout(seen, 20000);
+  } else if (field.value) restHelp();
   layoutStage();
   addEventListener('resize', layoutStage);
   document.fonts?.ready.then(() => { coord.measure(); layoutStage(); });
@@ -1050,29 +1316,32 @@ function boot() {
     easeTurn = EASE.turn;
     if (!webglAvailable()) return fallback2D();
     scene = new CubeScene($('stage'));
+    scene.setTheme(document.documentElement.dataset.theme);
+    if (document.documentElement.dataset.letters === 'on') scene.setLetters(true);
     scene.setFacelets(S.facelets);
     scene.onFirstFrame = () => $('stage').classList.add('ready');
-    scene.onUserInput = dismissIntro;
     scene.onTap = () => { if (openDrawer) toggleDrawer(null); };
+    scene.onDegrade = () => toast('Running lighter on this device.');
     layoutStage();
-    lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged });
-    ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged });
-    // initial Build: slower, from Solved into the address
-    go({ address: start, entry: engineReady.then(() => engine.call('at_address', String(start))) }, { origin, initial: true, bright: origin === 'ink', revealInk: origin === 'ink' }).then(() => {
+    lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged, onFace: onPaintFace });
+    ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged, onFace: onPaintFace });
+    go({ address: start, entry: engineReady.then(() => engine.call('at_address', String(start))) }, { origin, initial: true, fromField: true, bright: origin === 'ink', revealInk: origin === 'ink' }).then(() => {
       if (h?.kind === 'p') { toggleDrawer('drawer-pattern'); ptNet.set([...h.pattern].map((ch) => 'URFDLB'.indexOf(ch.toUpperCase()))); patternChanged(); }
     });
     S.address = start;
   }).catch((err) => { console.error(err); fallback2D(); });
 
-  addEventListener('hashchange', () => {
-    if (writingHash) return;
+  // Back and Forward walk between cubes
+  addEventListener('popstate', () => {
     const n = parseHash();
     if (!n || n.error) return;
-    if (n.kind === 'seed' || n.kind === 'ink') { field.value = n.text; setMode(n.kind === 'ink' ? 'ink' : 'fp'); restStatus(); }
-    go({ address: n.address }, { origin: n.kind === 'seed' ? 'seed' : n.kind === 'ink' ? 'ink' : 'address', bright: n.kind === 'ink' });
+    const o = loadFromHash(n);
+    restHelp();
+    go({ address: n.address }, { origin: o, fromField: true, push: false, bright: o === 'ink' });
   });
+
+  if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-import { NetPainter } from './net.js';
 
 function fallback2D() {
   const host = document.createElement('div');
@@ -1082,15 +1351,12 @@ function fallback2D() {
   net.set(S.facelets);
   const p = document.createElement('p');
   p.className = 'voice muted';
-  p.textContent = 'This browser cannot draw the cube in three dimensions. The address still holds.';
+  p.textContent = 'This browser cannot draw the cube in three dimensions. The number still holds.';
   host.appendChild(p);
   lkNet = new NetPainter($('lk-net'), { onChange: stickersChanged });
   ptNet = new NetPainter($('pt-net'), { allowUnexposed: true, onChange: patternChanged });
   engineReady.then(() => engine.call('at_address', String(S.address))).then((e) => { adoptEntry(e, {}); S.pos = S.scramble.length; rail.setPos(S.pos, { silent: true }); });
-  // the rail steps the net
-  const origShow = showAt;
-  void origShow;
-  rail.onScrub = (p) => { S.pos = p; net.set(S.path[Math.round(p)]); };
+  rail.onScrub = (pp) => { S.pos = pp; net.set(S.path[Math.round(pp)]); };
 }
 
 boot();

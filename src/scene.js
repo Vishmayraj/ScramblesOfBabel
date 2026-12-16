@@ -66,6 +66,27 @@ function hatchTexture() {
   return t;
 }
 
+// A sticker face with its colour letter, for colour-blind visitors (DESIGN.md › Colour without colour).
+function letterTexture(hex, letter, dark) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = hex;
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.72)';
+  g.font = "500 52px 'Martian Mono', Consolas, monospace";
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(letter, 64, 68);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  // ExtrudeGeometry UVs are shape coordinates (−0.42…0.42); map them onto 0…1
+  t.repeat.set(1 / 0.84, 1 / 0.84);
+  t.offset.set(0.5, 0.5);
+  return t;
+}
+
 function roundedRect(side, r) {
   const s = new THREE.Shape(), h = side / 2;
   s.moveTo(-h + r, -h);
@@ -85,7 +106,7 @@ export class CubeScene {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.setClearColor(0x000000, 0);
     this.renderer = renderer;
 
@@ -105,6 +126,7 @@ export class CubeScene {
     key.shadow.normalBias = 0.02;
     key.shadow.radius = 6;
     scene.add(key);
+    this.key = key;
     const fill = new THREE.DirectionalLight(0xdce4f2, 0.45);
     fill.position.set(-6, 2, 3);
     scene.add(fill);
@@ -117,6 +139,7 @@ export class CubeScene {
     ground.position.y = -1.95;
     ground.receiveShadow = true;
     scene.add(ground);
+    this.ground = ground;
 
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     this.elevation = 27 * Math.PI / 180;
@@ -131,12 +154,14 @@ export class CubeScene {
     this.inner.add(this.pivot);
 
     const bodyGeo = new RoundedBoxGeometry(0.98, 0.98, 0.98, 4, 0.085);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x121311, roughness: 0.55, metalness: 0 });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x17161b, roughness: 0.55, metalness: 0 });
     const stickerGeo = new THREE.ExtrudeGeometry(roundedRect(0.84, 0.11), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
     const outlineGeo = new THREE.PlaneGeometry(0.9, 0.9);
-    this.mats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45 }));
+    this.plainMats = STICKER_HEX.map((hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45 }));
+    this.mats = this.plainMats;
+    this.letterMats = null;
     this.unexposedMat = new THREE.MeshStandardMaterial({ map: hatchTexture(), color: 0xffffff, roughness: 0.9 });
-    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xe8e3d6, transparent: true, opacity: 1 });
+    this.outlineMat = new THREE.MeshBasicMaterial({ color: 0xf3f1ec, transparent: true, opacity: 1 });
 
     this.cubies = new Map(); // "x,y,z" -> group
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
@@ -155,7 +180,10 @@ export class CubeScene {
       const g = this.cubies.get(s.pos.join(','));
       const n = new THREE.Vector3(...s.normal);
       const holder = new THREE.Group();
-      holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      // a consistent "up" on every face so sticker letters read upright
+      const up = Math.abs(n.y) > 0.5 ? new THREE.Vector3(0, 0, -n.y) : new THREE.Vector3(0, 1, 0);
+      const xAxis = new THREE.Vector3().crossVectors(up, n).normalize();
+      holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, up, n));
       holder.position.copy(n).multiplyScalar(0.486);
       const mesh = new THREE.Mesh(stickerGeo, this.mats[s.face]);
       mesh.castShadow = true;
@@ -190,6 +218,36 @@ export class CubeScene {
     this.bindOrbit();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
+  }
+
+  // ---------- theme, letters, guided view ----------
+  setTheme(theme) {
+    const paper = theme === 'paper';
+    this.ground.material.opacity = paper ? 0.22 : 0.42;
+    this.renderer.toneMappingExposure = paper ? 1.05 : 1.0;
+  }
+  setLetters(on) {
+    if (on && !this.letterMats) {
+      this.letterMats = STICKER_HEX.map((hex, i) => new THREE.MeshPhysicalMaterial({
+        map: letterTexture(hex, 'WRGYOB'[i], i === 0 || i === 3 || i === 4), color: 0xffffff, roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45,
+      }));
+    }
+    this.mats = on ? this.letterMats : this.plainMats;
+    this.stickers.forEach((st, i) => this.paint(i, st.color));
+  }
+  // Turn the whole cube so face f (U R F D L B) looks at the visitor, and hold it there.
+  showFace(f) {
+    if (f == null) { this.hold = false; this.lastInput = performance.now(); return; }
+    this.hold = true;
+    const az = this.azimuth;
+    const yawFor = [null, az - Math.PI / 2, az, null, az + Math.PI / 2, az + Math.PI][f];
+    const elFor = f === 0 ? 62 : f === 3 ? -15 : 18;
+    const y0 = this.yaw, e0 = this.elevation;
+    let yt = yawFor == null ? y0 : yawFor;
+    yt = y0 + ((((yt - y0) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    const et = (elFor * Math.PI) / 180;
+    this.yawVel = 0;
+    return this.tween({ duration: reduced() ? 0 : 420, step: (t) => { const k = EASE.out(t); this.yaw = y0 + (yt - y0) * k; this.elevation = e0 + (et - e0) * k; this.yawVel = 0; } });
   }
 
   // ---------- colours ----------
@@ -392,7 +450,7 @@ export class CubeScene {
       this.onUserInput?.();
     });
     c.addEventListener('pointermove', (e) => {
-      if (matchMedia('(pointer: fine)').matches) {
+      if (matchMedia('(pointer: fine)').matches && !this.noParallax) {
         this.par.tx = (e.clientX / innerWidth - 0.5) * 2;
         this.par.ty = (e.clientY / innerHeight - 0.5) * 2;
       }
@@ -460,7 +518,7 @@ export class CubeScene {
     // idle life
     const rm = reduced();
     const sinceInput = (now - this.lastInput) / 1000;
-    if (!rm) {
+    if (!rm && !this.hold) {
       if (sinceInput > 0.05) this.yawVel *= Math.exp(-4.2 * dt);
       if (sinceInput > 3.0) {
         const k = Math.min(1, (sinceInput - 3.0) / 1.5);
@@ -477,8 +535,30 @@ export class CubeScene {
     if (this.highlightOn && !rm) this.outlineMat.opacity = 0.7 + 0.3 * Math.cos(((now - this.t0) / 1200) * Math.PI * 2);
     this.applyView();
     this.renderer.render(this.scene, this.camera);
+    this.guard(dt);
     if (this.onFirstFrame) { const f = this.onFirstFrame; this.onFirstFrame = null; f(); }
     requestAnimationFrame(this.loop);
+  }
+
+  // Performance guard: if frames average over 24ms for two seconds, drop to a lighter render.
+  guard(dt) {
+    if (this.degraded || document.hidden) return;
+    this.perf = this.perf || { sum: 0, n: 0 };
+    this.perf.sum += dt; this.perf.n++;
+    if (this.perf.sum < 2) return;
+    const avg = this.perf.sum / this.perf.n;
+    this.perf = { sum: 0, n: 0 };
+    if (avg > 0.024) {
+      this.degraded = true;
+      this.renderer.setPixelRatio(1);
+      this.key.shadow.mapSize.set(512, 512);
+      this.key.shadow.map?.dispose();
+      this.key.shadow.map = null;
+      this.par.tx = this.par.ty = 0;
+      this.noParallax = true;
+      this.resize();
+      this.onDegrade?.();
+    }
   }
 
   // Render the current cube into a square offscreen image (for the story card).

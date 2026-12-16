@@ -2,16 +2,28 @@
 name: Scrambles of Babel
 description: Every one of the 43,252,003,274,489,856,000 Rubik's Cube states, each at a permanent address. Nothing stored; everything found.
 colors:
-  plate-black: "#0D0E0C"
+  # Theme "Paper" (default when the OS is light; the design lead, used in README and og image)
+  paper: "#EFEBE3"
+  paper-top: "#F4F1EA"
+  paper-sweep: "#E2DCCF"
+  paper-surface: "#F8F6F1"
+  paper-pressed: "#E9E4DA"
+  paper-hairline: "#D6CFC2"
+  paper-edge: "#8A8478"
+  ink: "#1A1916"
+  ink-muted: "#59554D"
+  ink-faint: "#8A8478"
+  # Theme "Night" (default when the OS is dark). Flat, neutral; no amber glow, no brown vignette.
+  plate-black: "#121310"
   plate-pool: "#1A1B17"
-  plate-edge: "#080907"
-  sleeve: "#141512"
-  sleeve-pressed: "#1C1D19"
-  hairline: "#2A2B26"
-  hairline-strong: "#46463F"
-  emulsion: "#E8E3D6"
-  emulsion-muted: "#9A968A"
-  emulsion-faint: "#67655C"
+  plate-edge: "#0C0D0B"
+  sleeve: "#1A1B18"
+  sleeve-pressed: "#22231F"
+  hairline: "#2E2F2A"
+  hairline-strong: "#6E6B62"
+  emulsion: "#ECE7DA"
+  emulsion-muted: "#A39F93"
+  emulsion-faint: "#6E6B62"
   sticker-white: "#ECE9DF"
   sticker-yellow: "#E9C23B"
   sticker-green: "#2F9D5C"
@@ -139,6 +151,8 @@ components:
 
 # Design System: Scrambles of Babel
 
+> **Revision 2 (UX round 1, ux/REPORT-1.md).** Two themes now (Paper and Night, following the OS, overridable in Settings), and a new **Control System** section that supersedes the old control row, top bar, mobile button rows and the Fingerprint/Inscription switch. Where an older section below conflicts with *Themes* or *Control System*, those two win. Copy in *Control System › Labels* replaces the older button labels and tooltips.
+>
 > Spec written before implementation. Every value here is a decision, not a suggestion. Where a value must be measured at runtime (font advance widths), the spec says how to measure it. The engine/frontend agent implements this file as written; if something proves impossible, change the smallest thing and note it in a comment at the top of the stylesheet.
 
 ## Overview
@@ -151,10 +165,10 @@ The interface is a *desk*, not an app: one object, one number, one timeline, one
 
 Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny. Things have weight: turns click into detents, numbers roll like an odometer, the playhead has inertia-free precision. Nothing glows, nothing floats, nothing sells.
 
-**What it must never look like:** a SaaS landing page; a crypto dashboard; a speedcubing timer; a three.js demo with a gradient sky. No purple or violet anywhere. No gradient text, no glassmorphism or backdrop blur, no neon edge glow, no emoji, no confetti, no rounded pill buttons, no card grids, no eyebrow/kicker labels above headings, no "AI sparkle" iconography, no drop-shadowed floating panels, no stock "space" starfields.
+**What it must never look like:** a SaaS landing page; a crypto dashboard; a speedcubing timer; a three.js demo with a gradient sky. Purple only as the one Lavender accent (Colors › revision 3), never as a gradient or glow. No gradient text, no glassmorphism or backdrop blur, no neon edge glow, no emoji, no confetti, no rounded pill buttons, no card grids, no eyebrow/kicker labels above headings, no "AI sparkle" iconography, no drop-shadowed floating panels, no stock "space" starfields.
 
 **Key Characteristics:**
-- Dark, warm-black ground; one lamp-lit cube is the only chromatic object on screen.
+- A flat Light ground by day (Paper) or a flat Dark ground by night (Night); the lit cube and one Lavender accent are the only colour on screen.
 - A fixed-width, zero-padded 20-digit catalogue number as the headline. Always 26 characters wide.
 - A 0–20 rail (God's number) that never changes length; unreachable moves are drawn as unexposed.
 - One signature motion, **The Build**: every new cube is twisted into existence from Solved, move by move, never cut or faded in.
@@ -163,7 +177,47 @@ Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny.
 
 ## Colors
 
-Restrained strategy, absolute: neutrals tinted warm-green like aged plate glass and emulsion; all chromatic colour is reserved for the six sticker colours. Dark only. Scene that forces it: a person in bed or at a desk at 2 AM with the lights off, phone brightness low; and Instagram Stories, where a lit object on near-black reads from across the room. There is no light theme.
+### Three colours, all solid (revision 3: supersedes the hex values, sweep, pool and grain below)
+The page uses exactly three colours, all flat. There are no gradients, no grain and no vignette.
+
+| Name | Hex | Paper | Night |
+|---|---|---|---|
+| **Light** | `#F3F1EC` | ground, surfaces | ink (text, lines) |
+| **Dark** | `#17161B` | ink (text, lines) | ground, surfaces |
+| **Lavender** | `#B8A4F4` | the accent | the accent |
+
+- **Greys are Light and Dark mixed, never new hues.** Paper: muted `#5D5C5E` (68% Dark), faint and edge `#908F8E` (45%), hairline `#D2D0CD` (15%), pressed `#E4E2DD` (7%). Night: muted `#ADABA9`, faint and edge `#7A7879`, hairline `#38373A`, pressed `#262529`.
+- **Lavender is a fill, never text on Light.** Its contrast on Light is about 1.9:1, so it only ever fills a shape, with Dark on top (about 8.6:1). It fills the primary button (Share), the play button, a selected segment, a switched-on toggle and text selection. Focus rings, the playhead and the field underline stay ink, so they keep full contrast.
+- **No gradient anywhere:** not on the page, not in the story image, and not behind the cube. The cube's own lighting and contact shadow give it depth. The cube body is Dark, and its outline is Light.
+- The six sticker colours are unchanged; they are the cube, not the interface.
+
+Restrained strategy: the interface is two neutrals and one accent; every other colour belongs to the six stickers.
+
+### Themes (revision 2)
+Two themes, one system. Tokens are CSS custom properties on `:root[data-theme="paper"]` and `:root[data-theme="night"]`; components use only the role names below, never hex.
+
+| Role (CSS var) | Paper | Night | Use |
+|---|---|---|---|
+| `--ground` | `#EFEBE3` | `#121310` | page ground |
+| `--ground-top` / `--ground-sweep` | `#F4F1EA` / `#E2DCCF` | `#121310` / `#0C0D0B` | the sweep (below) |
+| `--surface` | `#F8F6F1` | `#1A1B18` | drawers, sheets, popovers, menus, tooltips |
+| `--surface-pressed` | `#E9E4DA` | `#22231F` | press fill, toast |
+| `--hairline` | `#D6CFC2` | `#2E2F2A` | dividers, rail beyond depth (decorative) |
+| `--edge` | `#8A8478` (3.1:1) | `#6E6B62` (3.5:1) | field underline, button borders, chip outlines: every control boundary (WCAG 1.4.11) |
+| `--ink` | `#1A1916` (14.8:1) | `#ECE7DA` (15.1:1) | text, digits, playhead, focus ring, primary button fill |
+| `--ink-muted` | `#59554D` (6.2:1) | `#A39F93` (7.1:1) | secondary text, labels, placeholders |
+| `--ink-faint` | `#8A8478` (3.1:1) | `#6E6B62` (3.5:1) | leading zeros, tick indices only (decorative or redundant) |
+| `--on-ink` | `#F8F6F1` | `#121310` | text on a primary (ink-filled) button |
+| `--shadow-opacity` (WebGL ShadowMaterial) | 0.22 | 0.42 | cube floor shadow |
+
+- **Choosing:** `data-theme` = the stored preference (`sob.theme` in localStorage: `auto` | `paper` | `night`, default `auto`); `auto` follows `prefers-color-scheme` live. Set it in a blocking inline `<script>` in `<head>` before CSS paints (no flash). `<meta name="theme-color">` is updated to `--ground`. `color-scheme` follows the theme.
+- **Why Paper leads:** daytime readers, older eyes, glare, and colour-blind users all read ink on paper better; a black-bodied cube on a paper sweep reads like a product photograph, which stands out in a feed of dark Stories. **Why Night stays:** 2 AM, phones in OS dark mode. Both are crafted, neither is a fallback.
+- **The sweep (Paper):** `body { background: linear-gradient(180deg, var(--ground-top) 0%, var(--ground) 58%, var(--ground-sweep) 100%) }`: a photographer's seamless paper, lighter above, falling into a soft floor where the cube's shadow lands. Grain: the existing tile, `mix-blend-mode: multiply`, opacity 0.05.
+- **Night:** flat `--ground` plus one neutral pool, `radial-gradient(60% 50% at var(--pool-x) var(--pool-y), #1A1B17 0%, #121310 70%)`. No amber tint, no brown vignette, no second gradient. Grain overlay 0.04.
+- The 3D scene is unchanged across themes except `--shadow-opacity` and `toneMappingExposure` (Paper 1.05, Night 1.0). The canvas clears to alpha 0 so the CSS ground shows.
+- Sticker white (#ECE9DF) is close to Paper (#EFEBE3) but never touches it: the black cubie body always separates them. In 2D nets every cell carries a 1px inset `rgba(0,0,0,0.28)` edge.
+
+The names below (Emulsion, Plate Black, …) are the Night values; read "Emulsion" as `--ink`, "Plate Black" as `--ground`, "Sleeve" as `--surface`, "Hairline Strong" as `--edge` wherever older sections use them.
 
 ### Primary
 - **Emulsion** (#E8E3D6): all primary text, the coordinate digits, the playhead, focus rings, the pressed state of toggles. 14.9:1 on Plate Black. It is the "accent" of this system: the brightest non-sticker value on screen marks what is active.
@@ -307,6 +361,93 @@ Two columns: stage (cube) occupies the left 50%; register stacks in the right 50
 6. Drawers, sheets, toasts, tooltips and popovers are `position: fixed` overlays. Movement of the stage uses transforms only.
 7. Font fallbacks are metric-matched (Typography section). Target: CLS = 0.00 on a cold load of a shared URL.
 
+## Control System (revision 2: supersedes the control row, top bar, mobile rows and mode switch above)
+
+One rule decides where everything lives: **things that act on this cube sit with the cube; things that bring you a cube from elsewhere sit in the bar; things about the app sit behind Menu.** Four levels, each quieter than the last.
+
+| Level | What | Where | Visibility |
+|---|---|---|---|
+| L0 Object | cube (drag to orbit), number, "Spells" line, path rail | stage + register | always |
+| L1 Primary | the text field; **Share** (filled); **New cube** | register, bottom | always |
+| L2 This cube | **Change ▾**: Farthest · Reverse · Mirror | one disclosure next to New cube | on click/hover/focus |
+| L3 Tools & app | Find my cube · Patterns (drawers); Sound; About; Keys; Settings (theme, sticker letters, single-key shortcuts) | desktop: top bar · mobile: Menu sheet | on demand |
+
+### Labels (plain words; the maths words live in descriptions and About)
+| id | Old face | New face | Description (menu row / tooltip) | Key |
+|---|---|---|---|---|
+| `#another` | Another | **New cube** | A cube from anywhere in the archive. | R |
+| `#change-btn` (new) | – | **Change ▾** | Make a related cube from this one. | – |
+| `#antipode` | Antipode | **Farthest** | A cube 20 turns from solved, as scrambled as a cube can be. Mathematicians call it an antipode. | A |
+| `#inverse` | Inverse S⁻¹ | **Reverse** (pressed: **Reversed ✓**) | The cube that undoes this one: its turns, played backwards. | I |
+| `#twin` | Twin 01 / 48 | **Mirror** `1 of 48` | The same cube turned or seen in a mirror. 48 views, each with its own number. | S, ⇧S |
+| `#lookup-btn` | Look up | **Find my cube** | Paint the cube in your hands, or type its moves, to get its number. | L |
+| `#pattern-btn` | Pattern | **Patterns** | Paint a few stickers and find every cube that wears them. | P |
+| `#share-btn` | Share | **Share** | Send this exact cube, as a link or a Story image. | C |
+| `#sound` | Sound off / Sound: clicks / Sound: tune / Silent | **Sound: Off** / **Sound: Clicks** / **Sound: Tune** | Off, a click per turn, or a note per turn. | M |
+| depth label | Path 17 / 20 · Depth 20 / 20 | `17 turns from solved` · antipode: `20 turns · the farthest` · Solved: `Solved` | A way home in 17 turns. No cube needs more than 20. | – |
+| `#ink-label` | Reads | **Spells** · sealed: **Sealed** | This number spells these letters. Most numbers spell nonsense. | – |
+| field label (new, visible) | – | `Make a cube from words` (Label style, above the field) | – | / |
+| field placeholder | Type a name, a date, anything… | `Type a name…` (colour `--ink-muted`) | – | – |
+
+Buttons use sentence case, Source Serif 4 600, **15px**, tracking 0.01em (no small caps on controls: they read as shouting jargon to older and non-native readers). Small caps stay for data labels only (`Cube №`, `Spells`).
+
+### Desktop (≥ 1024 px wide), reference 1440 × 900
+```
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Scrambles of Babel              Find my cube   Patterns   Sound: Off   About   ? │ 56px bar, 32px margins
+│                                                                               │
+│                                   ▣ cube                                      │
+│                                                                               │
+│            CUBE №                                    17 turns from solved     │ register: width min(760px, 100vw − 64px), centred
+│            31,904,812,004,192,881,029                                         │
+│            SPELLS “qx'vbn ,ozt!a”                                             │
+│            ▶  0 1 2 … 20  ─────────■──────── · · ·                            │ play button 44×44 hit, rail starts at x = 48px
+│            MAKE A CUBE FROM WORDS                                             │ 16px label
+│            Type a name…_______________________________________  Spells it · 4/13 │ field 52px, full register width
+│            [ New cube ] [ Change ▾ ]                              [ Share ]   │ action row 44px
+└───────────────────────────────────────────────────────────────────────────────┘ 32px + safe area
+```
+- **Register stack (bottom up):** 32px margin · action row 44 · 12 gap · field 52 · 4 gap · field label 16 · 20 gap · rail 64 · 12 gap · spells line 24 · 8 gap · coordinate · 8 gap · label row 20. The field and action row are never wider than the register; nothing in the register extends past its edges at any width ≥ 1024.
+- **Top bar (right cluster, 24px apart, text buttons 15px sentence case, `--ink-muted`, hover `--ink` + underline draw 160ms):** `Find my cube` `Patterns` `Sound: Off` `About` `?` (the `?` opens Keys; 44×44 hit area). The total `43,252,003,274,489,856,000 cubes` moves into About; the bar never shows the intro and the total at once.
+- **Field:** full register width, 52px tall, 18px Source Serif 4 (Inscription text in Martian Mono 18px as before), 1px `--edge` underline (2px `--ink` on focus). Right end, inside the field, the live status in 13px `--ink-muted`: empty → nothing; readable → `Spells it · 4/13`; sealed → `Sealed`; plus `↵` 13px faint when typing. Under the field (reserved 18px helper line, Voice 13px): readable → *Anyone who looks this cube up can read it.* `Keep it secret` (text button: forces sealing for this text, URL `#seed=`); sealed → *Only someone who knows the words can find this cube.* For a `#seed=` load the text is masked with `Show` (spec above).
+- **Action row:** left `New cube` (secondary), `Change ▾` (secondary, 8px gap); right `Share` (primary). Secondary: 44px, 1px `--edge` border, 2px radius, `--ink` text 15px, 16px side padding; hover fill `--surface-pressed` 120ms; press translateY(1px) 60ms. Primary: fill `--ink`, text `--on-ink`, border `--ink`; hover opacity 0.88; press translateY(1px).
+- **Change ▾ menu:** a disclosure (`button aria-expanded aria-controls="change-menu"`), panel `#change-menu` anchored 8px above the button, width 320px, `--surface`, 1px `--hairline`, 2px radius, drawer ambient shadow, 6px padding. Three rows, each 60px: title 15px `--ink` + description 13px `--ink-muted` (the descriptions in the table above, shortened to one line at 320px: Farthest *20 turns from solved, as scrambled as it gets.* · Reverse *The cube that undoes this one.* · Mirror *Turned or reflected; 48 views.*) and the key hint (Figure 11px `--ink-faint`) right-aligned. The Mirror row has `‹` `›` 44×44 buttons and `1 of 48` between them; clicking the row title steps forward. Reverse shows `✓` when on.
+  - Opens on click, Enter, Space or ArrowDown; on pointer hover after 150ms intent delay (pointer: fine only); closes 300ms after the pointer leaves both button and panel, on Esc (focus returns to `#change-btn`), on outside pointerdown, and after a row is chosen (except Mirror ‹ ›, which keep it open). Arrow keys move between rows. Enter 160ms opacity + 6px rise; exit 120ms.
+  - Keyboard shortcuts A, I, S work without opening it.
+- **Tooltips:** only on L1–L3 controls whose description is not already visible. 400ms hover delay (pointer: fine), immediate on keyboard focus, hidden on pointerdown and on scroll; one sentence + key chip; positioned above, flipped below if it would cover the number or leave the viewport; never over the rail while the rail is being dragged. Never on touch.
+- **Drawers open:** the field, helper line and action row fade to opacity 0 and become `inert` (160ms); the number, spells line and rail stay, translated so the register's right edge is ≤ `100vw − 420px − 32px` (shrink the register width, re-measure `--coord-size`). Nothing is ever hidden under a drawer while interactive.
+
+### Mobile portrait (< 700 px), reference 390 × 844 and 375 × 812, minimum 320 × 568
+```
+┌──────────────────────────────┐
+│ Scrambles of Babel      Menu │ 48px bar; Menu is 44×44
+│                              │
+│              ▣               │ stage = space left above the register (no minimum that can overlap)
+│ CUBE №     17 turns from solved │
+│ 31,904,812,004               │
+│ 192,881,029                  │
+│ SPELLS “qx'vbn ,ozt!a”       │ one line, ellipsis
+│ ▶ ──────────■────── · · ·    │ rail: ticks 0 5 10 15 20 only
+│      Move 12 of 17 · F2      │ one readout line replaces the 20 per-segment labels
+│ Type a name…        Spells it │ 48px field, 17px text (no iOS zoom)
+│ [New cube] [Change ▾] [Share]│ three equal 48px buttons, 8px gaps, thumb zone
+└──────────────────────────────┘ 16px + safe area
+```
+- **Menu sheet** (`#menu-sheet`, bottom sheet, auto height, rows 56px): `Find my cube` · `Patterns` · `Sound` (segmented Off / Clicks / Tune) · `Vibration` (on/off, Android only) · `Theme` (Auto / Paper / Night) · `Sticker letters` (on/off) · `About`. Desktop shows the same Settings rows in a `Settings` popover reached from About's footer and from Keys.
+- **Change ▾** on mobile opens a bottom sheet with the same three rows (64px each, descriptions visible). Mirror ‹ › stay in the sheet.
+- No intro or toast may cover the cube, the number or the rail (toasts replace the bar's contents; the first-visit line sits in the helper line under the field).
+- If the space above the register is under 220px (e.g. 320 × 568), the coordinate shrinks (`--coord-size` min 30px) before the cube does; the cube's diagonal is `min(0.78 × vw, available × 0.86)` with **no minimum**, so the two can never overlap.
+
+### Phone landscape (height < 500 px)
+Stage left 50%, register right 50% from `top: 56px` to the bottom; the register scrolls internally if it must (`overflow-y: auto`); action row is the three buttons; the top bar right cluster collapses to `Menu`. Nothing overlaps the bar; every button is on screen.
+
+### History and the field
+- Every user-initiated new cube (New cube, Farthest, Reverse, Mirror, Open this cube, pattern match, typing that rests 1.5s or Enter) does `history.pushState`; rail scrubbing and keystrokes use `replaceState`. Browser Back returns to the previous cube (and its field text).
+- When the cube changes by anything other than the field, the field empties and its status clears, so it never claims a cube it did not make.
+
+### Colour without colour
+`Sticker letters` (Settings; default off; also turned on automatically for `prefers-contrast: more`): each sticker in 3D and in every net shows its face letter (W Y G B R O for colours, centred, Martian Mono 500, 34% of the sticker, `rgba(0,0,0,0.55)` on light stickers and `rgba(255,255,255,0.7)` on blue/red/green). Palette chips always read `White`, `Red`, `Green`, `Yellow`, `Orange`, `Blue` (12px under the swatch; the face letter U R F D L B only in their tooltip). Net cells have `aria-label="Up face, row 1, column 2: red"` (unpainted: `unknown`).
+
 ## Elevation & Depth
 
 The DOM is flat. Depth belongs to the 3D scene and to light, not to UI chrome. There are no box-shadows on buttons, inputs or cards. Drawers are distinguished by a tonal step (Sleeve on Plate Black) and a 1px Hairline edge; the only DOM shadow in the system is on the drawer/sheet, a single dark ambient one so it separates from the lit cube:
@@ -314,7 +455,7 @@ The DOM is flat. Depth belongs to the 3D scene and to light, not to UI chrome. T
 - **Drawer ambient** (`box-shadow: -24px 0 48px -16px rgba(0, 0, 0, 0.55)`; mobile sheet: `0 -24px 48px -16px rgba(0, 0, 0, 0.55)`): drawers and the share popover only.
 
 ### Background treatment (behind the canvas, CSS)
-- `body` background: `radial-gradient(70% 60% at 50% 46%, #1A1B17 0%, #0D0E0C 62%, #080907 100%)`. The ellipse centre tracks the cube's on-screen position (update the CSS var with the camera view offset).
+- *(Revision 2: replaced by Colors › Themes: the Paper sweep and the flat Night pool. The pool centre still tracks the cube via `--pool-x/--pool-y`.)*
 - **Grain:** a fixed full-viewport overlay above the canvas and below the DOM text: an SVG `feTurbulence` (`baseFrequency 0.9`, `numOctaves 2`, `stitchTiles stitch`) rendered once to a 256×256 PNG data URI and tiled, `opacity: 0.06`, `mix-blend-mode: overlay`, `pointer-events: none`. Static; it re-seeds (new offset) only at the moment a new cube finishes building, so each plate has its own grain.
 - No fog in the 3D scene. No starfield, no particles.
 
@@ -461,7 +602,7 @@ If WebGL2 is unavailable, render the current cube as the static 2D net (net pain
 - **Don't** fade or cut between cubes; don't auto-play turns while idle; don't loop playback.
 - **Don't** let the user turn individual faces by dragging the 3D cube: this is a record you consult, not a puzzle you solve. Dragging orbits.
 - **Don't** colour errors red. Errors are calm italic sentences, optionally with a dotted underline on the offending token or a 2px Emulsion outline on the offending stickers.
-- **Don't** add a light theme, a loading spinner, or a splash screen.
+- **Don't** add a third theme, a loading spinner, or a splash screen.
 
 ---
 
@@ -583,7 +724,7 @@ The inscription line never cross-fades; its letters are *found*. On every cube c
 ## Sound & Haptics
 
 ### Sound
-**Off by default.** Toggle in the top bar (`Sound off` / `Sound on`; key M). State lives only in memory for the session. The AudioContext is created on the first user gesture after the toggle is turned on. Master gain 0.5, through a `DynamicsCompressorNode` (threshold −18dB, ratio 4) to keep stacked clicks from clipping. All cues are synthesized; no audio files.
+**Off by default.** Three states, `Sound: Off` → `Sound: Clicks` → `Sound: Tune` (key M cycles; the top-bar button cycles on desktop; the Menu sheet shows them as a segmented control). Vibration is a separate on/off in Settings (Android only), not a sound state. The choice is remembered in `localStorage` as `sob.sound` (a preference, not a cube; the archive still stores nothing). The AudioContext is created on the first user gesture after the toggle is turned on. Master gain 0.5, through a `DynamicsCompressorNode` (threshold −18dB, ratio 4) to keep stacked clicks from clipping. All cues are synthesized; no audio files.
 
 | Cue | When | Synthesis |
 |---|---|---|

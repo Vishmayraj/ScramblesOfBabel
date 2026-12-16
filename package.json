@@ -11,6 +11,7 @@
     "engine": "node scripts/build-engine.mjs"
   },
   "dependencies": {
+    "qrcode-generator": "^1.4.4",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -1,17 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0D0E0C">
-  <meta name="color-scheme" content="dark">
+  <script>
+    // Theme before first paint (DESIGN.md › Themes): no flash of the wrong theme.
+    (function () {
+      var pref = 'auto';
+      try { pref = localStorage.getItem('sob.theme') || 'auto'; } catch (e) {}
+      var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+      var t = pref === 'auto' ? (dark ? 'night' : 'paper') : pref;
+      document.documentElement.dataset.theme = t;
+      var letters = '0';
+      try { letters = localStorage.getItem('sob.letters') || (matchMedia('(prefers-contrast: more)').matches ? '1' : '0'); } catch (e) {}
+      document.documentElement.dataset.letters = letters === '1' ? 'on' : 'off';
+    })();
+  </script>
+  <meta name="theme-color" content="#F3F1EC">
   <title>Scrambles of Babel</title>
-  <meta name="description" content="Every one of the 43,252,003,274,489,856,000 Rubik's Cube arrangements, each at a permanent address. Nothing is stored; everything is found.">
+  <meta name="description" content="Every one of the 43,252,003,274,489,856,000 ways to arrange a Rubik's Cube has a permanent number. Type a name to find its cube.">
   <meta property="og:title" content="Scrambles of Babel">
-  <meta property="og:description" content="Every one of the 43,252,003,274,489,856,000 Rubik's Cube arrangements, each at a permanent address. Nothing is stored; everything is found.">
-  <meta property="og:image" content="og.png">
+  <meta property="og:description" content="Every arrangement of a Rubik's Cube has a permanent number. Type a name to find its cube.">
+  <meta property="og:url" content="https://vishmayraj.github.io/ScramblesOfBabel/">
+  <meta property="og:image" content="https://vishmayraj.github.io/ScramblesOfBabel/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/styles.css">
@@ -19,179 +35,219 @@
 <body>
   <a class="skip" href="#field">Skip to the controls</a>
   <canvas id="stage" role="img" aria-label="A Rubik's Cube"></canvas>
-  <div class="grain" aria-hidden="true"></div>
 
   <header class="topbar">
-    <button class="wordmark" id="wordmark" type="button" aria-label="Scrambles of Babel. About">Scrambles of Babel</button>
-    <p class="intro" id="intro" hidden>Every arrangement of a Rubik's Cube has a permanent address. You have been handed one.</p>
-    <div class="topbar-right">
-      <span class="total"><span class="fig">43,252,003,274,489,856,000</span> <i>cubes</i></span>
-      <button class="textbtn" id="sound" type="button" data-tip="Off, clicks, or tune: each cube plays its own melody as it turns." data-key="M">Sound off</button>
-      <button class="textbtn" id="about-btn" type="button">About</button>
-      <button class="textbtn mobile-only" id="share-top" type="button">Share</button>
-    </div>
+    <h1 class="wordmark-h"><button class="wordmark" id="wordmark" type="button" aria-label="Scrambles of Babel. About">Scrambles of Babel</button></h1>
+    <nav class="topbar-right" aria-label="Tools">
+      <button class="textbtn bar-tool" id="lookup-btn" type="button" data-tip="Paint the cube in your hands, or type its moves, to get its number." data-key="L">Find my cube</button>
+      <button class="textbtn bar-tool" id="pattern-btn" type="button" data-tip="Paint a few stickers and find every cube that wears them." data-key="P">Patterns</button>
+      <button class="textbtn bar-tool" id="sound" type="button" data-tip="Off, a click per turn, or a note per turn." data-key="M" aria-label="Sound: Off. Change sound">Sound: Off</button>
+      <button class="textbtn bar-tool" id="about-btn" type="button">About</button>
+      <button class="textbtn bar-tool keyq" id="keys-top" type="button" aria-label="Keyboard keys" data-tip="Keyboard keys" data-key="?">?</button>
+      <button class="textbtn menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="drawer-menu">Menu</button>
+    </nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </header>
 
   <main class="register" id="register">
     <div class="label-row">
       <span class="label">Cube №</span>
-      <span class="depth" id="depth" data-tip="">
-        <span class="label" id="depth-label">Path</span>
-        <span class="fig"><span id="depth-n">&#8199;·</span> <span class="muted">/ 20</span></span>
-      </span>
+      <span class="depth" id="depth" data-tip=""><span class="fig" id="depth-text">&#8199;</span></span>
     </div>
-    <div class="coordinate" id="coordinate" tabindex="0" data-tip="This cube's permanent address. It was here before you arrived."></div>
+    <div class="coordinate" id="coordinate" tabindex="0" role="img" aria-label="Cube number" data-tip="This cube's permanent number. It was here before you arrived."></div>
     <div class="inscription-line" id="inscription-line">
-      <span class="label" id="ink-label">Reads</span>
+      <span class="label" id="ink-label">Spells</span>
       <button class="ink" id="ink" type="button"></button>
     </div>
 
-    <div class="rail" id="rail" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" aria-label="Path from Solved to this cube" data-tip="Drag toward Solved to watch it come undone." data-key="← →">
-      <div class="rail-ticks" id="rail-ticks"></div>
-      <svg class="rail-svg" id="rail-svg" preserveAspectRatio="none"></svg>
-      <div class="rail-labels" id="rail-labels"></div>
-      <div class="playhead" id="playhead"><span class="readout" id="readout"></span></div>
+    <div class="rail-row">
+      <button class="play" id="play" type="button" aria-label="Play the way home" data-tip="Play the turns, from solved to this cube." data-key="Space"><span class="play-icon" aria-hidden="true"></span></button>
+      <div class="rail" id="rail" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" aria-label="Turns from solved to this cube" data-tip="Drag toward solved to watch it come undone." data-key="← →">
+        <div class="rail-ticks" id="rail-ticks"></div>
+        <svg class="rail-svg" id="rail-svg" preserveAspectRatio="none"></svg>
+        <div class="rail-labels" id="rail-labels"></div>
+        <div class="playhead" id="playhead"><span class="readout" id="readout"></span></div>
+      </div>
     </div>
+    <div class="rail-readout fig" id="rail-readout" aria-hidden="true"></div>
 
     <div class="controls">
-      <div class="field-wrap">
-        <div class="field" id="field-box">
-          <input id="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="mode-status" placeholder="Type a name, a date, anything…" aria-label="Type something to find its cube">
-        </div>
-        <div class="mode-row">
-          <span class="mode-status" id="mode-status" aria-live="polite"></span>
-        </div>
+      <label class="label field-label" id="field-label" for="field">Make a cube from words</label>
+      <div class="field" id="field-box">
+        <input id="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="field-help mode-status" placeholder="Type a name…">
+        <span class="field-status" id="mode-status" aria-live="polite"></span>
+        <button class="textbtn show-btn" id="show-btn" type="button" hidden>Show</button>
       </div>
-      <div class="buttons">
-        <div class="group">
-          <button class="btn" id="another" type="button" data-tip="A cube pulled from anywhere in the archive." data-key="R">Another</button>
-          <button class="btn" id="antipode" type="button" data-tip="A random cube twenty turns from Solved, as far as the archive goes." data-key="A">Antipode</button>
-          <button class="btn" id="inverse" type="button" aria-pressed="false" data-tip="The cube that undoes this one." data-key="I">Inverse <span class="fig sup">S⁻¹</span></button>
-          <button class="btn" id="twin" type="button" data-tip="This cube seen through one of its 48 symmetries." data-key="S">Twin <span class="fig" id="twin-n">01 / 48</span></button>
+      <p class="field-help" id="field-help"></p>
+      <div class="actions">
+        <button class="btn" id="another" type="button" data-tip="A cube from anywhere in the archive." data-key="R">New cube</button>
+        <div class="change-wrap" id="change-wrap">
+          <button class="btn" id="change-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="change-menu">Change <span class="caret" aria-hidden="true">▾</span></button>
+          <div class="menu" id="change-menu" role="menu" aria-label="Change this cube" hidden>
+            <button class="menu-row" id="antipode" role="menuitem" type="button"><span class="mr-t">Farthest</span><span class="mr-d">20 turns from solved, as scrambled as it gets.</span><kbd class="fig">A</kbd></button>
+            <button class="menu-row" id="inverse" role="menuitemcheckbox" aria-checked="false" type="button"><span class="mr-t">Reverse <span class="check" aria-hidden="true">✓</span></span><span class="mr-d">The cube that undoes this one.</span><kbd class="fig">I</kbd></button>
+            <div class="menu-row mirror" role="group" aria-label="Mirror">
+              <button class="mr-main" id="twin" role="menuitem" type="button"><span class="mr-t">Mirror</span><span class="mr-d" id="twin-desc">Turned or reflected; 48 views.</span></button>
+              <button class="mr-step" id="twin-prev" type="button" aria-label="Previous view">‹</button>
+              <span class="fig mr-n" id="twin-n">1 of 48</span>
+              <button class="mr-step" id="twin-next" type="button" aria-label="Next view">›</button>
+            </div>
+          </div>
         </div>
-        <div class="group">
-          <button class="btn" id="lookup-btn" type="button" data-tip="Find the address of a cube you are holding." data-key="L">Look up</button>
-          <button class="btn" id="pattern-btn" type="button" data-tip="Paint a few stickers; find cubes that wear them." data-key="P">Pattern</button>
-        </div>
-        <div class="group">
-          <button class="btn desktop-only" id="share-btn" type="button" data-tip="Copy a link to exactly this cube." data-key="C">Share</button>
-          <button class="btn mobile-only" id="sound-m" type="button">Sound</button>
-        </div>
+        <span class="spacer"></span>
+        <button class="btn primary" id="share-btn" type="button" data-tip="Send this exact cube, as a link or a Story image." data-key="C">Share</button>
       </div>
     </div>
   </main>
 
   <!-- Drawers -->
-  <aside class="drawer" id="drawer-lookup" aria-label="Look up a cube" hidden>
-    <div class="drawer-head"><h2 class="label">Look up a cube</h2><button class="textbtn close" type="button">Close</button></div>
-    <div class="sheet-summary fig" aria-hidden="true"></div>
-    <div class="segmented" role="tablist">
-      <button role="tab" id="lk-moves-tab" aria-selected="true" type="button">By moves</button>
-      <button role="tab" id="lk-stickers-tab" aria-selected="false" type="button">By stickers</button>
-    </div>
-    <section id="lk-moves">
-      <p class="voice muted">Faces U D L R F B. Add ′ for counter-clockwise, 2 for a half turn.</p>
-      <textarea id="moves-input" rows="3" spellcheck="false" autocomplete="off" aria-label="Move sequence" placeholder="R U R′ U′"></textarea>
-      <p class="status voice" id="moves-status" aria-live="polite">&nbsp;</p>
-    </section>
-    <section id="lk-stickers" hidden>
-      <p class="voice muted">Hold your cube with white on top and green facing you. Paint what you see.</p>
-      <div class="net-host" id="lk-net"></div>
-      <div class="net-tools"><button class="textbtn" id="lk-clear" type="button">Clear</button><button class="textbtn" id="lk-current" type="button">Use current cube</button></div>
-      <p class="status voice" id="stickers-status" aria-live="polite">&nbsp;</p>
-    </section>
-    <div class="reveal" id="reveal">
-      <p class="voice faint reveal-empty">The address appears when the cube is complete.</p>
-      <div class="reveal-body" hidden>
-        <span class="label">Cube №</span>
-        <div class="fig reveal-coord" id="reveal-coord"></div>
-        <div class="fig reveal-depth" id="reveal-depth"></div>
-        <span class="label">Reads</span>
-        <div class="reveal-ink" id="reveal-ink"></div>
-        <p class="voice muted small">Short words read back. Longer ones stay sealed.</p>
-        <button class="textbtn" id="guess-btn" type="button">Guess the phrase</button>
-        <div class="guess" id="guess" hidden>
-          <input id="guess-input" type="text" autocomplete="off" spellcheck="false" placeholder="Test a guess.">
-          <p class="status voice" id="guess-status" aria-live="polite">&nbsp;</p>
+  <aside class="drawer" id="drawer-lookup" aria-label="Find my cube" hidden>
+    <div class="drawer-scroll">
+      <div class="drawer-head"><h2 class="label" tabindex="-1">Find my cube</h2><button class="textbtn close" type="button">Close</button></div>
+      <div class="segmented" role="tablist">
+        <button role="tab" id="lk-stickers-tab" aria-selected="true" type="button">Paint it</button>
+        <button role="tab" id="lk-moves-tab" aria-selected="false" type="button">Type its moves</button>
+      </div>
+      <section id="lk-stickers">
+        <p class="voice muted" id="lk-guide">Hold your cube with white on top and green facing you. Paint what you see; the cube turns to show each face.</p>
+        <div class="net-host" id="lk-net"></div>
+        <div class="net-tools"><button class="textbtn" id="lk-clear" type="button">Clear</button><button class="textbtn" id="lk-current" type="button">Start from the cube on screen</button></div>
+        <p class="status voice" id="stickers-status" aria-live="polite">&nbsp;</p>
+      </section>
+      <section id="lk-moves" hidden>
+        <p class="voice muted">Face turns U D L R F B. Add ′ for anticlockwise, 2 for a half turn. Brackets repeat: (R U)2.</p>
+        <textarea id="moves-input" rows="3" spellcheck="false" autocomplete="off" aria-label="Move sequence" placeholder="R U R′ U′"></textarea>
+        <p class="status voice" id="moves-status" aria-live="polite">&nbsp;</p>
+      </section>
+      <div class="reveal" id="reveal">
+        <p class="voice faint reveal-empty">The number appears when the cube is complete.</p>
+        <div class="reveal-body" hidden>
+          <span class="label">Cube №</span>
+          <div class="fig reveal-coord" id="reveal-coord"></div>
+          <div class="fig reveal-depth" id="reveal-depth"></div>
+          <span class="label">Spells</span>
+          <div class="reveal-ink" id="reveal-ink"></div>
+          <button class="textbtn" id="guess-btn" type="button">Guess sealed words</button>
+          <div class="guess" id="guess" hidden>
+            <input id="guess-input" type="text" autocomplete="off" spellcheck="false" placeholder="Test a guess, then Enter" aria-label="Guess the sealed words">
+            <p class="status voice" id="guess-status" aria-live="polite">&nbsp;</p>
+          </div>
         </div>
       </div>
     </div>
-    <button class="btn wide" id="open-cube" type="button" disabled>Open this cube</button>
+    <div class="drawer-foot"><button class="btn primary wide" id="open-cube" type="button" disabled>Open this cube</button></div>
   </aside>
 
-  <aside class="drawer" id="drawer-pattern" aria-label="Search by pattern" hidden>
-    <div class="drawer-head"><h2 class="label">Search by pattern</h2><button class="textbtn close" type="button">Close</button></div>
-    <div class="sheet-summary fig" aria-hidden="true"></div>
-    <div class="net-host" id="pt-net"></div>
-    <div class="net-tools"><button class="textbtn" id="pt-clear" type="button">Clear</button><button class="textbtn" id="pt-current" type="button">Use current cube</button></div>
-    <p class="status voice" id="pattern-status" aria-live="polite">Nothing painted yet. Every cube matches an empty pattern. Try a cross on top.</p>
-    <p class="fig pattern-count" id="pattern-count">&nbsp;</p>
-    <button class="btn wide" id="find-match" type="button">Find a match</button>
-    <div class="stepper" id="stepper" hidden>
-      <button class="textbtn" id="pt-prev" type="button">‹ Earlier</button>
-      <span class="fig" id="pt-index">Match 000001</span>
-      <button class="textbtn" id="pt-next" type="button">Later ›</button>
+  <aside class="drawer" id="drawer-pattern" aria-label="Patterns" hidden>
+    <div class="drawer-scroll">
+      <div class="drawer-head"><h2 class="label" tabindex="-1">Patterns</h2><button class="textbtn close" type="button">Close</button></div>
+      <p class="voice muted">Paint only the stickers you care about. Every cube wearing them is counted.</p>
+      <div class="net-host" id="pt-net"></div>
+      <div class="net-tools"><button class="textbtn" id="pt-clear" type="button">Clear</button><button class="textbtn" id="pt-current" type="button">Start from the cube on screen</button></div>
+      <p class="status voice" id="pattern-status" aria-live="polite">Nothing painted yet. Try a cross on top.</p>
+      <p class="fig pattern-count" id="pattern-count">&nbsp;</p>
+      <div class="stepper" id="stepper" hidden>
+        <button class="textbtn" id="pt-prev" type="button">‹ Earlier</button>
+        <span class="fig" id="pt-index"></span>
+        <button class="textbtn" id="pt-next" type="button">Later ›</button>
+      </div>
+      <p class="fig pattern-addr" id="pattern-addr">&nbsp;</p>
     </div>
-    <p class="fig pattern-addr" id="pattern-addr">&nbsp;</p>
+    <div class="drawer-foot"><button class="btn primary wide" id="find-match" type="button">Show a cube that matches</button></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-menu" aria-label="Menu" hidden>
+    <div class="drawer-scroll">
+      <div class="drawer-head"><h2 class="label" tabindex="-1" id="menu-title">Menu</h2><button class="textbtn close" type="button">Close</button></div>
+      <div class="menu-tools">
+        <button class="menu-link" id="m-lookup" type="button"><b>Find my cube</b><span>Paint the cube in your hands to get its number.</span></button>
+        <button class="menu-link" id="m-pattern" type="button"><b>Patterns</b><span>Find every cube that wears a few stickers.</span></button>
+        <button class="menu-link" id="m-about" type="button"><b>About</b><span>What this is, and how the numbers work.</span></button>
+      </div>
+      <div class="setting"><span class="setting-name">Sound</span>
+        <div class="segmented small" role="radiogroup" aria-label="Sound" id="set-sound">
+          <button role="radio" data-v="touch" type="button">Off</button><button role="radio" data-v="both" type="button">Clicks</button><button role="radio" data-v="tune" type="button">Tune</button>
+        </div></div>
+      <div class="setting"><span class="setting-name">Theme</span>
+        <div class="segmented small" role="radiogroup" aria-label="Theme" id="set-theme">
+          <button role="radio" data-v="auto" type="button">Auto</button><button role="radio" data-v="paper" type="button">Paper</button><button role="radio" data-v="night" type="button">Night</button>
+        </div></div>
+      <label class="setting"><span class="setting-name">Sticker letters<small>W R G Y O B on every sticker, for telling colours apart.</small></span><input type="checkbox" class="toggle" id="set-letters"></label>
+      <label class="setting"><span class="setting-name">Single-key shortcuts<small>R, A, I, S, L, P, C, M. Turn off if they get in the way.</small></span><input type="checkbox" class="toggle" id="set-keys" checked></label>
+      <label class="setting" id="set-vibe-row"><span class="setting-name">Vibration</span><input type="checkbox" class="toggle" id="set-vibe" checked></label>
+    </div>
   </aside>
 
   <aside class="drawer" id="drawer-about" aria-label="About" hidden>
-    <div class="drawer-head"><h2 class="label">About the archive</h2><button class="textbtn close" type="button">Close</button></div>
-    <div class="about body">
-      <div class="about-hero" style="--i:0">
-        <div class="fig about-total" id="about-total">43,252,003,274,489,856,000</div>
-        <p class="voice">ways to arrange a Rubik's Cube. Every one has a number, and every number is a cube.</p>
+    <div class="drawer-scroll">
+      <div class="drawer-head"><h2 class="label" tabindex="-1">About the archive</h2><button class="textbtn close" type="button">Close</button></div>
+      <div class="about body">
+        <div class="about-hero" style="--i:0">
+          <div class="fig about-total" id="about-total">43,252,003,274,489,856,000</div>
+          <p class="voice">ways to arrange a Rubik's Cube. Every one has a number, and every number is a cube.</p>
+        </div>
+        <ol class="about-steps">
+          <li style="--i:1"><span class="fig step-n">01</span><div><b>Each cube has a number.</b> Solved is Cube №0. Nothing is stored anywhere: the number becomes the cube, and the cube the number, by arithmetic on your device.</div></li>
+          <li style="--i:2"><span class="fig step-n">02</span><div><b>Each cube has a way home.</b> Never more than twenty turns. Press play, or drag the line under the number, to watch it come undone.</div></li>
+          <li style="--i:3"><span class="fig step-n">03</span><div><b>Words become cubes.</b> Short words are spelled into the number, and anyone who finds that cube can read them. Longer ones are sealed: the cube can be found from the words, never the words from the cube.</div></li>
+          <li style="--i:4"><span class="fig step-n">04</span><div><b>It works backwards too.</b> Paint the cube in your hands and it gives up its number. It was always there.</div></li>
+        </ol>
+        <details class="about-more" style="--i:5">
+          <summary class="label">What the buttons mean</summary>
+          <dl class="glossary">
+            <dt>New cube</dt><dd>Any cube, picked at random from all of them.</dd>
+            <dt>Farthest</dt><dd>A cube that needs all 20 turns to solve. Mathematicians call these antipodes.</dd>
+            <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
+            <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, each its own cube with its own number.</dd>
+            <dt>Spells</dt><dd>Every number up to about 38 quintillion spells up to 13 letters. Most of it is nonsense, as in any honest library.</dd>
+          </dl>
+        </details>
+        <details class="about-more" style="--i:6">
+          <summary class="label">How the numbers work</summary>
+          <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
+          <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. Farthest cubes are published positions proven to need all twenty turns.</p>
+        </details>
+        <p class="voice muted about-coda" style="--i:7">By this art you may contemplate the variation of the 54 stickers.</p>
+        <div class="about-foot" style="--i:8">
+          <button class="textbtn" id="keys-btn" type="button">Keys</button>
+          <button class="textbtn" id="settings-btn" type="button">Settings</button>
+          <button class="textbtn" id="describe" type="button">Describe all faces</button>
+        </div>
+        <p class="small voice muted" id="describe-out" aria-live="polite"></p>
       </div>
-      <ol class="about-steps">
-        <li style="--i:1"><span class="fig step-n">01</span><div><b>Each cube has an address.</b> Solved is Cube №0. Nothing is stored anywhere: the number becomes the cube, and the cube the number, by arithmetic on your device.</div></li>
-        <li style="--i:2"><span class="fig step-n">02</span><div><b>Each cube has a way home.</b> Never more than twenty turns. Drag the line under the number to watch it come undone.</div></li>
-        <li style="--i:3"><span class="fig step-n">03</span><div><b>Words become cubes.</b> Short words are written into the number, and anyone who holds that cube can read them back. Longer ones are sealed: the cube can be found from the words, never the words from the cube.</div></li>
-        <li style="--i:4"><span class="fig step-n">04</span><div><b>The archive works backwards too.</b> Paint the cube in your hands and it gives up its address. It was always there.</div></li>
-      </ol>
-      <details class="about-more" style="--i:5">
-        <summary class="label">How the numbers work</summary>
-        <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
-        <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. Antipodes are published positions proven to need all twenty turns.</p>
-      </details>
-      <p class="voice muted about-coda" style="--i:6">By this art you may contemplate the variation of the 54 stickers.</p>
-      <div class="about-foot" style="--i:7">
-        <button class="textbtn" id="keys-btn" type="button">Keys</button>
-        <button class="textbtn" id="describe" type="button">Describe all faces</button>
-      </div>
-      <p class="small voice muted" id="describe-out" aria-live="polite"></p>
     </div>
   </aside>
 
   <aside class="drawer" id="drawer-keys" aria-label="Keys" hidden>
-    <div class="drawer-head"><h2 class="label">Keys</h2><button class="textbtn close" type="button">Close</button></div>
-    <table class="keys">
-      <tr><td class="fig">← →</td><td>step one move along the rail</td></tr>
-      <tr><td class="fig">Home End</td><td>jump to Solved / this cube</td></tr>
-      <tr><td class="fig">Space</td><td>play / pause along the rail</td></tr>
-      <tr><td class="fig">/</td><td>focus the text field</td></tr>
-      <tr><td class="fig">R</td><td>another cube</td></tr>
-      <tr><td class="fig">A</td><td>antipode</td></tr>
-      <tr><td class="fig">I</td><td>inverse</td></tr>
-      <tr><td class="fig">S ⇧S</td><td>next / previous twin</td></tr>
-      <tr><td class="fig">L</td><td>look up</td></tr>
-      <tr><td class="fig">P</td><td>pattern</td></tr>
-      <tr><td class="fig">C</td><td>copy cube link</td></tr>
-      <tr><td class="fig">M</td><td>sound: off, clicks, tune</td></tr>
-      <tr><td class="fig">0</td><td>reset the view</td></tr>
-      <tr><td class="fig">Esc</td><td>close</td></tr>
-      <tr><td class="fig">1–6 0</td><td>painter: U R F D L B, unexposed</td></tr>
-    </table>
+    <div class="drawer-scroll">
+      <div class="drawer-head"><h2 class="label" tabindex="-1">Keys</h2><button class="textbtn close" type="button">Close</button></div>
+      <table class="keys">
+        <tr><td class="fig">← →</td><td>step one turn along the way home</td></tr>
+        <tr><td class="fig">Home End</td><td>jump to solved / this cube</td></tr>
+        <tr><td class="fig">Space</td><td>play / pause</td></tr>
+        <tr><td class="fig">/</td><td>type words</td></tr>
+        <tr><td class="fig">R</td><td>new cube</td></tr>
+        <tr><td class="fig">A</td><td>farthest</td></tr>
+        <tr><td class="fig">I</td><td>reverse</td></tr>
+        <tr><td class="fig">S ⇧S</td><td>next / previous mirror</td></tr>
+        <tr><td class="fig">L</td><td>find my cube</td></tr>
+        <tr><td class="fig">P</td><td>patterns</td></tr>
+        <tr><td class="fig">C</td><td>copy link</td></tr>
+        <tr><td class="fig">M</td><td>sound: off, clicks, tune</td></tr>
+        <tr><td class="fig">0</td><td>reset the view</td></tr>
+        <tr><td class="fig">Esc</td><td>close</td></tr>
+        <tr><td class="fig">1–6 0</td><td>painter: white red green yellow orange blue, any</td></tr>
+      </table>
+      <p class="voice muted small">Single-key shortcuts can be turned off in <button class="textbtn inline" id="keys-settings" type="button">Settings</button>.</p>
+    </div>
   </aside>
 
   <div class="popover" id="share-pop" hidden>
-    <button class="pop-item" id="copy-link" type="button">Copy cube link</button>
-    <button class="pop-item" id="copy-seed" type="button" hidden>Copy phrase link</button>
-    <p class="voice small muted pop-note" id="seed-warn" hidden>Anyone who opens this link can read your phrase.</p>
-    <button class="pop-item" id="copy-ink" type="button" hidden>Copy inscription link</button>
-    <button class="pop-item" id="save-story" type="button">Save story image</button>
-    <label class="pop-check" id="print-ink-row" hidden><input type="checkbox" id="print-ink"> <i>Print the inscription on the image</i></label>
-    <input class="pop-url fig" id="pop-url" readonly hidden>
+    <button class="pop-item" id="copy-link" type="button"><b>Copy link</b><span id="copy-link-note">Opens this exact cube.</span></button>
+    <button class="pop-item" id="copy-words" type="button" hidden><b>Copy link with the words</b><span>Opens with the words already showing.</span></button>
+    <button class="pop-item" id="save-story" type="button"><b>Save Story image</b><span>1080 × 1920, with a code that opens this cube.</span></button>
+    <label class="pop-check" id="print-ink-row" hidden><input type="checkbox" id="print-ink"> <span>Print the words on the image</span></label>
+    <input class="pop-url fig" id="pop-url" readonly hidden aria-label="Link to this cube">
   </div>
 
   <div class="tooltip" id="tooltip" role="tooltip"></div>

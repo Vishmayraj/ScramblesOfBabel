@@ -69,7 +69,9 @@ export class Coordinate {
     const c = document.createElement('canvas').getContext('2d');
     c.font = `300 100px 'Martian Mono'`;
     const advance = (c.measureText('0').width / 100) || 0.6;
-    const size = two ? Math.min(48, columnWidth / (14 * advance * 0.98)) : Math.min(56, columnWidth / (26 * advance * 0.98));
+    let size = two ? Math.min(48, columnWidth / (14 * advance * 0.98)) : Math.min(56, columnWidth / (26 * advance * 0.98));
+    this.size = size;
+    if (this.cap) size = Math.min(size, this.cap);
     document.documentElement.style.setProperty('--coord-size', `${Math.floor(size)}px`);
     if (two !== this.two) { this.two = two; this.build(); }
   }
@@ -77,7 +79,7 @@ export class Coordinate {
     const s = pad20(addr);
     const lead = s.search(/[1-9]/) === -1 ? 20 : s.search(/[1-9]/);
     this.value = BigInt(addr);
-    this.el.setAttribute('aria-label', BigInt(addr).toString());
+    this.el.setAttribute('aria-label', `Cube number ${groupDigits(BigInt(addr).toString())}`);
     const anim = animate && !reduced();
     this.cols.forEach((c, i) => {
       const d = +s[i];
@@ -161,9 +163,10 @@ export class Rail {
     this.onRelease = onRelease;
     this.onSeek = onSeek;
     this.feedback = feedback;
-    this.ticks.innerHTML = Array.from({ length: 21 }, (_, i) => `<span style="left:${(i / 20) * 100}%">${i}</span>`).join('');
+    this.ticks.innerHTML = Array.from({ length: 21 }, (_, i) => `<span class="${i % 5 === 0 ? 't5' : ''}" style="left:${(i / 20) * 100}%">${i}</span>`).join('');
     this.labels.innerHTML = Array.from({ length: 20 }, (_, k) => `<span data-k="${k + 1}" style="left:${((k + 0.5) / 20) * 100}%">·</span>`).join('')
       + '<span class="end" data-end="0" style="left:0%">Solved</span><span class="end" data-end="d" style="left:0%">This cube</span>';
+    this.mobileReadout = document.getElementById('rail-readout');
     this.bind();
     this.draw();
     addEventListener('resize', () => this.draw());
@@ -194,11 +197,13 @@ export class Rail {
     const w = this.el.clientWidth || 1;
     const d = this.depth;
     const x = (k) => (k / 20) * w;
-    const reached = d > 0 ? `<line x1="0" y1="8" x2="${x(d)}" y2="8" stroke="#9A968A" stroke-width="2"/>` : '';
-    const rest = d < 20 ? `<line x1="${x(d)}" y1="8" x2="${w}" y2="8" stroke="#67655C" stroke-width="1" stroke-dasharray="2 4"/>` : '';
-    const ticks = Array.from({ length: 21 }, (_, i) => `<line x1="${x(i) + 0.5}" y1="4" x2="${x(i) + 0.5}" y2="12" stroke="${i <= d ? '#9A968A' : '#46463F'}" stroke-width="1"/>`).join('');
+    const css = getComputedStyle(document.documentElement);
+    const ink = css.getPropertyValue('--emulsion').trim(), muted = css.getPropertyValue('--muted').trim(), faint = css.getPropertyValue('--faint').trim(), hair = css.getPropertyValue('--hairline').trim();
+    const reached = d > 0 ? `<line x1="0" y1="8" x2="${x(d)}" y2="8" stroke="${muted}" stroke-width="2"/>` : '';
+    const rest = d < 20 ? `<line x1="${x(d)}" y1="8" x2="${w}" y2="8" stroke="${faint}" stroke-width="1" stroke-dasharray="2 4"/>` : '';
+    const ticks = Array.from({ length: 21 }, (_, i) => `<line x1="${x(i) + 0.5}" y1="4" x2="${x(i) + 0.5}" y2="12" stroke="${i <= d ? muted : hair}" stroke-width="1"/>`).join('');
     this.svg.setAttribute('viewBox', `0 0 ${w} 16`);
-    this.svg.innerHTML = reached + rest + ticks + (this.fillAnim ? `<line x1="0" y1="8" x2="${x(20) * this.fillAnim}" y2="8" stroke="#E8E3D6" stroke-width="1"/>` : '');
+    this.svg.innerHTML = reached + rest + ticks + (this.fillAnim ? `<line x1="0" y1="8" x2="${x(20) * this.fillAnim}" y2="8" stroke="${ink}" stroke-width="1"/>` : '');
     this.head.style.left = `${(this.pos / 20) * 100}%`;
     const cur = Math.min(d, Math.ceil(this.pos - 1e-6)) || (this.pos > 0 ? 1 : 0);
     this.labels.querySelectorAll('span[data-k]').forEach((s) => {
@@ -223,7 +228,8 @@ export class Rail {
     this.readout.textContent = `${String(i).padStart(2, FIGSP)} / ${d}`;
     const name = this.moves && i > 0 ? prettyMove(this.moves[i - 1]) : '';
     this.el.setAttribute('aria-valuenow', String(i));
-    this.el.setAttribute('aria-valuetext', i === 0 ? 'Solved' : i === d ? `This cube, depth ${d}` : `Move ${i} of ${d}: ${name}`);
+    this.el.setAttribute('aria-valuetext', i === 0 ? 'Solved' : i === d ? `This cube, ${d} turns from solved` : `Turn ${i} of ${d}: ${name}`);
+    if (this.mobileReadout) this.mobileReadout.textContent = !d ? '' : i === 0 ? `Solved · ${d} turns to this cube` : i === d ? `This cube · ${d} turns from solved` : `Turn ${i} of ${d} · ${name}`;
   }
   posFromEvent(e) {
     const r = this.el.getBoundingClientRect();
@@ -466,7 +472,7 @@ export class Feedback {
     this.vibrate([30, 50, 30]);
   }
   vibrate(p) {
-    if (this.touch && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p);
+    if (this.touch && this.vibe !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive === true) navigator.vibrate(p);
   }
   detent() {
     this.click(0.6);
@@ -498,8 +504,14 @@ export function bindTooltips() {
     const tr = tip.getBoundingClientRect();
     let x = r.left + r.width / 2 - tr.width / 2;
     x = Math.max(8, Math.min(innerWidth - tr.width - 8, x));
+    let y = r.top - tr.height - 8;
+    // never cover the number or the rail: flip below if the tip would land on them
+    const guard = ['coordinate', 'rail'].map((id) => document.getElementById(id)?.getBoundingClientRect()).filter(Boolean);
+    const hits = (yy) => guard.some((g) => yy < g.bottom && yy + tr.height > g.top && x < g.right && x + tr.width > g.left);
+    if (y < 8 || hits(y)) y = r.bottom + 8;
+    if (hits(y) || y + tr.height > innerHeight - 8) y = Math.max(8, r.top - tr.height - 8);
     tip.style.left = `${x}px`;
-    tip.style.top = `${Math.max(8, r.top - tr.height - 8)}px`;
+    tip.style.top = `${y}px`;
   };
   const hide = () => { clearTimeout(timer); tip.classList.remove('show'); target = null; };
   document.addEventListener('pointerover', (e) => {
@@ -509,12 +521,14 @@ export function bindTooltips() {
     hide();
     if (!el) return;
     target = el;
-    timer = setTimeout(() => show(el), 500);
+    if (document.querySelector('.rail.dragging')) return;
+    timer = setTimeout(() => show(el), 400);
   });
-  document.addEventListener('pointerdown', hide);
+  document.addEventListener('pointerdown', hide, true);
+  addEventListener('scroll', hide, true);
   document.addEventListener('focusin', (e) => {
     const el = e.target.closest?.('[data-tip]');
-    if (el && el.matches(':focus-visible')) { target = el; show(el); }
+    if (el && el.matches(':focus-visible') && !matchMedia('(pointer: coarse)').matches) { target = el; show(el); }
   });
   document.addEventListener('focusout', hide);
 }

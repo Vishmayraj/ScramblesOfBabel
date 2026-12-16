@@ -4,9 +4,13 @@ import { STICKER_HEX, UNEXPOSED } from './colors.js';
 
 const FACE_ORDER = ['U', 'R', 'F', 'D', 'L', 'B'];
 const LETTERS = ['U', 'R', 'F', 'D', 'L', 'B'];
+export const COLOR_NAMES = ['White', 'Red', 'Green', 'Yellow', 'Orange', 'Blue'];
+export const COLOR_LETTERS = ['W', 'R', 'G', 'Y', 'O', 'B'];
+const FACE_NAMES = ['Up', 'Right', 'Front', 'Down', 'Left', 'Back'];
 
 export class NetPainter {
-  constructor(host, { allowUnexposed = false, readOnly = false, onChange } = {}) {
+  constructor(host, { allowUnexposed = false, readOnly = false, onChange, onFace } = {}) {
+    this.onFace = onFace;
     this.host = host;
     this.values = new Array(54).fill(UNEXPOSED);
     for (let f = 0; f < 6; f++) this.values[f * 9 + 4] = f;
@@ -34,8 +38,9 @@ export class NetPainter {
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.setAttribute('role', 'gridcell');
+        cell.dataset.where = `${FACE_NAMES[f]} face, row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}`;
         cell.dataset.idx = idx;
-        if (i === 4) { cell.classList.add('center'); cell.textContent = LETTERS[f]; }
+        if (i === 4) cell.classList.add('center');
         face.appendChild(cell);
         this.cells[idx] = cell;
       }
@@ -47,13 +52,14 @@ export class NetPainter {
     if (!this.readOnly) {
       const chips = document.createElement('div');
       chips.className = 'chips';
-      const list = [...LETTERS.map((l, c) => ({ c, l })), ...(this.allowUnexposed ? [{ c: UNEXPOSED, l: '?' }] : [])];
+      const list = [...COLOR_NAMES.map((l, c) => ({ c, l })), ...(this.allowUnexposed ? [{ c: UNEXPOSED, l: 'Any' }] : [])];
       this.chipEls = list.map(({ c, l }) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = `chip${c === UNEXPOSED ? ' unexposed' : ''}`;
         b.innerHTML = `<span class="sw" style="${c === UNEXPOSED ? '' : `background:${STICKER_HEX[c]}`}"></span>${l}`;
-        b.setAttribute('aria-label', c === UNEXPOSED ? 'Unexposed' : `Colour ${l}`);
+        b.setAttribute('aria-label', c === UNEXPOSED ? 'Any colour (leave unknown)' : l);
+        b.title = c === UNEXPOSED ? 'Any colour. Key 0' : `${l} (the ${FACE_NAMES[c].toLowerCase()} face's colour). Key ${c + 1}`;
         b.addEventListener('click', () => this.select(c));
         b.dataset.c = c;
         chips.appendChild(b);
@@ -79,6 +85,10 @@ export class NetPainter {
     cell.style.background = v === UNEXPOSED ? '' : STICKER_HEX[v];
     cell.classList.toggle('bad', this.bad.has(i));
     cell.classList.toggle('cursor', this.focused && i === this.cursor);
+    const name = v === UNEXPOSED ? (this.allowUnexposed ? 'any colour' : 'unknown') : COLOR_NAMES[v].toLowerCase();
+    cell.setAttribute('aria-label', `${cell.dataset.where}: ${name}`);
+    cell.dataset.l = v === UNEXPOSED ? '' : COLOR_LETTERS[v];
+    cell.classList.toggle('dark-letter', v === 0 || v === 3 || v === 4);
   }
   set(values) {
     this.values = values.map((v) => (v >= 0 && v < 6 ? v : UNEXPOSED));
@@ -97,6 +107,7 @@ export class NetPainter {
     if (i % 9 === 4 || this.values[i] === c) return;
     this.values[i] = c;
     this.drawCell(i);
+    this.onFace?.(Math.floor(i / 9));
     const cell = this.cells[i];
     cell.classList.add('flip');
     setTimeout(() => cell.classList.remove('flip'), 45);
@@ -139,6 +150,7 @@ export class NetPainter {
       e.preventDefault();
       this.cursor = this.step(this.cursor, move);
       this.paintAll();
+      this.onFace?.(Math.floor(this.cursor / 9));
     });
   }
   // navigate the 12×9 net grid
