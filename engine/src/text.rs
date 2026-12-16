@@ -3,15 +3,20 @@
 //! Fingerprint (one-way): address = SHA-256(utf-8 bytes of the text) mod N. Anyone can check it
 //! with `sha256sum`; nobody can walk it back.
 //!
-//! Inscription (readable): the text *is* the address, as a bijective base-32 numeral over
-//! "abcdefghijklmnopqrstuvwxyz .,'!?" (digit values 1..32). Every string of up to 13 characters
-//! has exactly one cube, the empty string is Cube #0 (solved), and every address below the
-//! inscription limit reads back as some string. Reverse lookup returns the words.
+//! Inscription (readable): the text is read as a bijective base-32 numeral over
+//! "abcdefghijklmnopqrstuvwxyz .,'!?" (digit values 1..32), and the numeral is passed through a
+//! fixed keyed permutation of [0, N) (a Feistel network with cycle-walking on [1, N); 0 stays put).
+//! Every string of up to 13 characters has exactly one cube, a 14-character string has one if its
+//! numeral is below N, the empty string is Cube #0 (solved), and every address reads back as
+//! exactly one string of at most 14 characters. Short words land on big, arbitrary-looking numbers.
 
 use crate::rank::N;
 
 pub const ALPHABET: &str = "abcdefghijklmnopqrstuvwxyz .,'!?";
+/// Every string this long or shorter is inscribable.
 pub const MAX_INSCRIPTION: usize = 13;
+/// The longest inscription: some (not all) 14-character strings fit below N.
+pub const LONGEST_INSCRIPTION: usize = 14;
 
 /// Fingerprint address of a phrase.
 pub fn fingerprint(text: &str) -> u128 {
@@ -42,6 +47,16 @@ pub enum InscriptionError {
 
 /// The address an inscription is written at.
 pub fn inscribe(text: &str) -> Result<u128, InscriptionError> {
+    numeral(text).map(scatter)
+}
+
+/// The inscription carried by an address (every address has exactly one, at most 14 long).
+pub fn read_inscription(addr: u128) -> String {
+    spell(gather(addr))
+}
+
+/// The bare bijective base-32 numeral of a string (before scattering).
+pub fn numeral(text: &str) -> Result<u128, InscriptionError> {
     let mut v: u128 = 0;
     for c in text.chars() {
         let d = ALPHABET.chars().position(|a| a == c).ok_or(InscriptionError::BadChar(c))? as u128 + 1;
@@ -53,8 +68,8 @@ pub fn inscribe(text: &str) -> Result<u128, InscriptionError> {
     Ok(v)
 }
 
-/// The inscription carried by an address (every address has one; above ~3.92e19 it is 14 long).
-pub fn read_inscription(mut addr: u128) -> String {
+/// The string whose bare numeral is `addr`.
+pub fn spell(mut addr: u128) -> String {
     let alphabet: Vec<char> = ALPHABET.chars().collect();
     let mut out = Vec::new();
     while addr > 0 {
@@ -64,6 +79,70 @@ pub fn read_inscription(mut addr: u128) -> String {
     }
     out.reverse();
     out.into_iter().collect()
+}
+
+// ---------- Scatter: a keyed permutation of [0, N) that fixes 0 ----------
+// x in [1, N) is shifted to [0, N - 1), run through a balanced 8-round Feistel network on 66-bit
+// blocks (two 33-bit halves), cycle-walked back inside [0, N - 1), and shifted back up.
+// Same construction as rank.rs, different keys: the first 64 bits of the fractional parts of the
+// cube roots of the first 8 primes (SHA-512's first round constants).
+
+const HALF_BITS: u32 = 33;
+const HALF_MASK: u64 = (1 << HALF_BITS) - 1;
+const M: u128 = N - 1;
+const KEYS: [u64; 8] = [
+    0x428a2f98d728ae22, 0x7137449123ef65cd, 0xb5c0fbcfec4d3b2f, 0xe9b5dba58189dbbc,
+    0x3956c25bf348b538, 0x59f111f1b605d019, 0x923f82a4af194f9b, 0xab1c5ed5da6d8118,
+];
+
+#[inline]
+fn mix(x: u64, key: u64) -> u64 {
+    let mut z = (x ^ key).wrapping_add(0x9e3779b97f4a7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^= z >> 31;
+    z & HALF_MASK
+}
+
+fn forward(x: u128) -> u128 {
+    let (mut l, mut r) = ((x >> HALF_BITS) as u64, (x as u64) & HALF_MASK);
+    for k in KEYS {
+        let nl = r;
+        r = l ^ mix(r, k);
+        l = nl;
+    }
+    ((l as u128) << HALF_BITS) | r as u128
+}
+
+fn backward(y: u128) -> u128 {
+    let (mut l, mut r) = ((y >> HALF_BITS) as u64, (y as u64) & HALF_MASK);
+    for k in KEYS.iter().rev() {
+        let pr = l;
+        l = r ^ mix(l, *k);
+        r = pr;
+    }
+    ((l as u128) << HALF_BITS) | r as u128
+}
+
+fn walk(mut x: u128, step: fn(u128) -> u128) -> u128 {
+    loop {
+        x = step(x);
+        if x < M {
+            return x;
+        }
+    }
+}
+
+/// numeral -> address (0 stays 0)
+pub fn scatter(x: u128) -> u128 {
+    assert!(x < N);
+    if x == 0 { 0 } else { walk(x - 1, forward) + 1 }
+}
+
+/// address -> numeral
+pub fn gather(a: u128) -> u128 {
+    assert!(a < N);
+    if a == 0 { 0 } else { walk(a - 1, backward) + 1 }
 }
 
 // ---------- SHA-256 (FIPS 180-4), dependency-free ----------
@@ -148,8 +227,29 @@ mod tests {
 
     #[test]
     fn every_address_reads_back() {
-        for a in [1u128, 31, 32, 33, 1023, 1024, 1056, N - 1, N / 3] {
+        for a in [0u128, 1, 2, 31, 32, 33, 1023, 1024, 1056, N - 3, N - 2, N - 1, N / 3] {
+            let t = read_inscription(a);
+            assert!(t.chars().count() <= LONGEST_INSCRIPTION);
+            assert_eq!(inscribe(&t), Ok(a));
+            assert_eq!(scatter(gather(a)), a);
+            assert_eq!(gather(scatter(a)), a);
+        }
+        let mut x: u64 = 0x5eed;
+        for _ in 0..2000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let a = (((x as u128) << 64) | x.rotate_left(29) as u128) % N;
             assert_eq!(inscribe(&read_inscription(a)), Ok(a));
+        }
+    }
+
+    #[test]
+    fn short_words_land_far() {
+        assert_eq!(scatter(0), 0);
+        assert_eq!(numeral("anna"), Ok(47_553));
+        for s in ["a", "b", "?", "anna"] {
+            assert!(inscribe(s).unwrap() > 1_000_000_000_000, "{s}");
         }
     }
 

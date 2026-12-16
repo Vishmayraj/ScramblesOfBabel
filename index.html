@@ -50,7 +50,7 @@
       <button type="button" data-go="about">About</button>
     </nav>
     <p class="front-total" id="front-total">43,252,003,274,489,856,000</p>
-    <button class="front-sample" type="button" data-go="sample">Cube №47,553 spells “anna”</button>
+    <button class="front-sample" type="button" data-go="sample">Cube №19,938,318,478,259,433,793 spells “anna”</button>
     <p class="front-foot">Every way a cube can be turned already has a number.</p>
   </section>
   <section class="page about-page" id="about-page" aria-labelledby="about-title">
@@ -78,21 +78,23 @@
         <li data-reveal><b>Pull a cube apart and put it back at random</b>, and only one time in twelve can it still be solved. The other eleven are not in this archive.</li>
         <li data-reveal><b>The superflip</b>, every edge flipped in place, was the first cube proven to need all twenty turns, in 1995. Like Solved, it looks the same in all 48 mirrors.</li>
         <li data-reveal><b>Every cube has eighteen neighbours</b>, each one turn away. Nearby, in the Change menu, walks you through them, and from each of those, eighteen more.</li>
+        <li data-reveal><b>Every cube has antipodes.</b> Some cubes are a full twenty turns from yours, and going from a cube to its antipode takes the most turns any journey on a cube can take. The most scrambled cubes are simply the antipodes of Solved. Antipode, in the Change menu, takes you to four of yours.</li>
         <li data-reveal><b>Neighbouring numbers are strangers.</b> Cube №1 and Cube №2 look nothing alike: the numbers are shuffled, so counting up does not walk the cube.</li>
       </ul>
       <h2 class="label page-h" data-reveal>What the buttons mean</h2>
       <dl class="glossary" data-reveal>
         <dt>New cube</dt><dd>Any cube, picked at random from all of them.</dd>
-        <dt>Most scrambled</dt><dd>A cube that needs all 20 turns to solve. No cube is harder. Mathematicians call these antipodes.</dd>
+        <dt>Most scrambled</dt><dd>A cube that needs all 20 turns to solve. No cube is harder. These are the antipodes of Solved.</dd>
+        <dt>Antipode</dt><dd>A cube exactly twenty turns from this one, as far from it as any cube can be. Step through the four we know for every cube. Most scrambled is the antipode of Solved.</dd>
         <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
         <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, which is every way to turn or reflect a cube, and each is its own cube with its own number.</dd>
         <dt>Nearby</dt><dd>The 18 cubes one turn away from this one. Step through them to wander outward from your own.</dd>
-        <dt>Spells</dt><dd>The first 38 quintillion numbers each spell up to 13 letters; the rest are too large to spell. Most of it is nonsense, as in any honest library.</dd>
+        <dt>Spells</dt><dd>Every number spells something, fourteen letters at most. Any thirteen letters have a cube of their own, and fourteen do when they fit. The words are scattered, so “a” is not Cube №1 but somewhere in the quintillions. Most of it is nonsense, as in any honest library.</dd>
       </dl>
       <details class="about-more" data-reveal>
         <summary class="label">How the numbers work <span class="sum-hint">show the arithmetic</span></summary>
         <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
-        <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. The most scrambled cubes are published positions proven to need all twenty turns.</p>
+        <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32, scattered by a second Feistel cipher that keeps the blank page at Cube №0; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. The most scrambled cubes are published positions proven to need all twenty turns.</p>
       </details>
       <p class="about-coda" data-reveal>By this art you may contemplate the variation of the 54 stickers.</p>
       <div class="about-foot" data-reveal>
@@ -154,6 +156,12 @@
           <div class="menu" id="change-menu" role="menu" aria-label="Change this cube" hidden>
             <p class="menu-spells" aria-hidden="true"><span class="label" id="menu-spells-label">Spells</span> <span id="menu-spells"></span></p>
             <button class="menu-row" id="antipode" role="menuitem" type="button" aria-labelledby="mt-antipode" aria-describedby="md-antipode"><span class="mr-t" id="mt-antipode">Most scrambled</span><span class="mr-d" id="md-antipode">Needs all 20 turns. No cube is harder to solve.</span><kbd class="fig">A</kbd></button>
+            <div class="menu-row mirror" role="group" aria-label="Antipode">
+              <button class="mr-main" id="opposite" role="menuitem" type="button" aria-labelledby="mt-opposite" aria-describedby="opposite-desc"><span class="mr-t" id="mt-opposite">Antipode</span><span class="mr-d" id="opposite-desc">Twenty turns from this cube, as far as any cube gets.</span></button>
+              <button class="mr-step" id="opposite-prev" role="menuitem" type="button" aria-label="Previous antipode">‹</button>
+              <span class="fig mr-n" id="opposite-n">4</span>
+              <button class="mr-step" id="opposite-next" role="menuitem" type="button" aria-label="Next antipode">›</button>
+            </div>
             <button class="menu-row" id="inverse" role="menuitemcheckbox" aria-checked="false" type="button" aria-labelledby="mt-inverse" aria-describedby="md-inverse"><span class="mr-t"><span id="mt-inverse">Reverse</span> <span class="check" aria-hidden="true">✓</span></span><span class="mr-d" id="md-inverse">The cube that undoes this one.</span><kbd class="fig">I</kbd></button>
             <div class="menu-row mirror" role="group" aria-label="Mirror">
               <button class="mr-main" id="twin" role="menuitem" type="button" aria-labelledby="mt-twin" aria-describedby="twin-desc"><span class="mr-t" id="mt-twin">Mirror</span><span class="mr-d" id="twin-desc">Turned or reflected: all 48 views.</span></button>
@@ -248,7 +256,7 @@
           <button role="radio" data-v="auto" type="button">Auto</button><button role="radio" data-v="paper" type="button">Paper</button><button role="radio" data-v="night" type="button">Night</button>
         </div></div>
       <label class="setting"><span class="setting-name">Sticker letters<small>W R G Y O B on every sticker, for telling colours apart.</small></span><input type="checkbox" class="toggle" id="set-letters"></label>
-      <label class="setting"><span class="setting-name">Single-key shortcuts<small>R, A, I, S, N, L, P, C, M, and ? for the list. Turn off if they get in the way.</small></span><input type="checkbox" class="toggle" id="set-keys" checked></label>
+      <label class="setting"><span class="setting-name">Single-key shortcuts<small>R, A, O, I, S, N, L, P, C, M, and ? for the list. Turn off if they get in the way.</small></span><input type="checkbox" class="toggle" id="set-keys" checked></label>
       <label class="setting" id="set-vibe-row"><span class="setting-name">Vibration</span><input type="checkbox" class="toggle" id="set-vibe" checked></label>
     </div>
   </aside>
@@ -264,6 +272,7 @@
         <tr><td class="fig">/</td><td>type words</td></tr>
         <tr><td class="fig">R</td><td>new cube</td></tr>
         <tr><td class="fig">A</td><td>most scrambled</td></tr>
+        <tr><td class="fig">O ⇧O</td><td>next / previous antipode of this cube</td></tr>
         <tr><td class="fig">I</td><td>reverse</td></tr>
         <tr><td class="fig">S ⇧S</td><td>next / previous mirror</td></tr>
         <tr><td class="fig">N ⇧N</td><td>next / previous nearby cube</td></tr>

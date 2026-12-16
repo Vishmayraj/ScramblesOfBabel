@@ -1,10 +1,14 @@
 // Words to addresses, synchronously (mirrors engine/src/text.rs; cross-checked in test/).
-// Fingerprint: SHA-256(utf-8 text) mod N (one-way). Inscription: bijective base-32 numeral (readable).
+// Fingerprint: SHA-256(utf-8 text) mod N (one-way).
+// Inscription (readable): bijective base-32 numeral, then a fixed keyed permutation of [0, N) that
+// keeps 0 at 0 (Feistel + cycle-walking on [1, N)). Every address reads back as exactly one string
+// of at most 14 characters; every string of 13 or fewer is inscribable, 14 only when it fits.
 
 import { N } from './rank.js';
 
 export const ALPHABET = "abcdefghijklmnopqrstuvwxyz .,'!?";
-export const MAX_INSCRIPTION = 13;
+export const MAX_INSCRIPTION = 13;     // every string this long or shorter fits
+export const LONGEST_INSCRIPTION = 14; // some 14-character strings fit, none longer
 
 export function normaliseInscription(text) {
   return String(text).toLowerCase().replace(/[’‘`]/g, "'");
@@ -16,18 +20,34 @@ export function isInscribable(ch) {
 
 // -> BigInt address, or throws { code: 'INK_CHAR' | 'INK_LONG' }
 export function inscribe(text) {
+  return scatter(numeral(text));
+}
+
+// address -> the text it carries (always defined)
+export function readInscription(addr) {
+  return spell(gather(BigInt(addr)));
+}
+
+// Whether a text (already normalised) has a cube: right alphabet, and short enough.
+export function fitsInscription(text) {
+  try { numeral(text); return true; } catch { return false; }
+}
+
+// The bare numeral of a string (before scattering).
+export function numeral(text) {
   let v = 0n;
   for (const ch of text) {
     const d = ALPHABET.indexOf(ch);
     if (d < 0) throw Object.assign(new Error(`“${ch}” is not in the inscription alphabet`), { code: 'INK_CHAR', char: ch });
     v = v * 32n + BigInt(d + 1);
-    if (v >= N) throw Object.assign(new Error('Thirteen is all a cube can carry.'), { code: 'INK_LONG' });
+    if (v >= N) throw Object.assign(new Error('Thirteen characters always fit; fourteen only sometimes. This one does not.'), { code: 'INK_LONG' });
   }
   return v;
 }
 
-export function readInscription(addr) {
-  let a = BigInt(addr);
+// The string whose bare numeral is a.
+export function spell(a) {
+  a = BigInt(a);
   let out = '';
   while (a > 0n) {
     const d = (a - 1n) % 32n;
@@ -37,12 +57,57 @@ export function readInscription(addr) {
   return out;
 }
 
-// The largest address that spells 13 characters or fewer: "?????????????".
-export const INSCRIPTION_LIMIT = (() => {
-  let v = 0n;
-  for (let i = 0; i < MAX_INSCRIPTION; i++) v = v * 32n + 32n;
-  return v;
-})();
+// ---------- Scatter: a keyed permutation of [0, N) that fixes 0 (mirrors text.rs) ----------
+// x in [1, N) -> x - 1 in [0, N - 1) -> 8-round Feistel on 66-bit blocks, cycle-walked inside
+// [0, N - 1) -> + 1. Keys: SHA-512's first 8 round constants (cube roots of the first 8 primes).
+const HALF_BITS = 33n;
+const HALF_MASK = (1n << HALF_BITS) - 1n;
+const M64 = (1n << 64n) - 1n;
+const M = N - 1n;
+const KEYS = [
+  0x428a2f98d728ae22n, 0x7137449123ef65cdn, 0xb5c0fbcfec4d3b2fn, 0xe9b5dba58189dbbcn,
+  0x3956c25bf348b538n, 0x59f111f1b605d019n, 0x923f82a4af194f9bn, 0xab1c5ed5da6d8118n,
+];
+
+function mix(x, key) {
+  let z = (x ^ key) & M64;
+  z = (z + 0x9e3779b97f4a7c15n) & M64;
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & M64;
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & M64;
+  z ^= z >> 31n;
+  return z & HALF_MASK;
+}
+
+function forward(x) {
+  let l = x >> HALF_BITS, r = x & HALF_MASK;
+  for (let i = 0; i < KEYS.length; i++) { const nl = r; r = l ^ mix(r, KEYS[i]); l = nl; }
+  return (l << HALF_BITS) | r;
+}
+
+function backward(y) {
+  let l = y >> HALF_BITS, r = y & HALF_MASK;
+  for (let i = KEYS.length - 1; i >= 0; i--) { const pr = l; l = r ^ mix(l, KEYS[i]); r = pr; }
+  return (l << HALF_BITS) | r;
+}
+
+function walk(x, step) {
+  do { x = step(x); } while (x >= M);
+  return x;
+}
+
+// numeral -> address
+export function scatter(x) {
+  x = BigInt(x);
+  if (x < 0n || x >= N) throw new RangeError('Numeral outside the archive');
+  return x === 0n ? 0n : walk(x - 1n, forward) + 1n;
+}
+
+// address -> numeral
+export function gather(a) {
+  a = BigInt(a);
+  if (a < 0n || a >= N) throw new RangeError('Address outside the archive');
+  return a === 0n ? 0n : walk(a - 1n, backward) + 1n;
+}
 
 export function fingerprint(text) {
   const h = sha256(new TextEncoder().encode(String(text)));

@@ -5,7 +5,7 @@
 import { solved, applyMoves, parseMoves, MOVE_NAMES } from './engine/cube.js';
 import { N, parseAddress, addressToState, stateToAddress, formatAddress } from './engine/rank.js';
 import { toFaceletArray, fromFacelets, SYMMETRIES } from './engine/facelets.js';
-import { fingerprint, inscribe, readInscription, normaliseInscription, isInscribable, INSCRIPTION_LIMIT, MAX_INSCRIPTION } from './engine/text.js';
+import { fingerprint, inscribe, readInscription, normaliseInscription, fitsInscription, isInscribable, LONGEST_INSCRIPTION } from './engine/text.js';
 import { Coordinate, Rail, Feedback, decode, toast, bindTooltips, pad20, groupDigits, prettyMove } from './ui.js';
 import { NetPainter, COLOR_NAMES } from './net.js';
 
@@ -55,11 +55,11 @@ function parseHash() {
       return { kind: 'k', address: a, mods };
     }
     if (params.has('seed')) {
-      if (!canonWords(params.get('seed'))) return { error: 'smudged' };
-      return { kind: 'seed', text: params.get('seed'), address: fingerprint(sealKey(params.get('seed'))), mods };
+      if (!params.get('seed').trim()) return { error: 'smudged' };
+      return { kind: 'seed', text: params.get('seed'), address: fingerprint(params.get('seed')), mods };
     }
     if (params.has('ink')) {
-      const t = normaliseInscription(canonWords(params.get('ink')));
+      const t = normaliseInscription(params.get('ink'));
       return { kind: 'ink', text: t, address: inscribe(t), mods };
     }
     if (params.has('moves')) {
@@ -85,7 +85,7 @@ function writeHash() {
   let h;
   const fieldText = $('field').value;
   // sealed words never go in the address bar or history: a sealed cube is written by its number
-  if (S.origin === 'ink' && fieldText && inscribeSafe(normaliseInscription(canonWords(fieldText))) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
+  if (S.origin === 'ink' && fieldText && inscribeSafe(normaliseInscription(fieldText)) === S.address) h = `ink=${encodeURIComponent(fieldText)}`;
   else h = `k=${S.address}`;
   if (S.scramble && !S.building && Math.round(S.pos) !== S.scramble.length) h += `&t=${Math.round(S.pos)}`;
   if (`#${h}` !== location.hash) {
@@ -113,14 +113,6 @@ function showInscription(addr, { pace = 'ambient', bright = false } = {}) {
     return;
   }
   label.textContent = 'Spells';
-  if (addr > INSCRIPTION_LIMIT) {
-    el.classList.add('none');
-    el.classList.remove('bright');
-    el.textContent = 'nothing: too large to spell';
-    el.title = 'This number is too large to spell in thirteen letters.';
-    el.removeAttribute('data-tip');
-    return;
-  }
   if (addr === 0n) {
     el.classList.add('none'); el.classList.remove('bright');
     el.textContent = 'nothing: the blank page';
@@ -235,7 +227,7 @@ function playState(on) {
 
 // ---------- navigation: the Build ----------
 // `source` is either { address } (the entry is fetched) or a promise of an engine entry.
-async function go(source, { origin = 'random', prelude = null, bright = false, revealInk = false, keepTwin = false, keepInverse = false, keepNear = false, initial = false, riffle = false, fromField = false, push = !initial && !fromField } = {}) {
+async function go(source, { origin = 'random', prelude = null, bright = false, revealInk = false, keepTwin = false, keepInverse = false, keepNear = false, keepAnti = false, initial = false, riffle = false, fromField = false, push = !initial && !fromField } = {}) {
   const token = ++S.token;
   // the field never claims a cube it did not make
   if (!fromField) clearField();
@@ -245,6 +237,7 @@ async function go(source, { origin = 'random', prelude = null, bright = false, r
   closePopover();
   if (!keepTwin) { S.twinIndex = 0; S.twinBase = null; updateTwin(); }
   if (!keepNear) { S.nearBase = null; S.nearIndex = -1; updateNear(); }
+  if (!keepAnti) { S.antiBase = null; S.antiIndex = -1; updateAnti(); }
   if (!keepInverse) { S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-checked', 'false'); }
   S.antipode = origin === 'antipode';
   S.origin = origin;
@@ -341,7 +334,7 @@ let announceT = null;
 function announce() { clearTimeout(announceT); announceT = setTimeout(announceNow, 300); }
 function announceNow() {
   const a = S.address;
-  const spelled = S.origin === 'seed' ? 'Sealed.' : a <= INSCRIPTION_LIMIT && a > 0n ? `Spells “${readInscription(a)}”.` : '';
+  const spelled = S.origin === 'seed' ? 'Sealed.' : a > 0n ? `Spells “${readInscription(a)}”.` : '';
   $('live').textContent = `Cube ${formatAddress(a)}. ${S.scramble ? turnsText(S.scramble.length) : ''}. ${spelled}`;
 }
 function applyAddress(address, { bright, revealInk, initial } = {}) {
@@ -462,6 +455,7 @@ async function twin(step = 1) {
   stopPlay();
   clearField();
   S.nearBase = null; S.nearIndex = -1; updateNear();
+  S.antiBase = null; S.antiIndex = -1; updateAnti();
   const entry = await engine.call('twin', String(S.twinBase), to);
   if (token !== S.token) return;
   S.twinIndex = to;
@@ -517,7 +511,7 @@ const wrapEl = $('change-wrap');
 wrapEl.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || !fine()) return; clearTimeout(changeCloseTimer); changeOpenTimer = setTimeout(openChange, 150); });
 wrapEl.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(changeOpenTimer); changeCloseTimer = setTimeout(closeChange, 300); });
 changeMenu.addEventListener('keydown', (e) => {
-  const items = [...changeMenu.querySelectorAll('#antipode, #inverse, #twin, #twin-prev, #twin-next, #near, #near-prev, #near-next')];
+  const items = [...changeMenu.querySelectorAll('#antipode, #opposite, #opposite-prev, #opposite-next, #inverse, #twin, #twin-prev, #twin-next, #near, #near-prev, #near-next')];
   const i = items.indexOf(document.activeElement);
   if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
   if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
@@ -527,6 +521,9 @@ changeMenu.addEventListener('keydown', (e) => {
 document.addEventListener('pointerdown', (e) => { if (!changeMenu.hidden && !wrapEl.contains(e.target)) closeChange(); });
 $('antipode').addEventListener('click', () => { closeChange(); antipode(); });
 $('inverse').addEventListener('click', () => { closeChange(); inverse(); });
+$('opposite').addEventListener('click', (e) => opposite(e.shiftKey ? -1 : 1));
+$('opposite-prev').addEventListener('click', () => opposite(-1));
+$('opposite-next').addEventListener('click', () => opposite(1));
 $('twin').addEventListener('click', (e) => twin(e.shiftKey ? -1 : 1));
 $('twin-prev').addEventListener('click', () => twin(-1));
 $('twin-next').addEventListener('click', () => twin(1));
@@ -553,6 +550,7 @@ async function near(step = 1) {
   stopPlay();
   clearField();
   S.twinBase = null; S.twinIndex = 0; updateTwin();
+  S.antiBase = null; S.antiIndex = -1; updateAnti();
   S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-checked', 'false');
   S.origin = 'nearby';
   S.antipode = false;
@@ -578,20 +576,65 @@ function updateNear() {
   $('near-desc').textContent = has ? `Your cube, then ${prettyMove(S.nearIndex)}.` : 'The 18 cubes one turn away.';
 }
 
+// ---------- Antipode: cubes a full twenty turns from this one ----------
+// Play a known depth-20 antipode's twenty turns after your cube X. The way from X to X·A is A's
+// own way, so it is exactly twenty turns: as far from X as any cube can be. "Most scrambled" is
+// the same thing with X = Solved. Like Nearby, the base stays put while you step.
+async function opposite(step = 1) {
+  await engineReady;
+  if (!S.antiCount) S.antiCount = await engine.call('antipode_count');
+  const n = S.antiCount;
+  if (S.antiBase == null) { S.antiBase = S.address; S.antiIndex = -1; }
+  const k = ((S.antiIndex + 1 + step + n + 1) % (n + 1)) - 1; // −1 is your own cube
+  S.antiIndex = k;
+  const base = S.antiBase;
+  if (k < 0) { updateAnti(); await go({ address: base }, { origin: 'address', keepAnti: true, push: true }); S.antiIndex = -1; updateAnti(); return; }
+  const token = ++S.token;
+  const anti = await engine.call('antipode', k);
+  if (token !== S.token || !anti || anti.error) return;
+  const a = stateToAddress(applyMoves(addressToState(base), parseMoves(anti.scramble)));
+  stopPlay();
+  clearField();
+  closePopover();
+  S.twinBase = null; S.twinIndex = 0; updateTwin();
+  S.nearBase = null; S.nearIndex = -1; updateNear();
+  S.inverted = false; S.invertBase = null; $('inverse').setAttribute('aria-checked', 'false');
+  S.origin = 'opposite';
+  S.antipode = false;
+  S.pushNext = true;
+  updateAnti();
+  applyAddress(a, {});
+  showDepth(0, { pending: true });
+  fb.swell?.();
+  if (scene) {
+    scene.clearTurn();
+    scene.setFacelets(facesOf(base));
+    await scene.flipTo(facesOf(a), { duration: reduced() ? 0 : 180, stagger: reduced() ? 0 : 4, order: RIFFLE_ORDER });
+  }
+  const entry = await engine.call('at_address', String(a));
+  if (token !== S.token || !entry || entry.error) return;
+  adoptEntry(entry, { skipAddress: true });
+  S.pos = S.scramble.length;
+  rail.setPos(S.pos, { silent: true });
+  land(token, { quiet: true });
+  toast(base === 0n ? 'Twenty turns from Solved: one of the most scrambled cubes.' : 'Twenty turns from the cube you came from. No cube is farther from it.');
+}
+function updateAnti() {
+  const has = S.antiBase != null && S.antiIndex >= 0;
+  $('opposite-n').textContent = has ? `${S.antiIndex + 1} of ${S.antiCount}` : S.antiBase != null ? 'yours' : S.antiCount ? String(S.antiCount) : '';
+  $('opposite-desc').textContent = has ? 'Twenty turns from your cube. None is farther.' : 'Twenty turns from this cube, as far as any cube gets.';
+}
+
 // ---------- the field: one input (L1) ----------
-// Short text (13 letters or fewer, a–z space . , ' ! ?) is spelled into the number and reads back.
+// Short text (a–z space . , ' ! ?: any 13 characters, and 14 when they fit) is spelled into the number and reads back.
 // Anything else is sealed: SHA-256, one-way. "Keep it secret" seals short text too.
 const field = $('field');
 const fieldBox = $('field-box');
-// Stray spaces and capitals never change the cube: "Anna " is "anna".
-function canonWords(t) { return String(t).trim().replace(/\s+/g, ' '); }
-function sealKey(t) { return canonWords(t).toLowerCase(); }
 function kindOf(text) {
-  const t = normaliseInscription(canonWords(text));
-  return [...t].length <= MAX_INSCRIPTION && [...t].every(isInscribable) ? 'ink' : 'fp';
+  return fitsInscription(normaliseInscription(text)) ? 'ink' : 'fp';
 }
 function effectiveKind(text) { return S.forceSeal ? 'fp' : kindOf(text); }
-function addressOfText(text) { return effectiveKind(text) === 'ink' ? inscribe(normaliseInscription(canonWords(text))) : fingerprint(sealKey(text)); }
+function addressOfText(text) { return effectiveKind(text) === 'ink' ? inscribe(normaliseInscription(text)) : fingerprint(text); }
 function plainLetters(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function setMode(mode) { S.mode = mode; fieldBox.classList.toggle('ink-mode', mode === 'ink'); }
 let statusTimer = null;
@@ -604,7 +647,7 @@ function restStatus() {
   const el = $('mode-status');
   const text = field.value;
   if (!text) { el.innerHTML = ''; return; }
-  if (S.mode === 'ink') el.innerHTML = `Spells it · <span class="fig">${[...normaliseInscription(text)].length}/13</span>`;
+  if (S.mode === 'ink') el.innerHTML = `Spells it · <span class="fig">${[...normaliseInscription(text)].length}/${LONGEST_INSCRIPTION}</span>`;
   else el.textContent = 'Sealed';
 }
 function help(html) { $('field-help').innerHTML = html; }
@@ -633,6 +676,11 @@ function restHelp() {
   if (S.mode === 'ink') {
     help('Anyone who finds this cube can read it. <button class="textbtn" id="keep-secret" type="button">Keep it secret</button>');
     $('keep-secret').addEventListener('click', () => { S.forceSeal = true; setMode('fp'); restStatus(); restHelp(); submitField(true); fb.click?.(0.5); });
+    return;
+  }
+  const norm = [...normaliseInscription(text)];
+  if (!S.forceSeal && norm.every(isInscribable)) {
+    help('Too long to spell, so this is sealed. Thirteen letters always fit; fourteen only sometimes. Only someone who knows the words can find this cube.');
     return;
   }
   const plain = plainLetters(text);
@@ -705,7 +753,7 @@ field.addEventListener('blur', () => {
   if (!field.value && $('field-help').textContent.startsWith('Worked out')) help('');
 });
 $('ink').addEventListener('click', () => {
-  if (S.address > INSCRIPTION_LIMIT || S.origin === 'seed' || S.address === 0n) return;
+  if (S.origin === 'seed' || S.address === 0n) return;
   const was = S.origin;
   field.value = readInscription(S.address);
   S.forceSeal = false;
@@ -893,8 +941,7 @@ async function reveal(address, entryPromise) {
   $('reveal-depth').textContent = 'finding the way home…';
   const inkEl = $('reveal-ink');
   inkEl.classList.remove('none');
-  if (address > INSCRIPTION_LIMIT) { inkEl.classList.add('none'); inkEl.textContent = 'nothing: too large to spell'; }
-  else if (address === 0n) { inkEl.classList.add('none'); inkEl.textContent = 'nothing: it is solved'; }
+  if (address === 0n) { inkEl.classList.add('none'); inkEl.textContent = 'nothing: it is solved'; }
   else decode(inkEl, readInscription(address), { pace: 'reveal', bright: true, onLock: () => fb.letter(), onDone: () => { fb.thunk(); fb.vibrate([10, 30, 10]); } });
   $('guess').hidden = true;
   $('guess-status').innerHTML = '&nbsp;';
@@ -907,7 +954,7 @@ async function reveal(address, entryPromise) {
 $('guess-btn').addEventListener('click', () => { $('guess').hidden = false; $('guess-input').focus(); });
 $('guess-input').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !lookupEntry) return;
-  const a = fingerprint(sealKey(e.target.value));
+  const a = fingerprint(e.target.value);
   const st = $('guess-status');
   if (a === lookupEntry.address) { st.className = 'status voice on'; st.textContent = 'Those are the words. They seal this exact cube.'; fb.thunk(); fb.vibrate([10, 40, 18]); }
   else { st.className = 'status voice'; st.textContent = `Not these. Those words seal Cube №…${groupDigits(a.toString()).slice(-7)}.`; }
@@ -1105,7 +1152,7 @@ async function refreshPreview() {
 }
 function shareText() {
   const n = `Cube №${formatAddress(S.address)}`;
-  return S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n ? `${n} spells “${readInscription(S.address)}”.` : `${n}, one of 43,252,003,274,489,856,000.`;
+  return S.origin === 'ink' && S.address > 0n ? `${n} spells “${readInscription(S.address)}”.` : `${n}, one of 43,252,003,274,489,856,000.`;
 }
 function openPopover(anchor) {
   if (!pop.hidden) { closePopover(); return; }
@@ -1229,7 +1276,7 @@ async function makeStory() {
   g.fillText(S.scramble ? turnsText(S.scramble.length) : '', 96, 1520);
   g.font = "italic 400 34px 'Source Serif 4'";
   if (S.origin === 'seed') { g.fillStyle = ink; g.fillText('Sealed from words. Only they find it.', 96, 1590); }
-  else if (S.origin === 'ink' && S.address <= INSCRIPTION_LIMIT && S.address > 0n) {
+  else if (S.origin === 'ink' && S.address > 0n) {
     if (true) {
       g.font = "600 30px 'Source Serif 4'"; g.fillStyle = muted; g.fillText('SPELLS', 96, 1590);
       g.font = "400 46px 'Martian Mono'"; g.fillStyle = ink; g.fillText(`“${readInscription(S.address)}”`, 250, 1594);
@@ -1371,6 +1418,7 @@ document.addEventListener('keydown', (e) => {
   const single = {
     '/': () => field.focus(),
     r: another, a: antipode, i: inverse,
+    o: () => opposite(1), O: () => opposite(-1),
     s: () => twin(1), S: () => twin(-1),
     n: () => near(1), N: () => near(-1),
     l: () => toggleDrawer('drawer-lookup'),
@@ -1633,6 +1681,7 @@ function boot() {
 
   engineReady.then(async () => {
     const n = await engine.call('antipode_count');
+    S.antiCount = n; updateAnti();
     const list = await Promise.all(Array.from({ length: n }, (_, i) => engine.call('antipode', i)));
     ANTIPODE_SET = new Set(list.filter((e) => e && !e.error).map((e) => String(e.address)));
     if (ANTIPODE_SET.has(String(S.address)) && !S.antipode && S.scramble) { S.antipode = true; showDepth(S.scramble.length); }

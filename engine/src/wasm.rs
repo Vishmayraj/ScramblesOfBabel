@@ -5,7 +5,7 @@ use crate::cube::{format_moves, parse_moves};
 use crate::facelets::{from_facelets, parse_facelet_string};
 use crate::pattern::Pattern;
 use crate::rank::{address_of, parse_address, N};
-use crate::text::{fingerprint, inscribe, normalise_inscription, InscriptionError, MAX_INSCRIPTION};
+use crate::text::{fingerprint, inscribe, normalise_inscription, InscriptionError};
 use crate::{antipodes, json_str, symmetry, Entry};
 use wasm_bindgen::prelude::*;
 
@@ -44,7 +44,7 @@ pub fn from_inscription(text: &str) -> String {
     match inscribe(&t) {
         Ok(a) => Entry::at(a).to_json(),
         Err(InscriptionError::BadChar(c)) => err("INK_CHAR", &format!("“{c}” is not in the inscription alphabet: a–z, space, and . , ' ! ?")),
-        Err(InscriptionError::TooLong) => err("INK_LONG", &format!("An inscription holds {MAX_INSCRIPTION} characters.")),
+        Err(InscriptionError::TooLong) => err("INK_LONG", "Thirteen characters always fit; fourteen only sometimes. This one does not."),
     }
 }
 

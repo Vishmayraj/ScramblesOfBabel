@@ -15,7 +15,7 @@ babel: Scrambles of Babel, the archive of all 43,252,003,274,489,856,000 cubes
 USAGE
   babel k <address>              the cube at an address
   babel seed <phrase>            fingerprint: SHA-256(phrase) mod N  (one-way)
-  babel ink <text>               inscription: up to 13 chars of a-z .,'!? (reads back)
+  babel ink <text>               inscription: up to 13 chars of a-z .,'!? (some 14s fit; reads back)
   babel moves \"<sequence>\"       where a scramble lands
   babel stickers <54 chars>      read a painted cube (URFDLB order, faces U R F D L B)
   babel pattern <54 chars> [n]   count / show cubes bearing a partial pattern (. = wild)
@@ -75,6 +75,16 @@ fn main() {
             for a in &args[1..] {
                 let addr = parse_address(a).unwrap_or_else(|| fail("bad address"));
                 println!("{}", babel::facelets::facelets_to_string(&to_facelets(&cube_at(addr))));
+            }
+            return;
+        }
+        "spell" => {
+            // inscription address per text, and the text per address (used by the JS cross-check)
+            for a in &args[1..] {
+                match parse_address(a) {
+                    Some(addr) if a.chars().all(|c| c.is_ascii_digit()) => println!("{}", read_inscription(addr)),
+                    _ => println!("{}", inscribe(&normalise_inscription(a)).map(|v| v.to_string()).unwrap_or_else(|e| format!("{e:?}"))),
+                }
             }
             return;
         }
@@ -165,7 +175,7 @@ fn verify(count: usize) {
         let c = cube_at(a);
         assert!(c.verify().is_ok());
         assert_eq!(address_of(&c), a);
-        assert_eq!(inscribe(&read_inscription(a)).ok().filter(|_| read_inscription(a).len() <= 13).unwrap_or(a), a);
+        assert_eq!(inscribe(&read_inscription(a)), Ok(a));
     }
     println!("round-trip ok: {count} random addresses ({:.0?})", t.elapsed());
     let n = count.min(200);

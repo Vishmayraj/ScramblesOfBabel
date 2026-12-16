@@ -161,7 +161,7 @@ components:
 
 The archive is a vault of glass negatives. Harvard kept half a million glass plates of the night sky in paper sleeves, each with a catalogue number inked on the envelope; nobody could look at all of them, so the number *was* the star. Scrambles of Babel treats every cube state the same way: a single exposed plate held up to a lamp in a dark room, its catalogue number written underneath in a register hand. The room is dark, the lamp is warm, the plate (the cube) is the only colour in the room. Everything else is emulsion-white on plate-black, set in a quiet serif voice and a measured monospace for figures.
 
-The interface is a *desk*, not an app: one object, one number, one timeline, one field you can type into. The field has two nibs: **Fingerprint** seals any text into a cube one-way (the cube keeps the secret), **Inscription** writes up to 13 letters straight into the address so anyone holding the cube can read them back. Most cubes in the archive already carry an inscription, almost always nonsense, the way almost every book in Borges' library is. Five deeper instruments (lookup by moves, lookup by stickers, pattern search, symmetry, share) are put away in drawers and on keys, the way a catalogue's apparatus sits behind the counter. Scale is made quiet by refusing to dramatize it: the 20-digit number is set large, flat, fixed-width and unadorned, its leading zeros printed in faint ink so the register is always full. The awe comes from the number being plain.
+The interface is a *desk*, not an app: one object, one number, one timeline, one field you can type into. The field has two nibs: **Fingerprint** seals any text into a cube one-way (the cube keeps the secret), **Inscription** spells up to 13 letters (14 when they fit) into the address so anyone holding the cube can read them back. Every cube in the archive already carries an inscription, almost always nonsense, the way almost every book in Borges' library is. Five deeper instruments (lookup by moves, lookup by stickers, pattern search, symmetry, share) are put away in drawers and on keys, the way a catalogue's apparatus sits behind the counter. Scale is made quiet by refusing to dramatize it: the 20-digit number is set large, flat, fixed-width and unadorned, its leading zeros printed in faint ink so the register is always full. The awe comes from the number being plain.
 
 Mood: 2 AM, lamp on, phone held close. Hushed, exact, tactile, slightly uncanny. Things have weight: turns click into detents, numbers roll like an odometer, the playhead has inertia-free precision. Nothing glows, nothing floats, nothing sells.
 
@@ -205,7 +205,7 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
   - the coda;
   - Keyboard keys and Settings, each of which opens the desk with that sheet.
 - **Motion:** blocks write themselves in as they scroll into view (opacity and 14 px rise, 640 ms, up to 80 ms apart). With reduced motion, everything is simply there.
-- **Naming:** antipodes are **Most scrambled** in the interface ("Needs all 20 turns. No cube is harder to solve."), and **The most scrambled cube** on the front page. "Farthest" and "antipode" only appear in About's glossary and maths.
+- **Naming:** the antipodes of Solved are **Most scrambled** in the interface ("Needs all 20 turns. No cube is harder to solve."), and **The most scrambled cube** on the front page. **Antipode** (Change menu, `O`) is the general move: a cube exactly twenty turns from *this* cube, made by playing a known depth-20 antipode's twenty turns after it; steppable `1 of 4` like Nearby. Most scrambled is the antipode of Solved.
 
 ## Cube, Nearby and Share (revision 5)
 - **Two colours only:** White and Soft black, solid; the Lavender accent is retired (primary fills are ink: Soft black on paper, White at night). Nothing floats as glass: menus and Share are solid surfaces.
@@ -410,7 +410,7 @@ One rule decides where everything lives: **things that act on this cube sit with
 |---|---|---|---|
 | L0 Object | cube (drag to orbit), number, "Spells" line, path rail | stage + register | always |
 | L1 Primary | the text field; **Share** (filled); **New cube** | register, bottom | always |
-| L2 This cube | **Change ▾**: Most scrambled · Reverse · Mirror | one disclosure next to New cube | on click/hover/focus |
+| L2 This cube | **Change ▾**: Most scrambled · Antipode · Reverse · Mirror · Nearby | one disclosure next to New cube | on click/hover/focus |
 | L3 Tools & app | Find my cube · Patterns (drawers); Sound; About; Keys; Settings (theme, sticker letters, single-key shortcuts) | desktop: top bar · mobile: Menu sheet | on demand |
 
 ### Labels (plain words; the maths words live in descriptions and About)
@@ -419,6 +419,7 @@ One rule decides where everything lives: **things that act on this cube sit with
 | `#another` | Another | **New cube** | A cube from anywhere in the archive. | R |
 | `#change-btn` (new) | – | **Change ▾** | Make a related cube from this one. | – |
 | `#antipode` | Antipode | **Most scrambled** | A cube 20 turns from solved, as scrambled as a cube can be. Mathematicians call it an antipode. | A |
+| `#opposite` | – | **Antipode** ‹ 1 of 4 › | *Twenty turns from this cube, as far as any cube gets.* Toast on landing: *Twenty turns from the cube you came from. No cube is farther from it.* | O ⇧O |
 | `#inverse` | Inverse S⁻¹ | **Reverse** (pressed: **Reversed ✓**) | The cube that undoes this one: its turns, played backwards. | I |
 | `#twin` | Twin 01 / 48 | **Mirror** `1 of 48` | The same cube turned or seen in a mirror. 48 views, each with its own number. | S, ⇧S |
 | `#lookup-btn` | Look up | **Find my cube** | Paint the cube in your hands, or type its moves, to get its number. | L |
@@ -536,9 +537,10 @@ The front door. Always visible, never in a drawer. One field, two modes, one swi
 
 **Inscription mode:**
 - Text in the Inscription style (Martian Mono 18px, tracking 0.12em), forced lowercase (`text-transform` is not enough: lowercase the value on input). The underline is replaced by **13 slot ticks**: 13 short 1px underlines, each exactly one character advance wide (measure `1ch + 0.12em`), 3px apart via the tracking, Hairline Strong when empty, Emulsion when filled. The text is left-aligned so each character sits on its tick. Field width is fixed to 13 slots; the remaining width of the control row stays empty (do not stretch the slots).
-- Placeholder: *Write up to 13 letters. They can be read back.* (in Voice italic, laid over the empty slots).
-- **Alphabet:** a–z, space, and `. , ' ! ?` (32 symbols). Uppercase is accepted and lowercased. Curly `’` is accepted and stored as `'`. Any other character is refused at keystroke: it does not appear, the slot where it would have gone flashes its tick to Emulsion for 160ms, and the mode-row status reads *a–z, space and . , ' ! ? only* for 2.4s. Paste is filtered the same way and truncated at 13, with status *Thirteen is all a cube can carry. 6 characters were left out.*
-- At 13 characters further keys are refused with the same tick flash on slot 13 and status *Thirteen is all a cube can carry.*
+- Placeholder: *Write up to 13 letters (14 when they fit). They can be read back.* (in Voice italic, laid over the empty slots).
+- **Alphabet:** a–z, space, and `. , ' ! ?` (32 symbols). Uppercase is accepted and lowercased. Curly `’` is accepted and stored as `'`. Any other character is refused at keystroke: it does not appear, the slot where it would have gone flashes its tick to Emulsion for 160ms, and the mode-row status reads *a–z, space and . , ' ! ? only* for 2.4s. Typed text is used exactly as typed (spaces count; inscriptions are lowercased and curly quotes straightened, nothing else). Text that leaves the alphabet, or is too long, is sealed instead.
+- **Length:** every text of 13 characters or fewer spells into a cube; a 14-character text does when its numeral fits below N; anything longer is sealed. The mode status counts `n/14`.
+- **Scattering:** the numeral (bijective base 32) is passed through a fixed keyed Feistel permutation of [1, N) (0 stays Solved), so "a" lands somewhere in the quintillions, not on Cube №1. "anna" is Cube №19,938,318,478,259,433,793.
 - Leading and trailing spaces are significant (they change the address): in the field and everywhere an inscription is displayed, a space at either end is drawn as a faint `␣`-like mark: a 1px Emulsion Faint bracket under the slot (just the tick, brightened to Emulsion Muted). Interior spaces are plain gaps.
 
 **Mode row (the switch), reserved 20px directly under the field:**
@@ -551,10 +553,10 @@ Every cube page shows the cube's own inscription, if its address has one. Reserv
 - Left: `Inscribed` (Label, Emulsion Muted), 16px gap, then the inscription in curly quotes, Inscription style at 15px, tracking 0.1em: `“qx'vbn ,ozt!a”`. Quotes are Source Serif 4 in Emulsion Faint.
 - **Colour encodes how you got here, not whether it is "meaningful":** when the cube was reached by Inscription mode, an `#ink=` link, or any reverse lookup, the inscription is Emulsion. On every other cube (random, antipode, twin, fingerprint, moves) it is Emulsion Muted, read as the archive's ambient nonsense. No dictionary heuristics, no highlighting of accidental words.
 - Inscriptions shorter than 13 are shown at their length; the line does not pad them.
-- **No inscription (the ~9% of addresses beyond the last 13-letter string):** `Inscribed` is replaced by `Uninscribed` and the rest of the line is Voice italic Emulsion Faint: *This number is too large to spell in thirteen letters.*
+- **Every address spells something** (at most 14 characters). Only Cube №0 is blank: *nothing: the blank page*.
 - Cube №0 (Solved): `Inscribed  “”` with the tooltip *The empty inscription. Solved is the blank page.*
 - Click/tap the inscription: switches the field to Inscription mode and puts the text in it (so a visitor can edit one letter and watch the cube leap away).
-- Changes with the **Decode** motion (see Motion). Tooltip: *Every address up to Cube №… spells something in thirteen letters or fewer. Most of it is nonsense, as in any honest library.*
+- Changes with the **Decode** motion (see Motion). Tooltip: *This number spells these letters. Most numbers spell nonsense, as in any honest library.*
 
 ### Scrubber (signature component: "the rail")
 The canonical path, drawn as a ruler you can drag.
@@ -806,14 +808,15 @@ No vibration per Build move (too noisy).
 - Top-bar total: `43,252,003,274,489,856,000` + *cubes, none stored*
 - Coordinate label: `Cube №` · Depth label: `Depth 18 / 20`
 - Rail ends: `Solved` · `This cube`
-- Field placeholders: Fingerprint *Type anything. It is sealed, one-way.* · Inscription *Write up to 13 letters. They can be read back.*
+- Field placeholders: Fingerprint *Type anything. It is sealed, one-way.* · Inscription *Write up to 13 letters (14 when they fit). They can be read back.*
 - Mode switch: `Fingerprint · Inscription`; status `one-way` / `07 / 13`
-- Inscription line: `Inscribed “…”` · `Uninscribed` *This number is too large to spell in thirteen letters.*
+- Inscription line: `Spells “…”` · Cube №0: *nothing: the blank page*
 - Buttons: `Another` · `Antipode` · `Inverse S⁻¹` · `Twin 01 / 48` · `Look up` · `Pattern` · `Share` · `Sound off`/`Sound on` · `About` · `Close` · `Hide`/`Show`
 
 ### Tooltips (with key)
 - Another: *A cube pulled from anywhere in the archive.* `R`
-- Antipode: *A random cube twenty turns from Solved, as far as the archive goes.* `A`
+- Most scrambled: *A random cube twenty turns from Solved, as far as the archive goes.* `A`
+- Antipode: *Twenty turns from this cube, as far as any cube gets.* `O`
 - Inverse: *The cube that undoes this one.* `I`
 - Twin: *This cube seen through one of its 48 symmetries.* `S`
 - Look up: *Find the address of a cube you are holding.* `L`
@@ -822,13 +825,13 @@ No vibration per Build move (too noisy).
 - Rail: *Drag toward Solved to watch it come undone.* `← →`
 - Number: *This cube's permanent address. It was here before you arrived.*
 - Fingerprint (switch): *One-way. Any text, any length, sealed with SHA-256. The cube keeps the secret; only someone who guesses the words can prove them.* `T`
-- Inscription (switch): *Readable. Up to 13 letters written straight into the address. Anyone who holds the cube can read them back.* `T`
+- Inscription (switch): *Readable. Up to 13 letters (14 when they fit) spelled into the address. Anyone who holds the cube can read them back.* `T`
 - `one-way` status: *Looking this cube up gives its number, never your words.*
 
 ### Helper and status lines
 - Field focus tooltip (both modes, shown once per session on first focus, as the mode-row status for 3s): *Worked out on this device. Nothing you type leaves it.*
 - Fingerprint result (mode-row status, 2.4s): *Sealed. 5 characters.* (count only, never the text)
-- Inscription refused key: *a–z, space and . , ' ! ? only* · at limit: *Thirteen is all a cube can carry.* · paste truncated: *Thirteen is all a cube can carry. 6 characters were left out.* · switch filtered: *Inscriptions keep a–z, space and . , ' ! ? only. 4 characters left out.*
+- Inscription refused key: *a–z, space and . , ' ! ? only* · too long: the text is sealed instead · switch filtered: *Inscriptions keep a–z, space and . , ' ! ? only. 4 characters left out.*
 - Empty inscription (after deleting): *The empty inscription is Cube №0. Solved is the blank page.*
 - Lookup reveal: `It reads` + inscription · *It carries no inscription.* · always beneath: *Inscriptions can be read back. Fingerprints cannot.*
 - Guess: placeholder *Test a guess.* · match *That is the phrase. It lands on this exact cube.* · miss *Not this one. That phrase lives at Cube №…481,207.*
@@ -862,7 +865,7 @@ No vibration per Build move (too noisy).
 - Toasts: *Link copied. It opens on exactly this cube.* · *Phrase link copied. Anyone can read the phrase in it.* · *Story image saved.*
 
 ### About (body, ≤ 120 words)
-*There are 43,252,003,274,489,856,000 ways to arrange a Rubik's Cube. Each has a number here, from 0 to the last. Nothing is stored: the number is turned into the cube, and the cube back into the number, by arithmetic, on your device. No cube is more than twenty turns from Solved; the rail beneath it shows the shortest way there. Type anything as a fingerprint and it is sealed into a cube: the cube can be found again, but the words cannot be read from it. Write thirteen letters or fewer as an inscription and they become the address itself: anyone who paints that cube reads them back. Most cubes already carry an inscription, almost all of it nonsense. Paint a cube you are holding and it gives up its address. The addresses were always here.*
+*There are 43,252,003,274,489,856,000 ways to arrange a Rubik's Cube. Each has a number here, from 0 to the last. Nothing is stored: the number is turned into the cube, and the cube back into the number, by arithmetic, on your device. No cube is more than twenty turns from Solved; the rail beneath it shows the shortest way there. Type anything as a fingerprint and it is sealed into a cube: the cube can be found again, but the words cannot be read from it. Write thirteen letters or fewer as an inscription (fourteen when they fit) and they are spelled into the address: anyone who paints that cube reads them back. Every cube already carries an inscription, almost all of it nonsense. Every cube also has antipodes, cubes a full twenty turns away; Most scrambled is the antipode of Solved. Paint a cube you are holding and it gives up its address. The addresses were always here.*
 Epigraph: *By this art you may contemplate the variation of the 54 stickers.*
 
 ### Keyboard sheet (opened with ?)
@@ -919,7 +922,8 @@ Rendered client-side from an offscreen canvas at the current cube and view (defa
 | `/` | focus the text field |
 | `T` | switch Fingerprint / Inscription |
 | `R` | Another (random cube) |
-| `A` | Antipode |
+| `A` | Most scrambled |
+| `O` / `⇧O` | Antipode of this cube, next / previous |
 | `I` | Inverse |
 | `S` / `Shift + S` | next / previous symmetry twin |
 | `L` | open Look up |

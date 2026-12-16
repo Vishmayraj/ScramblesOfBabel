@@ -38,6 +38,8 @@ The interface centers on a single, slowly rotating 3D cube on a quiet canvas, pa
 ### I. Word-to-Cube Fingerprint (Text → SHA-256 → Cube)
 Type any phrase, name, or date. The input is hashed via SHA-256, mapped into the bijective state space, and solved to produce its canonical ≤ 20-move sequence. Shareable URL (`/#seed=cat`). Two strings differing by a single character land light-years apart.
 
+**Inscriptions ("Spells").** Short text over `a–z space . , ' ! ?` is read as a bijective base-32 numeral and scattered by a fixed keyed Feistel permutation of [1, N) (0 stays Solved, the blank page). Every number reads back as exactly one text of at most 14 characters, so every cube spells something, nearly always nonsense. Any 13 characters fit; 14 fit when their numeral is below N. Short words land on big, arbitrary-looking numbers: "anna" is Cube №19,938,318,478,259,433,793. Text is used exactly as typed (inscriptions lowercased, curly quotes straightened); sealed text is exact.
+
 ### II. Reverse Lookup (Cube / Scramble → Exact Address)
 Enter a move sequence or paint the colors of a physical cube. The engine computes its exact rank, runs the inverse cipher, and returns its permanent coordinate, distance from solved, and permalink.
 
@@ -49,7 +51,8 @@ A continuous timeline slider beneath the cube interpolates along its canonical �
 
 ### V. Antipode & Symmetry Toggles
 * **Inverse (S⁻¹)**
-* **Depth-20 Antipode Jump**
+* **Most scrambled** (an antipode of Solved, from a list of proven depth-20 positions)
+* **Antipode of any cube:** play a known depth-20 antipode's twenty turns after the current cube X. The distance from X to X·A is depth(A) = 20, so the result is as far from X as any cube can be. Going from a cube to its antipode takes the maximum number of turns; Most scrambled is just the antipode of Solved.
 * **48 Symmetry Twins**
 
 ---
