@@ -210,7 +210,7 @@ About is its own page at `#about`, not a drawer, so it can be linked, read at le
 ## Cube, Nearby and Share (revision 5)
 - **Two colours only:** White and Soft black, solid; the Lavender accent is retired (primary fills are ink: Soft black on paper, White at night). Nothing floats as glass: menus and Share are solid surfaces.
 - **The Change menu carries the Spells line** at its top (it covers the page's own), and on wide screens lays out 2 × 2 so it stays short.
-- **The cube replicates a GAN magnetic stickerless cube:** pieces nearly touching (hairline seams, generous rounded edges); each outer face a glossy coloured tile meeting its neighbour colour right at the piece edge; a round well cut from the four edges around each centre, with a raised cylindrical cap standing in it; our line-art emblem printed in blue (#3D6BF0) on the white cap; inner faces pale cream with a fine peach lattice, seen only in seams and mid-turn. Colours U R F D L B: #FBFBF9 #F2263A #35D449 #FFE41C #FF8616 #1C93F5 (also used by the painting nets).
+- **The cube stays the classic stickered cube** (soft-black body, rounded stickers). A stickerless GAN-style replica was tried and set aside (commit 8250132 holds it).
 - **Nearby (Change menu):** the 18 cubes one turn away from the cube you started on; "n of 18", "Your cube, then R′." Mirror stays at 48: every way to turn or reflect a cube.
 - **Share** holds only what people use: a live preview of the Story image, **Copy link** (with the words in it when the cube was spelled from them), **Save image**, and **Share…** where the device supports it. Copy and Save confirm in place. The image always prints the spelled words.
 - **About › Things you might not know:** eight short facts.
