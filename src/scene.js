@@ -91,7 +91,7 @@ const occludeGloss = (shader) => {
   shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= vColor.rgb * vColor.rgb;\n#include <opaque_fragment>');
 };
 function plastic(opts) {
-  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.7, envMapIntensity: 0.9, vertexColors: true, ...opts });
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.035, specularIntensity: 0.75, envMapIntensity: 1.0, vertexColors: true, ...opts });
   m.onBeforeCompile = occludeGloss;
   return m;
 }
@@ -354,11 +354,11 @@ export class CubeScene {
     this.scene = scene;
 
     const key = new THREE.DirectionalLight(0xfff1de, 1.55);
-    key.position.set(4.5, 6.5, 5.0);
+    key.position.set(3.0, 7.5, 3.4);
     key.castShadow = true;
     const big = devicePixelRatio >= 2 && matchMedia('(pointer: fine)').matches;
     key.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024);
-    Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
+    Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 });
     key.shadow.bias = -0.0005;
     key.shadow.normalBias = 0.02;
     key.shadow.radius = 6;
@@ -371,13 +371,17 @@ export class CubeScene {
     rim.position.set(-2.5, 4, -6);
     scene.add(rim);
     // a nearby lamp: its fall-off grades each face the way a desk light does a real cube
-    const lamp = new THREE.PointLight(0xfff3e4, 9, 0, 2);
+    const lamp = new THREE.PointLight(0xfff3e4, 6, 0, 2);
     lamp.position.set(2.2, 4.6, 3.4);
+    // a soft cool fill from the front left, so the left face is modelled and catches some sheen
+    const fill2 = new THREE.DirectionalLight(0xe6eefc, 0.5);
+    fill2.position.set(-3.5, 1.5, 6);
+    scene.add(fill2);
     scene.add(lamp);
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.42, color: 0x000000 }));
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -1.95;
+    ground.position.y = -2.9; // set lower, so the cube's shadow falls farther off
     ground.receiveShadow = true;
     scene.add(ground);
     this.ground = ground;
