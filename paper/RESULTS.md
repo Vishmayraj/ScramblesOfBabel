@@ -147,7 +147,7 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 
 - Smoke model (500 steps on 50k sentences): 309 numbers (boundaries and random) read back exactly in Rust; the JavaScript port spells all 309 identically and encodes them back (0 differ). About 10 ms per number in Rust, 19 ms in JavaScript.
 - Full models (hidden 256, 272 KB of weights; hidden 512, 921 KB) training; results to follow here.
-- **Hidden 256 at step 5,000 of 30,000 (272 KB of int8 weights, raw table model is 281 KB): exact integer coder, ~2,000 texts per set** (`results/neural-exact-h256-step5000.txt`)
+- **Hidden 256 at step 5,000 of 30,000 (272 KB of int8 weights, 196 KB gzipped with its tables; the letter model is 281 KB, 206 KB gzipped): exact integer coder, ~2,000 texts per set** (`results/neural-exact-h256-step5000.txt`)
 
   | set | b/ch | fit | words from front | letter tables |
   |---|---|---|---|---|
