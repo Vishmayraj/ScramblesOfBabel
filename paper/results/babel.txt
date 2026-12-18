@@ -1,0 +1,17 @@
+share of words that are in the word list (9894 words), share of characters that are letters or spaces:
+  random cubes (100000):           64.0%   93.8%
+  uniform random text, same lengths:   3.1%   55.8%
+  held-out sentences:           87.9%   95.7%
+examples:
+  "I where do to do thu peach ab"
+  "Algesn'byr she resulte "
+  "Mary Moviririghim.\" could n"
+  "not the be at tom stay.\" i'vend"
+  "Tom all of him. Miss your face y"
+  ".`NM8.huL"
+  "Tom the a for that smokinIo in"
+  "i;Ji@(FC<"
+  "par wenedy.\" lonmi d"
+  "snow energ to a she all b"
+  "Arm.\"s me limsi fi"
+  "Gaverdsnapnalr may g"

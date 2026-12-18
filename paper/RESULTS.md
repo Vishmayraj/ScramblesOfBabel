@@ -136,3 +136,7 @@ Big tables memorise the training collection (Tatoeba has many near-duplicates) a
 ## 10. Deck of cards, exact (`paper/scripts/deck.mjs`)
 
 `results/deck.txt`. Same coder with range 52!; self-check: with the cube's range it equals text.js on 400 cases. Any 34 characters fit; 2,000 random decks read back; 95.1% of held-out sentences fit whole; longest 110 characters. The always-fits region is 21.9% of decks (1.47% of cubes), so one random deck in five reads as noise; a smaller always-fits length would fix that.
+
+## 11. How English is a random cube (`babel.rs`)
+
+`results/babel.txt`. Share of words in the 9,894-word list: random cubes 64.0%, uniform random text of the same lengths 3.1%, held-out sentences 87.9%. Letters or spaces: 93.8%, 55.8%, 95.7%.
