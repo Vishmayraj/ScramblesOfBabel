@@ -5,7 +5,7 @@
 import { solved, applyMoves, parseMoves, MOVE_NAMES } from './engine/cube.js';
 import { N, parseAddress, addressToState, stateToAddress, formatAddress } from './engine/rank.js';
 import { toFaceletArray, fromFacelets, SYMMETRIES } from './engine/facelets.js';
-import { fingerprint, inscribe, readInscription, normaliseInscription, fitsInscription, isInscribable, LONGEST_INSCRIPTION } from './engine/text.js';
+import { fingerprint, inscribe, readInscription, normaliseInscription, fitsInscription, isInscribable, cost, BITS } from './engine/text.js';
 import { Coordinate, Rail, Feedback, decode, toast, bindTooltips, pad20, groupDigits, prettyMove } from './ui.js';
 import { NetPainter, COLOR_NAMES } from './net.js';
 
@@ -624,7 +624,7 @@ function updateAnti() {
 }
 
 // ---------- the field: one input (L1) ----------
-// Short text (a–z space . , ' ! ?: any 13 characters, and 14 when they fit) is spelled into the number and reads back.
+// Any keyboard text that fits (any 9 characters; plain English goes further) is spelled into the number and reads back.
 // Text that can't be spelled is refused with the reason: the cube never changes to something that won't read back.
 const field = $('field');
 const fieldBox = $('field-box');
@@ -644,9 +644,23 @@ function status(html, ms = 2400) {
 function restStatus() {
   const el = $('mode-status');
   const text = field.value;
+  meter(text);
   if (!text) { el.innerHTML = ''; return; }
-  if (S.mode === 'ink') el.innerHTML = `Spells it · <span class="fig">${[...normaliseInscription(text)].length}/${LONGEST_INSCRIPTION}</span>`;
-  else el.textContent = 'Can’t spell';
+  el.textContent = S.mode === 'ink' ? '' : 'Can’t spell';
+}
+// The meter under the field: how much of the cube the text uses. It glitches as it fills.
+function meter(text) {
+  const el = $('meter');
+  let f = 0, over = false;
+  const norm = normaliseInscription(text);
+  if (norm) {
+    over = !fitsInscription(norm);
+    try { f = over ? 1 : Math.min(1, cost(norm) / BITS); } catch { f = 1; }
+  }
+  el.style.setProperty('--fill', f.toFixed(3));
+  el.classList.toggle('warm', f > 0.6 && !over);
+  el.classList.toggle('hot', f > 0.85 && !over);
+  el.classList.toggle('over', over);
 }
 function help(html) { $('field-help').innerHTML = html; }
 function numberIn(text) {
@@ -677,18 +691,18 @@ function restHelp() {
   }
   const norm = [...normaliseInscription(text)];
   if (norm.every(isInscribable)) {
-    help('Too long for one cube. A cube holds 13 characters (14 only sometimes), so shorten it.');
+    help('Too long for one cube. Shorten it.');
     return;
   }
   const plain = plainLetters(text);
   if (plain !== text && kindOf(plain) === 'ink') {
-    const p = escapeHtml(plain.toLowerCase());
+    const p = escapeHtml(plain);
     help(`A letter here can’t be spelled. <button class="textbtn" id="use-plain" type="button">Use “${p}” to spell it</button>`);
-    $('use-plain').addEventListener('click', () => { field.value = plain.toLowerCase(); field.dispatchEvent(new Event('input')); submitField(true); field.focus(); });
+    $('use-plain').addEventListener('click', () => { field.value = plain; field.dispatchEvent(new Event('input')); submitField(true); field.focus(); });
     return;
   }
   const bad = [...new Set(norm.filter((ch) => !isInscribable(ch)))].slice(0, 3).map((ch) => `“${escapeHtml(ch)}”`).join(' ');
-  help(`Can’t spell ${bad}. Cubes spell only a–z, space and . , ' ! ? (13 characters).`);
+  help(`Can’t spell ${bad}. Cubes spell what’s on a keyboard.`);
 }
 function clearField() {
   if (!field.value && !S.forceSeal) return;

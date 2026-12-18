@@ -125,7 +125,7 @@ export function decode(el, text, { pace = 'ambient', bright = false, onLock, onD
     const spans = chars.map((ch, i) => {
       const edge = ch === ' ' && (i === 0 || i === chars.length - 1) ? ' edge-space' : '';
       if (i < locked) return `<span class="${edge.trim()}">${esc(ch)}</span>`;
-      const r = ALPHABET[(Math.random() * 32) | 0];
+      const r = ALPHABET[(Math.random() * ALPHABET.length) | 0];
       return `<span class="cyc${edge}">${esc(r)}</span>`;
     }).join('');
     el.innerHTML = `<span class="q">“</span>${spans}<span class="q">”</span>`;

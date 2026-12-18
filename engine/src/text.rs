@@ -3,20 +3,149 @@
 //! Fingerprint (one-way): address = SHA-256(utf-8 bytes of the text) mod N. Anyone can check it
 //! with `sha256sum`; nobody can walk it back.
 //!
-//! Inscription (readable): the text is read as a bijective base-32 numeral over
-//! "abcdefghijklmnopqrstuvwxyz .,'!?" (digit values 1..32), and the numeral is passed through a
-//! fixed keyed permutation of [0, N) (a Feistel network with cycle-walking on [1, N); 0 stays put).
-//! Every string of up to 13 characters has exactly one cube, a 14-character string has one if its
-//! numeral is below N, the empty string is Cube #0 (solved), and every address reads back as
-//! exactly one string of at most 14 characters. Short words land on big, arbitrary-looking numbers.
+//! Inscription (readable): any printable ASCII text. Every text has exactly one number and every
+//! number reads back as exactly one text. Numbers [0, F) hold every text of up to 9 characters,
+//! in plain base 95, so any 9 characters always fit. Numbers [F, N) hold texts of 10 or more
+//! characters, arithmetic-coded with a letter model (model.bin, built by scripts/build-model.mjs):
+//! common English is cheap, odd strings cost more. Inside [F, N) the first 10 characters are
+//! always there; after that, every step gives "the text ends here" exactly one number and splits
+//! the rest between the 95 characters by their weights. The number is then passed through a fixed
+//! keyed permutation of [0, N) (a Feistel network with cycle-walking on [1, N); 0 stays put), so
+//! the empty text is Cube #0.
 
 use crate::rank::N;
+use std::sync::OnceLock;
 
-pub const ALPHABET: &str = "abcdefghijklmnopqrstuvwxyz .,'!?";
-/// Every string this long or shorter is inscribable.
-pub const MAX_INSCRIPTION: usize = 13;
-/// The longest inscription: some (not all) 14-character strings fit below N.
-pub const LONGEST_INSCRIPTION: usize = 14;
+pub const SYMBOLS: usize = 95; // ' ' (32) to '~' (126)
+/// Any text this long or shorter always fits.
+pub const ALWAYS_FITS: usize = 9;
+/// How many numbers hold the texts of up to 9 characters: 95^0 + ... + 95^9.
+pub const F: u128 = 636_954_190_679_126_496;
+const CLASSES: usize = 31;
+const START: usize = 30;
+
+struct Model {
+    buckets: u32,
+    keep: usize,
+    order: [u8; SYMBOLS],
+    pos: [u8; SYMBOLS],
+    base: &'static [u8],
+    word: &'static [u8],
+}
+
+fn model() -> &'static Model {
+    static M: OnceLock<Model> = OnceLock::new();
+    M.get_or_init(|| {
+        let b: &'static [u8] = include_bytes!("model.bin");
+        assert_eq!(&b[0..4], b"SBM1", "model.bin: wrong format");
+        let buckets = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
+        let keep = b[8] as usize;
+        let mut order = [0u8; SYMBOLS];
+        order.copy_from_slice(&b[9..9 + SYMBOLS]);
+        let mut pos = [0u8; SYMBOLS];
+        for (i, &s) in order.iter().enumerate() {
+            pos[s as usize] = i as u8;
+        }
+        let base_at = 9 + SYMBOLS;
+        let word_at = base_at + CLASSES * CLASSES * SYMBOLS;
+        assert_eq!(b.len(), word_at + buckets as usize * keep * 2, "model.bin: wrong size");
+        Model { buckets, keep, order, pos, base: &b[base_at..word_at], word: &b[word_at..] }
+    })
+}
+
+fn class(c: u8) -> usize {
+    match c {
+        b'a'..=b'z' => (c - b'a') as usize,
+        b'A'..=b'Z' => (c - b'A') as usize,
+        b' ' => 26,
+        b'0'..=b'9' => 27,
+        b'.' | b'!' | b'?' => 28,
+        _ => 29,
+    }
+}
+
+#[inline]
+fn weight(code: u8) -> u128 {
+    (8 + (code & 7) as u128) << (code >> 3)
+}
+
+/// What the model knows at one point of the text.
+#[derive(Clone, Copy)]
+struct Context {
+    a: usize,
+    b: usize,
+    word: u32, // hash of the letters of the current word (0 between words)
+    prev: u32, // hash of the previous word
+}
+
+impl Context {
+    fn new() -> Self {
+        Context { a: START, b: START, word: 0, prev: 0 }
+    }
+    fn push(&mut self, c: u8) {
+        self.a = self.b;
+        self.b = class(c);
+        if c.is_ascii_alphabetic() {
+            self.word = (self.word ^ (c | 32) as u32).wrapping_mul(16_777_619).wrapping_add(1);
+        } else {
+            if self.word != 0 {
+                self.prev = self.word;
+            }
+            self.word = 0;
+        }
+    }
+    /// Cumulative weights in coding order: cum[i] = weight of the first i characters of `order`.
+    fn row(&self) -> [u128; SYMBOLS + 1] {
+        let m = model();
+        let mut w = [0u128; SYMBOLS];
+        let off = (self.a * CLASSES + self.b) * SYMBOLS;
+        for s in 0..SYMBOLS {
+            w[s] = weight(m.base[off + s]);
+        }
+        let x = if self.word == 0 && self.b == 26 {
+            self.prev.wrapping_mul(7).wrapping_add(12_345)
+        } else {
+            self.word.wrapping_mul(31).wrapping_add((self.a * 961 + self.b) as u32)
+        };
+        let k = (x.wrapping_mul(0x9E37_79B1) % m.buckets) as usize;
+        for j in 0..m.keep {
+            let at = (k * m.keep + j) * 2;
+            let s = m.word[at];
+            if s != 255 {
+                w[s as usize] = weight(m.word[at + 1]);
+            }
+        }
+        // No character may take more than 80% of the row, so a number never spells more than
+        // about 200 characters.
+        let mut top = 0;
+        for s in 1..SYMBOLS {
+            if w[s] > w[top] {
+                top = s;
+            }
+        }
+        let rest: u128 = w.iter().sum::<u128>() - w[top];
+        if w[top] > 4 * rest {
+            w[top] = 4 * rest;
+        }
+        let mut cum = [0u128; SYMBOLS + 1];
+        for i in 0..SYMBOLS {
+            cum[i + 1] = cum[i] + w[m.order[i] as usize];
+        }
+        cum
+    }
+}
+
+/// Where coding position p starts inside a range of `size` numbers. Before the tenth character
+/// the text cannot end, so the whole range goes to characters; after it, number 0 of the range
+/// means "the text ends here".
+#[inline]
+fn split(size: u128, cum: &[u128; SYMBOLS + 1], p: usize, may_end: bool) -> u128 {
+    if may_end {
+        1 + (size - 1) * cum[p] / cum[SYMBOLS]
+    } else {
+        size * cum[p] / cum[SYMBOLS]
+    }
+}
 
 /// Fingerprint address of a phrase.
 pub fn fingerprint(text: &str) -> u128 {
@@ -28,12 +157,15 @@ pub fn fingerprint(text: &str) -> u128 {
     r
 }
 
-/// Normalise free text toward the inscription alphabet (lowercase, curly quotes to straight).
+/// Tidy free text toward printable ASCII (curly quotes to straight, dashes to '-', no-break
+/// space to space).
 pub fn normalise_inscription(text: &str) -> String {
     text.chars()
-        .flat_map(|c| c.to_lowercase())
         .map(|c| match c {
-            '’' | '‘' | '`' => '\'',
+            '\u{2019}' | '\u{2018}' => '\'',
+            '\u{201C}' | '\u{201D}' => '"',
+            '\u{2014}' | '\u{2013}' => '-',
+            '\u{00A0}' => ' ',
             c => c,
         })
         .collect()
@@ -50,35 +182,90 @@ pub fn inscribe(text: &str) -> Result<u128, InscriptionError> {
     numeral(text).map(scatter)
 }
 
-/// The inscription carried by an address (every address has exactly one, at most 14 long).
+/// The inscription carried by an address (every address has exactly one).
 pub fn read_inscription(addr: u128) -> String {
     spell(gather(addr))
 }
 
-/// The bare bijective base-32 numeral of a string (before scattering).
-pub fn numeral(text: &str) -> Result<u128, InscriptionError> {
-    let mut v: u128 = 0;
-    for c in text.chars() {
-        let d = ALPHABET.chars().position(|a| a == c).ok_or(InscriptionError::BadChar(c))? as u128 + 1;
-        v = v.checked_mul(32).and_then(|x| x.checked_add(d)).ok_or(InscriptionError::TooLong)?;
-        if v >= N {
-            return Err(InscriptionError::TooLong);
-        }
-    }
-    Ok(v)
+fn symbols(text: &str) -> Result<Vec<u8>, InscriptionError> {
+    text.chars()
+        .map(|ch| if (' '..='~').contains(&ch) { Ok(ch as u8) } else { Err(InscriptionError::BadChar(ch)) })
+        .collect()
 }
 
-/// The string whose bare numeral is `addr`.
-pub fn spell(mut addr: u128) -> String {
-    let alphabet: Vec<char> = ALPHABET.chars().collect();
-    let mut out = Vec::new();
-    while addr > 0 {
-        let d = (addr - 1) % 32;
-        out.push(alphabet[d as usize]);
-        addr = (addr - 1) / 32;
+/// How full a cube the text makes by the letter model, in bits out of about 65.2 (more than
+/// that means it does not fit, unless it is 9 characters or fewer).
+pub fn cost(text: &str) -> Result<f64, InscriptionError> {
+    let mut ctx = Context::new();
+    let mut bits = 0.0;
+    for c in symbols(text)? {
+        let cum = ctx.row();
+        let p = model().pos[(c - 32) as usize] as usize;
+        bits += (cum[SYMBOLS] as f64 / (cum[p + 1] - cum[p]) as f64).log2();
+        ctx.push(c);
     }
-    out.reverse();
-    out.into_iter().collect()
+    Ok(bits)
+}
+
+/// The bare number of a text (before scattering).
+pub fn numeral(text: &str) -> Result<u128, InscriptionError> {
+    let cs = symbols(text)?;
+    if cs.len() <= ALWAYS_FITS {
+        return Ok(cs.iter().fold(0u128, |v, &c| v * 95 + (c - 31) as u128));
+    }
+    let (mut lo, mut size) = (F, N - F);
+    let mut ctx = Context::new();
+    for (i, &c) in cs.iter().enumerate() {
+        let cum = ctx.row();
+        let p = model().pos[(c - 32) as usize] as usize;
+        let may_end = i > ALWAYS_FITS;
+        let (from, to) = (split(size, &cum, p, may_end), split(size, &cum, p + 1, may_end));
+        if to == from {
+            return Err(InscriptionError::TooLong);
+        }
+        lo += from;
+        size = to - from;
+        ctx.push(c);
+    }
+    Ok(lo)
+}
+
+/// The text whose bare number is `n`.
+pub fn spell(n: u128) -> String {
+    let mut out = Vec::new();
+    if n < F {
+        let mut v = n;
+        while v > 0 {
+            out.push(((v - 1) % 95) as u8 + 32);
+            v = (v - 1) / 95;
+        }
+        out.reverse();
+        return String::from_utf8(out).unwrap();
+    }
+    let m = model();
+    let (mut lo, mut size) = (F, N - F);
+    let mut ctx = Context::new();
+    loop {
+        let may_end = out.len() > ALWAYS_FITS;
+        if may_end && n == lo {
+            break;
+        }
+        let cum = ctx.row();
+        let off = n - lo;
+        // the last coding position whose range starts at or before n
+        let (mut l, mut h) = (0usize, SYMBOLS);
+        while h - l > 1 {
+            let mid = (l + h) / 2;
+            if split(size, &cum, mid, may_end) <= off { l = mid } else { h = mid }
+        }
+        let (from, to) = (split(size, &cum, l, may_end), split(size, &cum, l + 1, may_end));
+        let c = m.order[l] + 32;
+        out.push(c);
+        lo += from;
+        size = to - from;
+        ctx.push(c);
+    }
+    String::from_utf8(out).unwrap()
 }
 
 // ---------- Scatter: a keyed permutation of [0, N) that fixes 0 ----------
@@ -214,40 +401,65 @@ mod tests {
 
     #[test]
     fn inscription_roundtrip() {
-        for s in ["", "a", "cat", "anna", "hello, world!", "?????????????", "zzzzzzzzzzzzz", "i love you.", "it's you"] {
-            let a = inscribe(s).unwrap();
+        for s in ["", "a", "cat", "anna", "qzxj vkpw", "~~~~~~~~~", "hello, world!", "I love you.", "it's you",
+                  "see you at 9pm", "Hi! how are you?", "i love you so much", "happy birthday mom!"] {
+            let a = inscribe(s).unwrap_or_else(|e| panic!("{s:?} {e:?}"));
             assert!(a < N);
             assert_eq!(read_inscription(a), s);
         }
         assert_eq!(inscribe(""), Ok(0));
-        assert_eq!(inscribe("abcdefghijklmn").is_err() || inscribe("abcdefghijklmn").unwrap() < N, true);
-        assert_eq!(inscribe("Cat"), Err(InscriptionError::BadChar('C')));
-        assert_eq!(inscribe("??????????????"), Err(InscriptionError::TooLong));
+        assert_eq!(inscribe("caf\u{e9}"), Err(InscriptionError::BadChar('\u{e9}')));
+        assert_eq!(inscribe(&"q~".repeat(20)), Err(InscriptionError::TooLong));
+    }
+
+    #[test]
+    fn f_counts_short_texts() {
+        let mut f = 0u128;
+        let mut p = 1u128;
+        for _ in 0..=ALWAYS_FITS {
+            f += p;
+            p *= 95;
+        }
+        assert_eq!(f, F);
+        assert_eq!(spell(F - 1), "~".repeat(9));
+        assert_eq!(numeral(&"~".repeat(9)), Ok(F - 1));
+        assert!(spell(F).len() >= 10);
     }
 
     #[test]
     fn every_address_reads_back() {
-        for a in [0u128, 1, 2, 31, 32, 33, 1023, 1024, 1056, N - 3, N - 2, N - 1, N / 3] {
+        for a in [0u128, 1, 2, 94, 95, 96, F - 2, F - 1, F, F + 1, N - 3, N - 2, N - 1, N / 3] {
             let t = read_inscription(a);
-            assert!(t.chars().count() <= LONGEST_INSCRIPTION);
-            assert_eq!(inscribe(&t), Ok(a));
-            assert_eq!(scatter(gather(a)), a);
-            assert_eq!(gather(scatter(a)), a);
+            assert_eq!(inscribe(&t), Ok(a), "{a} {t:?}");
+            assert_eq!(spell(numeral(&t).unwrap()), t);
+        }
+        for n in [F, F + 1, F + 2, N - 2, N - 1] {
+            assert_eq!(numeral(&spell(n)), Ok(n));
         }
         let mut x: u64 = 0x5eed;
-        for _ in 0..2000 {
+        let mut longest = 0;
+        for _ in 0..20000 {
             x ^= x << 13;
             x ^= x >> 7;
             x ^= x << 17;
             let a = (((x as u128) << 64) | x.rotate_left(29) as u128) % N;
-            assert_eq!(inscribe(&read_inscription(a)), Ok(a));
+            let t = read_inscription(a);
+            longest = longest.max(t.len());
+            assert_eq!(inscribe(&t), Ok(a), "{t:?}");
         }
+        assert!(longest <= 210);
+    }
+
+    #[test]
+    fn cost_grows() {
+        assert_eq!(cost(""), Ok(0.0));
+        let (a, b) = (cost("i love").unwrap(), cost("i love you").unwrap());
+        assert!(0.0 < a && a < b && b < 65.0);
     }
 
     #[test]
     fn short_words_land_far() {
         assert_eq!(scatter(0), 0);
-        assert_eq!(numeral("anna"), Ok(47_553));
         for s in ["a", "b", "?", "anna"] {
             assert!(inscribe(s).unwrap() > 1_000_000_000_000, "{s}");
         }

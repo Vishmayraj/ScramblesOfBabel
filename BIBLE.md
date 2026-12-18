@@ -38,7 +38,7 @@ The interface centers on a single, slowly rotating 3D cube on a quiet canvas, pa
 ### I. Word-to-Cube Fingerprint (Text → SHA-256 → Cube)
 Type any phrase, name, or date. Short text spells its cube (below); anything else is hashed via SHA-256, mapped into the bijective state space, and solved to produce its canonical ≤ 20-move sequence. Shareable URL (`/#seed=cat`). Two strings differing by a single character land light-years apart.
 
-**Inscriptions ("Spells").** Short text over `a–z space . , ' ! ?` is read as a bijective base-32 numeral and scattered by a fixed keyed Feistel permutation of [1, N) (0 stays Solved, the blank page). Every number reads back as exactly one text of at most 14 characters, so every cube spells something, nearly always nonsense. Any 13 characters fit; 14 fit when their numeral is below N. Short words land on big, arbitrary-looking numbers: "anna" is Cube №19,938,318,478,259,433,793. Text is used exactly as typed (inscriptions lowercased, curly quotes straightened); sealed text is exact.
+**Inscriptions ("Spells").** Any printable ASCII text (95 signs). Texts of up to 9 characters are bijective base-95 numerals below F = 95⁰ + … + 95⁹, so any 9 characters always fit. Longer texts live in [F, N), arithmetic-coded with a letter model: common English is cheap, odd strings cost more, and after the tenth character one number at each step means "ends here". Either way the number is scattered by a fixed keyed Feistel permutation of [1, N) (0 stays Solved, the blank page). Every text that fits has exactly one number and every number reads back as exactly one text, so every cube spells something, mostly English gone slightly wrong. "anna" is Cube №24,614,554,465,845,098,430. Text is used exactly as typed (curly quotes straightened, long dashes to "-"); text that does not fit is refused, never given a cube that cannot read it back.
 
 ### II. Reverse Lookup (Cube / Scramble → Exact Address)
 Enter a move sequence or paint the colors of a physical cube. The engine computes its exact rank, runs the inverse cipher, and returns its permanent coordinate, distance from solved, and permalink.
@@ -56,8 +56,8 @@ A continuous timeline slider beneath the cube interpolates along its canonical �
 * **48 Symmetry Twins (Mirror)**
 * **Nearby:** the 18 cubes one face turn away
 
-### VI. Why thirteen letters
-A cube holds about 65 bits (log₂ N ≈ 65.2). A 32-sign alphabet costs 5 bits a character, so thirteen characters always fit and fourteen only sometimes. There are already about seventeen times more fourteen-character texts than cubes, so longer text can only be sealed (fingerprinted), never read back. A larger alphabet (digits) would cost 6 bits a character and fit fewer.
+### VI. How much fits
+A cube holds about 65 bits (log₂ N ≈ 65.2). A flat 95-sign code would fit only 9 characters, so that is the floor everyone gets. Past it, letters are priced by a letter model (two characters of context, the current word, the previous word), and plain English costs about 2.4 bits a character: on held-out sentences, 96% of 10 to 19 characters fit, 90% at 20 to 24, two in three at 25 to 29. No character may take more than 80% of a step, so no number spells more than about 200 characters. The fill line under the field shows how much of the cube the text uses.
 
 ---
 

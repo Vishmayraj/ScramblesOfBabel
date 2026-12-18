@@ -54,7 +54,7 @@
       <button type="button" data-go="about">About</button>
     </nav>
     <p class="front-total" id="front-total">43,252,003,274,489,856,000</p>
-    <button class="front-sample" type="button" data-go="sample">Cube №19,938,318,478,259,433,793 spells “anna”</button>
+    <button class="front-sample" type="button" data-go="sample">Cube №24,614,554,465,845,098,430 spells “anna”</button>
     <p class="front-foot">Every way a cube can be turned already has a number.</p>
   </section>
   <section class="page about-page" id="about-page" aria-labelledby="about-title">
@@ -70,7 +70,7 @@
       <ol class="about-steps">
         <li data-reveal><span class="fig step-n">01</span><div><b>Each cube has a number.</b> Solved is Cube №0. Nothing is stored anywhere: the number becomes the cube, and the cube the number, by arithmetic on your device.</div></li>
         <li data-reveal><span class="fig step-n">02</span><div><b>Each cube has a way home.</b> Never more than twenty turns. Press play, or drag the line under the number, to watch it come undone.</div></li>
-        <li data-reveal><span class="fig step-n">03</span><div><b>Words become cubes.</b> Up to thirteen characters are spelled into the number. Share the number, and whoever opens it reads your words back, exactly.</div></li>
+        <li data-reveal><span class="fig step-n">03</span><div><b>Words become cubes.</b> Anything you can type on a keyboard is spelled into the number. Share the number, and whoever opens it reads your words back, exactly.</div></li>
         <li data-reveal><span class="fig step-n">04</span><div><b>It works backwards too.</b> Paint the cube in your hands and it gives up its number. It was always there.</div></li>
       </ol>
       <h2 class="label page-h" data-reveal>Things you might not know</h2>
@@ -83,7 +83,7 @@
         <li data-reveal><b>The superflip</b>, every edge flipped in place, was the first cube proven to need all twenty turns, in 1995. Like Solved, it looks the same in all 48 mirrors.</li>
         <li data-reveal><b>Every cube has eighteen neighbours</b>, each one turn away. Nearby, in the Change menu, walks you through them, and from each of those, eighteen more.</li>
         <li data-reveal><b>Every cube has antipodes.</b> Some cubes are a full twenty turns from yours, and going from a cube to its antipode takes the most turns any journey on a cube can take. The most scrambled cubes are simply the antipodes of Solved. Antipode, in the Change menu, takes you to four of yours.</li>
-        <li data-reveal><b>Why only thirteen letters?</b> A cube holds about 65 bits: 43 quintillion arrangements is roughly two to the 65th. Each letter from a 32-sign alphabet takes 5 bits, so thirteen letters fill a cube almost exactly. There are already seventeen times more fourteen-letter messages than there are cubes, so if longer messages had to read back, some cubes would have to spell two different messages at once. So a cube carries thirteen characters, and the site tells you when something will not fit rather than give you a cube that cannot read it back.</li>
+        <li data-reveal><b>How much fits in a cube?</b> A cube holds about 65 bits, and any nine keyboard characters always fit. Past that, letters are priced the way Morse code prices them: the ones English uses most, in the order English uses them, cost the least. So a plain sentence of twenty-five or so characters can fit, while a jumble of symbols runs out sooner. The prices were learned by counting letters in old books and everyday sentences. Every text that fits still has exactly one cube, and every cube still reads back as exactly one text.</li>
         <li data-reveal><b>Neighbouring numbers are strangers.</b> Cube №1 and Cube №2 look nothing alike: the numbers are shuffled, so counting up does not walk the cube.</li>
       </ul>
       <h2 class="label page-h" data-reveal>What the buttons mean</h2>
@@ -94,12 +94,12 @@
         <dt>Reverse</dt><dd>The cube you get by playing this one's turns backwards. It undoes this cube.</dd>
         <dt>Mirror</dt><dd>This cube turned around or seen in a mirror. There are 48 such views, which is every way to turn or reflect a cube, and each is its own cube with its own number.</dd>
         <dt>Nearby</dt><dd>The 18 cubes one turn away from this one. Step through them to wander outward from your own.</dd>
-        <dt>Spells</dt><dd>Every number spells something, fourteen letters at most. Any thirteen letters have a cube of their own, and fourteen do when they fit. The words are scattered, so “a” is not Cube №1 but somewhere in the quintillions. Most of it is nonsense, as in any honest library.</dd>
+        <dt>Spells</dt><dd>Every number spells something. The words are scattered, so “a” is not Cube №1 but somewhere in the quintillions. Most of it reads like English gone slightly wrong, as in any honest library.</dd>
       </dl>
       <details class="about-more" data-reveal>
         <summary class="label">How the numbers work <span class="sum-hint">show the arithmetic</span></summary>
         <p class="fig about-eq"><span>8!</span> × <span>12!/2</span> × <span>3⁷</span> × <span>2¹¹</span></p>
-        <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Short words are numerals in bijective base 32, scattered by a second Feistel cipher that keeps the blank page at Cube №0; longer ones are SHA-256 reduced modulo the total. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. The most scrambled cubes are published positions proven to need all twenty turns.</p>
+        <p class="small">Corner orders, edge orders, corner twists, edge flips. Each cube is ranked by Lehmer code, then shuffled by a fixed eight-round Feistel cipher so that neighbouring numbers look unrelated. Text of up to nine characters is a numeral in bijective base 95; longer text is arithmetic-coded with a letter model, so every number spells exactly one text. Either way a second Feistel cipher scatters it, keeping the blank page at Cube №0. Paths home come from Kociemba's two-phase algorithm with fixed budgets, so every device finds the same one. The most scrambled cubes are published positions proven to need all twenty turns.</p>
       </details>
       <p class="about-coda" data-reveal>By this art you may contemplate the variation of the 54 stickers.</p>
       <div class="about-foot" data-reveal>
@@ -151,6 +151,7 @@
       <div class="field" id="field-box">
         <input id="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="field-help mode-status" placeholder="Type a name…">
         <span class="field-status" id="mode-status" aria-live="polite"></span>
+        <span class="meter" id="meter" aria-hidden="true"><i></i></span>
         <button class="textbtn show-btn" id="show-btn" type="button" hidden>Show</button>
       </div>
       <p class="field-help" id="field-help"></p>

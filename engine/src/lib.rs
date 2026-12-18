@@ -39,15 +39,15 @@ impl Entry {
     pub fn inscription(&self) -> String {
         text::read_inscription(self.address)
     }
+    /// For the browser, which spells the text itself (src/engine/text.js).
     pub fn to_json(&self) -> String {
         format!(
-            "{{\"address\":\"{}\",\"facelets\":\"{}\",\"solution\":\"{}\",\"scramble\":\"{}\",\"length\":{},\"inscription\":{}}}",
+            "{{\"address\":\"{}\",\"facelets\":\"{}\",\"solution\":\"{}\",\"scramble\":\"{}\",\"length\":{}}}",
             self.address,
             facelets_to_string(&to_facelets(&self.cube)),
             format_moves(&self.solution),
             format_moves(&self.scramble()),
             self.solution.len(),
-            json_str(&self.inscription()),
         )
     }
 }

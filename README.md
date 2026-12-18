@@ -34,7 +34,7 @@ It is a cousin of Jorge Luis Borges' *Library of Babel* and Jonathan Basile's on
 | On the site | What happens |
 |---|---|
 | **New cube** | A random cube from anywhere in the archive. |
-| **Type a name** | Up to 13 characters become a cube that *spells* them. Share the number and whoever opens it reads the words back, exactly. Text that can't fit is refused with the reason. |
+| **Type a name** | Anything you can type on a keyboard becomes a cube that *spells* it. Any 9 characters always fit, and plain English goes much further. Share the number and whoever opens it reads the words back, exactly. Text that can't fit is refused with the reason. |
 | **The rail** (0 → 20) | Scrub, play or step the cube's way home. Every cube is at most 20 turns from solved. |
 | **Change › Most scrambled** | A cube proven to need all 20 turns. No cube needs more. |
 | **Change › Antipode** | A cube exactly 20 turns from *the cube you're on*, as far from it as any cube can be. Steps through four. |
@@ -75,23 +75,40 @@ Text becomes a cube in one of two ways.
 
 ### Spells (reversible)
 
-The alphabet has 32 signs: `a–z`, space, and `. , ' ! ?`.
+Any printable ASCII text can be spelled: letters in both cases, digits, space and the usual keyboard symbols, 95 signs in all. Every text that fits has exactly one cube, and every cube reads back as exactly one text.
 
-- 32 signs means 5 bits per character.
-- A cube holds about 65.2 bits (log₂ N).
-- So **any 13 characters always fit**, and 14 fit when their numeral is below N.
+A flat code would cost log₂ 95 ≈ 6.6 bits a character, and a cube holds about 65.2 bits (log₂ N), so only 9 characters would fit. Instead the cube's numbers are split in two:
 
-Text is read as a *bijective base-32 numeral* ("a" = 1, …, "?" = 32, "aa" = 33, …). Then a second keyed Feistel permutation of [1, N) scatters it. Short words land on big, arbitrary-looking numbers ("anna" is Cube №19,938,318,478,259,433,793, "a" is somewhere in the quintillions), yet every number reads back as exactly one text.
+- **Numbers below F = 95⁰ + 95¹ + … + 95⁹** hold every text of up to 9 characters as a bijective base-95 numeral. So **any 9 characters always fit**, whatever they are.
+- **Numbers from F up** hold texts of 10 characters or more, *arithmetic-coded* with a letter model. Each character gets a share of the remaining numbers in proportion to how likely it is to come next. After the tenth character, exactly one number at each step means "the text ends here". Common English takes big shares and costs few bits; odd strings take small shares and run out sooner.
 
-So **every cube spells something**, at most 14 characters, almost always nonsense, as in any honest library. Paint a cube into *Find my cube* and its words come back out.
+Decoding walks the same splits, so a number names one text and nothing else, and every number spells something. No character may take more than 80% of a step, so no number spells more than about 200 characters.
 
-Capitals are lowered and curly quotes straightened. Spaces count: "anna" and "anna " are different cubes.
+The letter model is a small table (`engine/src/model.bin`, about 280 KB, built by `scripts/build-model.mjs`). It looks at the classes of the last two characters, the letters of the current word so far, and the previous word. Its counts come from public-domain books from Project Gutenberg, English sentences from Tatoeba, and a list of common words. Weights are whole numbers, so the Rust engine and the JavaScript in the browser agree exactly.
 
-Why only thirteen? Each extra sign costs bits. 32¹⁴ is already about 17 times more messages than there are cubes, so longer text cannot all be readable: some cubes would have to spell two things at once. Adding digits would make it worse, since 36+ signs need 6 bits each, which leaves about 10 characters.
+**How much fits.** On 22,927 Tatoeba sentences held out from training (`cargo run --release --example capacity -- <file>`):
+
+| Length | Fit in one cube |
+|---|---|
+| 1-9 | 100% (always) |
+| 10-19 | 96% |
+| 20-24 | 90% |
+| 25-29 | 66% |
+| 30-34 | 31% |
+| 35-39 | 8% |
+| 40 and up | under 1% |
+
+The model averages 2.36 bits a character on those sentences. The longest that fit was 43 characters. As you type, a thin line under the field shows how much of the cube the text uses. It starts to glitch as it fills and breaks apart when the text no longer fits.
+
+Then a second keyed Feistel permutation of [1, N) scatters the number. Short words land on big, arbitrary-looking numbers: "anna" is Cube №24,614,554,465,845,098,430, and "a" is somewhere in the quintillions.
+
+Random cubes read like English gone slightly wrong ("Doing that yow frencts k"), as in any honest library. Paint a cube into *Find my cube* and its words come back out.
+
+Curly quotes are straightened and long dashes become "-". Case and spaces count: "anna", "Anna" and "anna " are three different cubes.
 
 ### What can't be spelled
 
-Text longer than a cube can hold, or with characters outside the alphabet (digits, emoji, symbols), is not turned into a cube: the field says why ("Too long for one cube", "Can’t spell “2”") and the cube stays put. The site never gives you a cube that won't read your words back.
+Text longer than a cube can hold, or with characters that are not on a keyboard (accents, emoji), is not turned into a cube: the field says why ("Too long for one cube", "Can’t spell “é”") and the cube stays put. The site never gives you a cube that won't read your words back.
 
 The engine still has a one-way fingerprint (SHA-256 of text, mod N) for old `#seed=` links and the `babel seed` command; typing never uses it.
 
@@ -242,6 +259,28 @@ That rebuilds the wasm and the native `babel` binary. Rust's own tests:
 cd engine; cargo test --release
 ```
 
+### The letter model
+
+The model that prices text is committed twice, as `engine/src/model.bin` (read by Rust) and `src/engine/model.js` (the same bytes in base64, read by the browser). Both are written by `scripts/build-model.mjs`. Rebuilding it changes what every number spells, so only do it on purpose. You need:
+
+- a folder of Project Gutenberg plain-text books (the 49 used are listed in `paper/data/gutenberg-ids.txt`),
+- Tatoeba's English sentences, `eng_sentences.tsv` from https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2,
+- a list of common English words, most common first (the google-10000-english list).
+
+```powershell
+node --max-old-space-size=12000 scripts/build-model.mjs --books <books-folder> --sentences eng_sentences.tsv --words common10k.txt --holdout paper/data/chat.txt --buckets 16384 --keep 6 --heldfile heldout.txt --out
+```
+
+It holds back every 100th sentence and writes those to `--heldfile`, scores them, and prints the model size. `--holdout` keeps any sentence matching the given test messages out of training. Then run `npm run engine` so the wasm and the CLI pick up the new model, and `npm test`.
+
+To measure capacity on sentences the model never saw:
+
+```powershell
+cd engine; cargo run --release --example capacity -- ../paper/data/heldout.txt
+```
+
+Other research probes live in `engine/examples/` (`fit`, `words`, `mirrors`, `ideas`, `physical`); each says what it does at the top.
+
 ---
 
 ## The `babel` command line
@@ -289,22 +328,27 @@ src/
   engine-client.js      talks to the worker
   engine.worker.js      runs the wasm engine off the main thread
   engine/               JS reference engine: rank, cube, facelets, text
+  engine/model.js       the letter model (base64), written by scripts/build-model.mjs
   styles.css
 engine/                 Rust engine
   src/rank.rs           cube ↔ number bijection, Feistel
   src/solver.rs         two-phase solver, deterministic budget
-  src/text.rs           spells and fingerprints
+  src/text.rs           spells (priced text coder) and fingerprints
+  src/model.bin         the letter model, written by scripts/build-model.mjs
   src/antipodes.rs      proven depth-20 positions
   src/symmetry.rs       48 symmetries
   src/pattern.rs        exact partial-pattern counting and stepping
   src/wasm.rs           browser bindings
   src/bin/babel.rs      the CLI
+  examples/             research probes: capacity, fit, words, mirrors, ideas, physical
 public/
   engine/               prebuilt wasm (committed)
   fonts/                Martian Mono, Source Serif 4 (OFL)
   og.png, icons, manifest.webmanifest
 test/engine.test.js     JS ↔ Rust cross-checks and round trips
 scripts/build-engine.mjs
+scripts/build-model.mjs builds the letter model from books, sentences and a word list
+paper/                  notes and data for writing this up as a paper
 BIBLE.md                the concept
 DESIGN.md               the design system: colour, type, layout, motion, sound, copy, the cube
 ux/                     usability review reports
@@ -317,5 +361,8 @@ ux/                     usability review reports
 - God's number 20: Tomas Rokicki, Herbert Kociemba, Morley Davidson and John Dethridge, *cube20.org*, 2010.
 - Two-phase algorithm: Herbert Kociemba.
 - Superflip as a depth-20 position: Michael Reid, 1995. Superflip with Fourspot: Jaap Scherphuis's puzzle pages.
+- Letter model data: public-domain books from Project Gutenberg, and English sentences from Tatoeba (tatoeba.org), CC BY 2.0 FR.
+- Pricing letters by how often they come: Claude Shannon, *Prediction and Entropy of Printed English*, 1951.
+- Related project: CubeCode by Evan Zhou, which also turns text into cube states.
 - The idea: Jorge Luis Borges, *The Library of Babel* (1941), and Jonathan Basile's *libraryofbabel.info*.
 - Fonts: Martian Mono and Source Serif 4, under the SIL Open Font License.

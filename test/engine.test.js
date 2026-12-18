@@ -82,7 +82,7 @@ test('JS reference and Rust engine agree on 300 addresses', { skip: !existsSync(
   list.forEach((a, i) => assert.equal(out[i], toFacelets(addressToState(a)), `address ${a}`));
 });
 
-import { fingerprint, inscribe, readInscription, sha256, numeral, spell, scatter, gather, ALPHABET, LONGEST_INSCRIPTION } from '../src/engine/text.js';
+import { fingerprint, inscribe, readInscription, sha256, numeral, spell, scatter, gather, cost, ALPHABET, F } from '../src/engine/text.js';
 const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 
 test('sha256 vectors', () => {
@@ -92,19 +92,19 @@ test('sha256 vectors', () => {
 });
 
 test('inscriptions round-trip; empty inscription is Solved', () => {
-  for (const s of ['', 'a', 'cat', 'i love you.', "it's you", '?????????????']) assert.equal(readInscription(inscribe(s)), s);
+  for (const s of ['', 'a', 'cat', 'Cat', 'i love you.', "it's you", 'qzxj vkpw', '~~~~~~~~~', 'happy birthday mom!', "can't wait to see you tomorrow"]) assert.equal(readInscription(inscribe(s)), s);
   assert.equal(inscribe(''), 0n);
-  assert.equal(numeral('anna'), 47553n);
-  assert.equal(spell(numeral('?????????????')), '?????????????');
-  assert.throws(() => inscribe('??????????????'), (e) => e.code === 'INK_LONG');
-  assert.throws(() => inscribe('Cat'), (e) => e.code === 'INK_CHAR');
+  assert.equal(numeral('~'.repeat(9)), F - 1n);
+  assert.equal(spell(F - 1n), '~'.repeat(9));
+  assert.throws(() => inscribe('q~'.repeat(20)), (e) => e.code === 'INK_LONG');
+  assert.throws(() => inscribe('caf\u00e9'), (e) => e.code === 'INK_CHAR');
+  assert.ok(cost('i love you') < cost('i love you so much'));
 });
 
 test('every address spells something, and spells back to itself', () => {
-  const edge = [0n, 1n, 2n, 31n, 32n, 33n, 1024n, 47553n, N / 3n, N - 3n, N - 2n, N - 1n];
+  const edge = [0n, 1n, 2n, 94n, 95n, 96n, F - 1n, F, F + 1n, N / 3n, N - 3n, N - 2n, N - 1n];
   for (const a of [...edge, ...addresses(3000, 0xabcden)]) {
     const t = readInscription(a);
-    assert.ok([...t].length <= LONGEST_INSCRIPTION, `${a} -> ${t}`);
     assert.equal(inscribe(t), a, `${a} -> “${t}”`);
     assert.equal(gather(scatter(a)), a);
     assert.equal(scatter(gather(a)), a);
@@ -120,12 +120,12 @@ test('single characters land on big, distinct numbers', () => {
     assert.equal(readInscription(a), ch);
     seen.add(a);
   }
-  assert.equal(seen.size, 32);
+  assert.equal(seen.size, 95);
 });
 
 test('JS and Rust agree on inscriptions', { skip: !existsSync(BIN) && 'build the Rust engine first' }, () => {
-  const words = ['a', 'z', '?', 'anna', 'cat', 'hello, world!', "it's you"];
-  const addrs = [1n, 47553n, N - 1n, N - 2n, ...addresses(40, 0x1234n)];
+  const words = ['a', 'z', '?', 'anna', 'cat', 'Hello, world!', "it's you", 'i love you so much', 'see you at 9pm!'];
+  const addrs = [1n, F - 1n, F, N - 1n, N - 2n, ...addresses(60, 0x1234n)];
   const out = execFileSync(BIN, ['spell', ...words, ...addrs.map(String)], { encoding: 'utf8' }).split(/\r?\n/);
   words.forEach((w, i) => assert.equal(out[i], inscribe(w).toString(), w));
   addrs.forEach((a, i) => assert.equal(out[words.length + i], readInscription(a), String(a)));
