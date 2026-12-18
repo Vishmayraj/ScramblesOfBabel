@@ -189,6 +189,12 @@ fn main() {
     }
     println!("{} numbers read back exactly; mean text {:.1} chars; {:.1} ms per number",
         nums.len(), lens as f64 / nums.len() as f64, t0.elapsed().as_secs_f64() * 1e3 / nums.len() as f64);
+    if let Ok(path) = std::env::var("NEURAL_DUMP") {
+        // numbers and their texts (hex of the bytes), for the JavaScript cross-check
+        let lines: Vec<String> = nums.iter().map(|&n| { let t = coder.spell(n); format!("{n}\t{}", t.iter().map(|b| format!("{b:02x}")).collect::<String>()) }).collect();
+        std::fs::write(&path, lines.join("\n") + "\n").unwrap();
+        println!("wrote {path}");
+    }
     for &n in nums.iter().skip(9).take(6) { println!("  random cube says {:?}", String::from_utf8_lossy(&coder.spell(n))); }
     let budget = ((N - F) as f64).log2();
     for path in &a[2..] {
