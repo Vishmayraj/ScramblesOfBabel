@@ -363,6 +363,5 @@ ux/                     usability review reports
 - Superflip as a depth-20 position: Michael Reid, 1995. Superflip with Fourspot: Jaap Scherphuis's puzzle pages.
 - Letter model data: public-domain books from Project Gutenberg, and English sentences from Tatoeba (tatoeba.org), CC BY 2.0 FR.
 - Pricing letters by how often they come: Claude Shannon, *Prediction and Entropy of Printed English*, 1951.
-- Related project: CubeCode by Evan Zhou, which also turns text into cube states.
 - The idea: Jorge Luis Borges, *The Library of Babel* (1941), and Jonathan Basile's *libraryofbabel.info*.
 - Fonts: Martian Mono and Source Serif 4, under the SIL Open Font License.

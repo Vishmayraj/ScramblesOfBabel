@@ -210,7 +210,7 @@ An earlier experiment that explains the model: the greedy cheapest string under 
 **Verify every one of these before citing; some details came from web search summaries.**
 
 Text into Rubik's Cube states (closest):
-- **CubeCode**, Evan Zhou (github.com/evanzhoudev/cubecode, cubecode.vercel.app, and a YouTube video). Encodes messages into cube states with scramble instructions, about 65 bits per cube, a flat character code (8-character limit seen on the site), and multiple cubes for longer text. No language model; random cubes do not read as text.
+- **CubeCode** (github.com/EvanZhouDev/cubecode, cubecode.vercel.app). A small hobby project by one developer, not published research; mention it in one line as related work, nothing more. Encodes messages into cube states with scramble instructions, about 65 bits per cube, a flat character code (8-character limit seen on the site), and multiple cubes for longer text. No language model; random cubes do not read as text.
 - **quasar098/rubiks-cube-encoding** (GitHub). Packs bytes into cube coordinates with mixed radix; no model.
 - **QBEncode** (Devpost). Three-word phrases into a cube state by word index. Earlier notes credited it to Evan Zhou; that was wrong, it is a different team. Check the authors.
 - Other: the DurHack Rubik's encoder, onyxblade/cube-mnemonic (not found by a later search; check it exists), and blindfold-solving letter schemes (Speffz), which are memory aids, not storage.
@@ -247,7 +247,7 @@ Nobody found (two separate searches) combines (a) an exact bijection between a p
 4. **Physical properties of the carrier.** The cube detects 100% of sticker-swap misreads by itself. Small slips can be recovered with a short check. One photo leaves about 13 bits unknown.
 5. **Bit-exact across languages.** Integer weights let a 206 KB model run identically in Rust and in the browser, which is what makes a shared link and a physical cube read back the same.
 
-What is not new: ranking cube states (Kociemba, CubeCode), arithmetic coding with language models (Shannon to Deletang), and the Babel idea (Borges, Basile). The contribution is the combination, the exactness, and the measurements.
+What is not new: ranking cube states (Kociemba; hobby projects such as CubeCode), arithmetic coding with language models (Shannon to Deletang), and the Babel idea (Borges, Basile). The contribution is the combination, the exactness, and the measurements.
 
 ## 8. Weak spots a reviewer will find
 
@@ -314,3 +314,16 @@ These are the owner's standing preferences.
 - **Plain explanations.** The owner prefers plain words to jargon.
 - **Publishing.** The owner does not want to promote this on Reddit, and wants no personal attention. Ask before anything is published or posted anywhere.
 - **The cube number has no settled name yet.** Candidates: "Babel number", "Shelf number".
+
+## 12. Advice for writing it
+
+- **Lead with the question, not the novelty:** how much English fits in a Rubik's Cube, exactly? The answer (with proof and measurement) is the paper. Novelty claims invite reviewers to hunt for prior art; a clear question with a clean answer does not.
+- **Run the out-of-domain test before writing a word.** The numbers will drop. Report them anyway, next to the Tatoeba ones. Honest drops read better than a reviewer finding them.
+- **Add the ideal-code comparison.** For each held-out sentence, sum -log2 p under the same model and compare with what the integer coder actually used. If the gap is tiny, the exactness costs nothing, and that is a result.
+- **Do one more object, the deck of cards.** Ranking 52 cards is a Lehmer code, a day's work, and it turns "a cube toy" into "a method for any object".
+- **Get one real photo and a tiny study.** Five to ten people encode a sentence, scramble a cube, hand it over, and someone decodes it. Time it and count the errors. Games venues like seeing people use the thing.
+- **Freeze what you measure.** Tag the commit the paper's numbers come from (for example `v1.0-paper`) and put the model file's SHA-256 in the paper. Changing the model changes every cube's text. Consider an archived copy with a DOI (Zenodo can archive a GitHub release).
+- **Check whether review is double-blind.** If it is, the repo name and site give you away. Use an anonymised mirror (anonymous.4open.science) for the review copy.
+- **Read the core papers yourself:** at least Ziegler 2019, Deletang 2023, Witten-Neal-Cleary 1987, and the CubeCode README. Cite only what you have opened.
+- **Find one reader in academia** before submitting: a lecturer, a PhD student, anyone who has published at CoG or similar. One honest read saves a rejection cycle. On arXiv, a first submission in a category may need an endorsement from an existing author.
+- **Keep it short.** A tight 4-page CoG paper with one strong table and one strong figure beats a sprawling one. The physical probes can be one paragraph.
