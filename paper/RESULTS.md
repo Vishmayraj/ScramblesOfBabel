@@ -147,3 +147,12 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 
 - Smoke model (500 steps on 50k sentences): 309 numbers (boundaries and random) read back exactly in Rust; the JavaScript port spells all 309 identically and encodes them back (0 differ). About 10 ms per number in Rust, 19 ms in JavaScript.
 - Full models (hidden 256, 272 KB of weights; hidden 512, 921 KB) training; results to follow here.
+- **Hidden 256 at step 5,000 of 30,000 (272 KB of int8 weights, raw table model is 281 KB): exact integer coder, ~2,000 texts per set** (`results/neural-exact-h256-step5000.txt`)
+
+  | set | b/ch | fit | words from front | letter tables |
+  |---|---|---|---|---|
+  | held-out | 1.857 | 58.3% | 5.84 | 2.36, 33.2%, 5.05 |
+  | movie lines | 2.318 | 33.1% | 4.78 | 2.70, 26.5%, 4.22 |
+  | tweets | 3.340 | 5.1% | 2.45 | 3.53, 4.1%, 2.31 |
+
+  Bijection checks pass (309 numbers); 20 ms per number in Rust. Random cubes read e.g. "I'll take skura worse." "That mr.". Already beats the tables at the same size, everywhere.

@@ -1,0 +1,11 @@
+model: V 96 E 64 H 256, 276480 weight bytes
+309 numbers read back exactly; mean text 29.4 chars; 19.9 ms per number
+  random cube says "urgy wasn't easy to be worth a sch"
+  random cube says "I'll take skura worse.\" \"That mr."
+  random cube says "i wanted to takk..... but, but absen"
+  random cube says "to deather cominely, his head, "
+  random cube says "She likes toda's life structures wer"
+  random cube says "Tom said he just anspess. i've wre"
+paper/data/heldout.txt: 2085 texts, 1.857 bits/char, fit 58.3%, words from the front 5.84
+.work/ood/clean/movie-lines.txt: 2204 texts, 2.318 bits/char, fit 33.1%, words from the front 4.78
+.work/ood/clean/tweets.txt: 2204 texts, 3.340 bits/char, fit 5.1%, words from the front 2.45
