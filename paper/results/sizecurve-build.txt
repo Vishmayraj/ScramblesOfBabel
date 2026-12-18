@@ -1,0 +1,12 @@
+buckets 1 keep 0 (used 1): held-out 2.846 b/ch, test 3.092 b/ch, test fits 47/50 model 89 KB, gzip 47 KB 
+buckets 256 keep 6 (used 256): held-out 3.183 b/ch, test 3.458 b/ch, test fits 44/50 model 92 KB, gzip 50 KB 
+buckets 1024 keep 6 (used 1024): held-out 2.902 b/ch, test 3.131 b/ch, test fits 47/50 model 101 KB, gzip 57 KB 
+buckets 4096 keep 6 (used 4096): held-out 2.587 b/ch, test 2.737 b/ch, test fits 49/50 model 137 KB, gzip 86 KB 
+buckets 8192 keep 6 (used 8192): held-out 2.444 b/ch, test 2.604 b/ch, test fits 49/50 model 185 KB, gzip 126 KB 
+buckets 16384 keep 6 (used 16384): held-out 2.338 b/ch, test 2.547 b/ch, test fits 49/50 model 281 KB, gzip 206 KB 
+buckets 32768 keep 6 (used 32697): held-out 2.256 b/ch, test 2.492 b/ch, test fits 49/50 model 473 KB, gzip 366 KB 
+buckets 65536 keep 6 (used 61618): held-out 2.195 b/ch, test 2.473 b/ch, test fits 49/50 model 857 KB, gzip 652 KB 
+buckets 131072 keep 6 (used 94277): held-out 2.157 b/ch, test 2.464 b/ch, test fits 49/50 model 1625 KB, gzip 998 KB 
+buckets 262144 keep 6 (used 117221): held-out 2.133 b/ch, test 2.457 b/ch, test fits 49/50 model 3161 KB, gzip 1289 KB 
+buckets 65536 keep 12 (used 61618): held-out 2.149 b/ch, test 2.421 b/ch, test fits 49/50 model 1625 KB, gzip 1260 KB 
+buckets 262144 keep 12 (used 117221): held-out 2.082 b/ch, test 2.394 b/ch, test fits 49/50 model 6233 KB, gzip 2440 KB 

@@ -1,0 +1,119 @@
+=== heldout.txt
+REAL SENTENCES (22927)
+  whole sentence fits in one cube: 33.2%
+  words that fit from the front of a sentence: mean 5.05
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 3.82 words per cube, 19.9 chars per cube
+  flat 9 characters: 1.69 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 5.0% / 14.5% / 38.7%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]
+=== movie-lines.txt
+REAL SENTENCES (19833)
+  whole sentence fits in one cube: 26.5%
+  words that fit from the front of a sentence: mean 4.22
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 3.60 words per cube, 18.8 chars per cube
+  flat 9 characters: 1.61 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 7.2% / 12.2% / 27.8%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]
+=== sms-nus.txt
+REAL SENTENCES (19567)
+  whole sentence fits in one cube: 19.0%
+  words that fit from the front of a sentence: mean 3.25
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 2.84 words per cube, 14.2 chars per cube
+  flat 9 characters: 1.73 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 5.0% / 8.2% / 21.3%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]
+=== sms-uci.txt
+REAL SENTENCES (4325)
+  whole sentence fits in one cube: 6.0%
+  words that fit from the front of a sentence: mean 4.11
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 3.31 words per cube, 16.5 chars per cube
+  flat 9 characters: 1.73 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 2.6% / 6.0% / 20.5%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]
+=== tweets.txt
+REAL SENTENCES (19833)
+  whole sentence fits in one cube: 4.1%
+  words that fit from the front of a sentence: mean 2.31
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 2.95 words per cube, 16.2 chars per cube
+  flat 9 characters: 1.01 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 0.6% / 1.6% / 7.8%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]
+=== headlines.txt
+REAL SENTENCES (19805)
+  whole sentence fits in one cube: 0.5%
+  words that fit from the front of a sentence: mean 2.16
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 2.14 words per cube, 13.1 chars per cube
+  flat 9 characters: 1.14 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 0.2% / 0.5% / 7.6%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]
+=== movie-titles.txt
+REAL SENTENCES (616)
+  whole sentence fits in one cube: 82.3%
+  words that fit from the front of a sentence: mean 2.20
+  distribution of that count (0..15+):
+  cutting every sentence into cubes at word breaks: 2.12 words per cube, 12.1 chars per cube
+  flat 9 characters: 1.19 whole words from the front
+  sentences whose every word is in the top 1000 / 2048 / 10000 words: 4.9% / 10.6% / 43.2%
+  word-index code over 1000 words: 6 words per cube
+  word-index code over 2048 words: 5 words per cube
+  word-index code over 10000 words: 4 words per cube
+  word-index code over 100000 words: 3 words per cube
+
+RANDOM ZIPF WORD STRINGS (20000, from 9894 words)
+  words per cube: mean 4.29
+
+DICTIONARY WORDS ALONE: mean 24.7 bits, cheapest [(3.041356401863759, "t"), (3.247807279331185, "i"), (3.9947607089622057, "to"), (4.187405786904602, "th"), (4.626318902584915, "w")], dearest [(75.44806007218604, "verzeichnis"), (77.04327906539335, "telecommunications"), (80.99608007360735, "biotechnology")]

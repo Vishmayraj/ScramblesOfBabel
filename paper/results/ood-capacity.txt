@@ -1,0 +1,130 @@
+=== french.txt
+sentences 7681 (skipped 12319 with non-keyboard characters), median length 30
+mean 4.849 bits/char by the letter model
+longest that fits (21 chars): "Tom, fais attention !"
+
+share that fit in one cube:
+  priced (this):                    2.7%  (210)
+  32 signs, a-z . , ' ! ? (13)      2.0%
+  95 signs, flat (9)                0.5%
+  7-bit ASCII (9)                   0.5%
+  bytes (8)                         0.2%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== german.txt
+sentences 10993 (skipped 9007 with non-keyboard characters), median length 35
+mean 5.092 bits/char by the letter model
+longest that fits (24 chars): "Tom starb in Australien."
+
+share that fit in one cube:
+  priced (this):                    1.4%  (150)
+  32 signs, a-z . , ' ! ? (13)      1.2%
+  95 signs, flat (9)                0.3%
+  7-bit ASCII (9)                   0.3%
+  bytes (8)                         0.2%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== headlines.txt
+sentences 19805 (skipped 195 with non-keyboard characters), median length 57
+mean 3.936 bits/char by the letter model
+longest that fits (34 chars): "The morning that changed the world"
+
+share that fit in one cube:
+  priced (this):                    0.5%  (97)
+  32 signs, a-z . , ' ! ? (13)      0.1%
+  95 signs, flat (9)                0.0%
+  7-bit ASCII (9)                   0.0%
+  bytes (8)                         0.0%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== movie-lines.txt
+sentences 19833 (skipped 167 with non-keyboard characters), median length 41
+mean 2.697 bits/char by the letter model
+longest that fits (39 chars): "It's possible. I don't know about that."
+
+share that fit in one cube:
+  priced (this):                   26.5%  (5247)
+  32 signs, a-z . , ' ! ? (13)      7.1%
+  95 signs, flat (9)                3.2%
+  7-bit ASCII (9)                   3.2%
+  bytes (8)                         2.3%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== movie-titles.txt
+sentences 616 (skipped 1 with non-keyboard characters), median length 12
+mean 3.375 bits/char by the letter model
+longest that fits (30 chars): "the nightmare before christmas"
+
+share that fit in one cube:
+  priced (this):                   82.3%  (507)
+  32 signs, a-z . , ' ! ? (13)     52.8%
+  95 signs, flat (9)               29.5%
+  7-bit ASCII (9)                  29.5%
+  bytes (8)                        22.1%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== names.txt
+sentences 4945 (skipped 0 with non-keyboard characters), median length 6
+mean 4.919 bits/char by the letter model
+longest that fits (15 chars): "Helen-Elizabeth"
+
+share that fit in one cube:
+  priced (this):                  100.0%  (4943)
+  32 signs, a-z . , ' ! ? (13)     99.6%
+  95 signs, flat (9)               97.9%
+  7-bit ASCII (9)                  97.9%
+  bytes (8)                        93.0%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== passwords.txt
+sentences 10001 (skipped 0 with non-keyboard characters), median length 6
+mean 5.009 bits/char by the letter model
+longest that fits (13 chars): "contortionist"
+
+share that fit in one cube:
+  priced (this):                  100.0%  (9998)
+  32 signs, a-z . , ' ! ? (13)     83.1%
+  95 signs, flat (9)               99.5%
+  7-bit ASCII (9)                  99.5%
+  bytes (8)                        98.5%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== sms-nus.txt
+sentences 19567 (skipped 433 with non-keyboard characters), median length 39
+mean 3.745 bits/char by the letter model
+longest that fits (34 chars): "Am not interested to do like that."
+
+share that fit in one cube:
+  priced (this):                   19.0%  (3723)
+  32 signs, a-z . , ' ! ? (13)     10.4%
+  95 signs, flat (9)                6.7%
+  7-bit ASCII (9)                   6.7%
+  bytes (8)                         5.3%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== sms-uci.txt
+sentences 4325 (skipped 193 with non-keyboard characters), median length 52
+mean 3.314 bits/char by the letter model
+longest that fits (36 chars): "You will be in the place of that man"
+
+share that fit in one cube:
+  priced (this):                    6.0%  (260)
+  32 signs, a-z . , ' ! ? (13)      1.0%
+  95 signs, flat (9)                0.7%
+  7-bit ASCII (9)                   0.7%
+  bytes (8)                         0.6%
+
+length  sentences  priced%  32-sign%  95-flat%
+=== tweets.txt
+sentences 19833 (skipped 167 with non-keyboard characters), median length 68
+mean 3.528 bits/char by the letter model
+longest that fits (38 chars): "just don't know what to do with myself"
+
+share that fit in one cube:
+  priced (this):                    4.1%  (805)
+  32 signs, a-z . , ' ! ? (13)      0.7%
+  95 signs, flat (9)                0.3%
+  7-bit ASCII (9)                   0.3%
+  bytes (8)                         0.2%
+
+length  sentences  priced%  32-sign%  95-flat%

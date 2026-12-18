@@ -1,0 +1,12 @@
+b1k0 heldout-fit 17.1% words(front, zipf) mean 4.32 mean 3.78  movie-fit 20.1%
+b256k6 heldout-fit 11.3% words(front, zipf) mean 3.92 mean 3.43  movie-fit 16.4%
+b1024k6 heldout-fit 17.0% words(front, zipf) mean 4.29 mean 3.64  movie-fit 19.7%
+b4096k6 heldout-fit 25.4% words(front, zipf) mean 4.72 mean 3.91  movie-fit 23.6%
+b8192k6 heldout-fit 29.9% words(front, zipf) mean 4.92 mean 4.09  movie-fit 25.3%
+b16384k6 heldout-fit 33.2% words(front, zipf) mean 5.05 mean 4.29  movie-fit 26.5%
+b32768k6 heldout-fit 35.9% words(front, zipf) mean 5.16 mean 4.45  movie-fit 27.4%
+b65536k6 heldout-fit 37.8% words(front, zipf) mean 5.24 mean 4.58  movie-fit 28.1%
+b131072k6 heldout-fit 39.2% words(front, zipf) mean 5.29 mean 4.67  movie-fit 28.6%
+b262144k6 heldout-fit 39.9% words(front, zipf) mean 5.33 mean 4.74  movie-fit 28.9%
+b65536k12 heldout-fit 40.5% words(front, zipf) mean 5.32 mean 4.62  movie-fit 28.9%
+b262144k12 heldout-fit 42.7% words(front, zipf) mean 5.41 mean 4.79  movie-fit 29.8%

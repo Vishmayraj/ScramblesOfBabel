@@ -1,0 +1,4 @@
+budget for long texts: log2(N - F) = 65.2080 bits
+sentences that fit (10+ chars): 7341
+real minus ideal bits: mean 0.01440, median 0.00000, 99th pct 0.70882, max 1.90125
+fit by ideal code 7269, by real coder 7341; only ideal 65, only real 137

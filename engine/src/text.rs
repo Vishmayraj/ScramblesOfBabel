@@ -36,7 +36,11 @@ struct Model {
 fn model() -> &'static Model {
     static M: OnceLock<Model> = OnceLock::new();
     M.get_or_init(|| {
-        let b: &'static [u8] = include_bytes!("model.bin");
+        // Research builds can measure another model file; the shipped model is the default.
+        let b: &'static [u8] = match std::env::var("BABEL_RESEARCH_MODEL") {
+            Ok(p) => Box::leak(std::fs::read(p).expect("BABEL_RESEARCH_MODEL").into_boxed_slice()),
+            Err(_) => include_bytes!("model.bin"),
+        };
         assert_eq!(&b[0..4], b"SBM1", "model.bin: wrong format");
         let buckets = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
         let keep = b[8] as usize;
@@ -205,6 +209,44 @@ pub fn cost(text: &str) -> Result<f64, InscriptionError> {
         ctx.push(c);
     }
     Ok(bits)
+}
+
+/// For measurement only: the width of the interval a long text (10 or more characters) leaves
+/// after its last character, out of N - F at the start. The bits it really used are
+/// log2((N - F) / width).
+pub fn final_width(text: &str) -> Result<u128, InscriptionError> {
+    let cs = symbols(text)?;
+    let mut size = N - F;
+    let mut ctx = Context::new();
+    for (i, &c) in cs.iter().enumerate() {
+        let cum = ctx.row();
+        let p = model().pos[(c - 32) as usize] as usize;
+        let may_end = i > ALWAYS_FITS;
+        let (from, to) = (split(size, &cum, p, may_end), split(size, &cum, p + 1, may_end));
+        if to == from {
+            return Err(InscriptionError::TooLong);
+        }
+        size = to - from;
+        ctx.push(c);
+    }
+    Ok(size)
+}
+
+/// For measurement only: the model's probability of each character after `prefix`, indexed by
+/// ASCII code - 32.
+pub fn next_probs(prefix: &str) -> Result<[f64; SYMBOLS], InscriptionError> {
+    let mut ctx = Context::new();
+    for c in symbols(prefix)? {
+        ctx.push(c);
+    }
+    let cum = ctx.row();
+    let tot = cum[SYMBOLS] as f64;
+    let mut out = [0.0; SYMBOLS];
+    for s in 0..SYMBOLS {
+        let p = model().pos[s] as usize;
+        out[s] = (cum[p + 1] - cum[p]) as f64 / tot;
+    }
+    Ok(out)
 }
 
 /// The bare number of a text (before scattering).
