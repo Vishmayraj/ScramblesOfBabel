@@ -1,6 +1,8 @@
 \documentclass[conference]{IEEEtran}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage{amsmath,amssymb}
+\let\proof\relax \let\endproof\relax % IEEEtran defines proof; amsthm redefines it
+\usepackage{amsthm}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{url}
@@ -25,8 +27,8 @@
 \begin{abstract}
 A Rubik's Cube has $43{,}252{,}003{,}274{,}489{,}856{,}000$ states, about $2^{65.2}$. If each state
 stands for one message, how much English can one cube carry? Spelled out letter by letter, about
-nine characters: one or two words. We show that the honest answer is about five words, and we
-give the answer exactly. We build a bijection between cube states and texts: every state reads as
+nine characters: one or two words. We show that, for everyday English and a letter model small
+enough for a web page, the answer is about five words, and we give it exactly. We build a bijection between cube states and texts: every state reads as
 exactly one text and every text that fits has exactly one state. The text side is priced by a small
 letter model, so ordinary English is cheap and gibberish is dear, while any nine keyboard
 characters always fit. We prove the map is a bijection on the finite range, measure that its integer
@@ -36,9 +38,10 @@ the first five words of a sentence fit on average. The same method tells how man
 other objects (a deck of cards holds about eighteen) and what a neural model would add (about
 three more on everyday English, little on tweets). Because the map is a bijection, it also runs backwards: every scrambled cube reads as
 English gone slightly wrong, a Library of Babel you can hold. Finally, the cube is a good hiding
-place: without the key, message cubes cannot be told from random ones, and a one-time key on the
-cube gives perfect secrecy with deniability.
+place: to the eye, message cubes look like random ones, and with a secret one-time key nothing
+can be learned from the cube at all, while a second key can open it as an innocent message.
 \end{abstract}
+% Note for the author: the abstract is long for CoG; trim to about 150 words before submitting.
 
 \begin{IEEEkeywords}
 Rubik's Cube, bijection, arithmetic coding, language models, steganography, capacity
@@ -98,12 +101,15 @@ byte for byte from its sources.
 \section{From cubes to numbers}
 
 A bijection is a pairing with no leftovers on either side: every cube gets exactly one number in
-$[0,\N)$ and every number exactly one cube. We build it the standard way. The corner order is a
-permutation of eight things; a Lehmer code turns it into a number in $[0, 8!)$, and likewise the
-edges \cite{myrvold2001}. Twists and flips are base-3 and base-2 numerals. Gluing these with mixed
-radix, and dividing out the parity rule, numbers every legal state exactly once; the solved cube is
-0. A fixed keyed shuffle of $[0,\N)$ (an 8-round Feistel network on 66-bit blocks, cycle-walked
-back into range \cite{black2002}) then makes neighbouring numbers unrelated cubes. Any bijection
+$[0,\N)$ and every number exactly one cube. We build it the standard way. The corners' order is
+a list of eight things; to number it, say for each corner in turn how many of the corners not yet
+placed come before it in a fixed order (a Lehmer code \cite{myrvold2001}). That gives a number
+in $[0, 8!)$, and the edges likewise. The seven free twists are a number in base 3 and the eleven
+free flips a number in base 2. Gluing the four together, the way hours, minutes and seconds glue
+into one count of seconds (mixed radix), and halving for the rule that corner and edge orders must
+match, numbers every legal state exactly once; the solved cube is 0. Last, a fixed, public,
+reversible shuffle of $[0,\N)$ (a Feistel network, the construction behind many ciphers, folded
+back into range by cycle walking \cite{black2002}) makes neighbouring numbers unrelated cubes. Any bijection
 composed with a bijection is a bijection, so from here on a cube \emph{is} a number in $[0,\N)$, and
 the question becomes: how do we pair numbers with texts?
 
@@ -145,7 +151,7 @@ bits, \emph{``Meet me at the station.''} 49.6, and \emph{``qzxj vkpw''} 104.7, f
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=\columnwidth, height=4.6cm, xlabel={characters typed}, ylabel={bits used},
+\begin{axis}[width=\columnwidth, height=3.8cm, xlabel={characters typed}, ylabel={bits used},
   xmin=0, xmax=24, ymin=0, ymax=110, legend pos=north east, legend style={font=\scriptsize},
   tick label style={font=\scriptsize}, label style={font=\small}]
 \addplot[const plot, thick, blue] coordinates {(0,0)(1,3.25)(2,3.91)(3,8.74)(4,10.70)(5,13.26)(6,13.58)(7,14.58)(8,17.97)(9,18.30)(10,18.62)};
@@ -156,7 +162,8 @@ bits, \emph{``Meet me at the station.''} 49.6, and \emph{``qzxj vkpw''} 104.7, f
 \end{axis}
 \end{tikzpicture}
 \caption{The price of a text, character by character, under our letter model. A long text fits
-when it stays under the dashed line. \texttt{qzxj vkpw} is over, but fits anyway because any nine
+when it stays under the dashed line ($\log_2(\N-F)=65.21$ bits, the room left after the short
+texts). \texttt{qzxj vkpw} is over, but fits anyway because any nine
 characters do (Section~\ref{sec:exact}).}
 \label{fig:meter}
 \end{figure}
@@ -241,8 +248,9 @@ follows its cuts and then meets the stop. Conversely every number in $[F,\N)$ li
 piece at each cut; decoding never stops in the first ten steps and must stop eventually, because
 with the cap each later step shrinks $s-1$ by at least a factor $0.8$. Re-encoding the decoded text
 retraces the same stretches and ends at the same number. The ranges $[0,F)$ and $[F,\N)$ are
-disjoint, and bijective base 95 pairs short texts with $[0,F)$. All products are below $2^{100}$, so
-128-bit integers suffice and nothing is rounded by floating point.
+disjoint, and bijective base 95 pairs short texts with $[0,F)$. Every weight is at most
+$15\cdot 2^{23}$, so $T < 2^{34}$, and $s < 2^{66}$: all products are below $2^{100}$, so 128-bit
+integers suffice and nothing is rounded by floating point.
 \end{proof}
 
 The cap also bounds length: no number spells more than about 200 characters; among 200{,}000 random
@@ -251,8 +259,9 @@ numbers the longest text is 46 characters, the median 25.
 \textbf{What exactness costs.} An ideal code would charge exactly the price. Ours loses a little to
 rounding and to the stop numbers. On the 7{,}341 held-out sentences of ten or more characters that
 fit, the bits really used exceed the price by $0.014$ on average (median $0.000$, 99th percentile
-$0.71$, worst $1.90$). As many sentences fit as an ideal code would allow (7{,}341 against 7{,}269;
-rounding helps about as often as it hurts). Exactness is free.
+$0.71$, worst $1.90$). Slightly \emph{more} sentences fit than an ideal code would allow (7{,}341
+against 7{,}269): at the last character, a piece whose ideal width is below one number can still
+contain one whole number. Exactness costs almost nothing.
 
 \textbf{Why not ``use whichever code is shorter''?} It is tempting to try both the flat and the
 priced code and keep the shorter. That breaks the bijection: some number would then read as
@@ -306,7 +315,7 @@ French (ASCII only)               &  7{,}681 & 4.85 &  2.7\% & 0.5\% & -- \\
 \subsection{Sentences}
 Table~\ref{tab:capacity} is the main result. On 22{,}927 held-out sentences (median 35
 characters), $33.2\%$ fit whole in one cube, against $1.9\%$ for the best flat code (a 32-sign
-lowercase alphabet, 13 characters) and $1.2\%$ for flat ASCII: about 17 times as many. By length,
+lowercase alphabet, 13 characters) and $1.2\%$ for flat ASCII: about 17 times as many as the best flat code. By length,
 $96\%$ of sentences of 10 to 19 characters fit, $90\%$ of 20 to 24, two in three of 25 to 29, and
 under half from 30 on. The longest that fit is 43 characters,
 \emph{``I thought you said that you didn't do that.''} Counting words, the first $5.05$ words of a
@@ -350,23 +359,23 @@ the bit across devices, as the bijection needs, is open work.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{semilogxaxis}[width=\columnwidth, height=4.4cm, xlabel={model size, KB gzipped},
-  ylabel={words per cube}, ymin=3.8, ymax=5.6, axis y line*=left,
+\begin{semilogxaxis}[width=0.78\columnwidth, height=3.4cm, xlabel={model size, KB gzipped},
+  ylabel={words per cube}, ymin=3.8, ymax=5.6, axis y line*=left, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
-\addplot[mark=*, blue, thick] coordinates {(47,4.32)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
+\addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
 \label{pl:words}
 \end{semilogxaxis}
-\begin{semilogxaxis}[width=\columnwidth, height=4.4cm, ylabel={sentences that fit, \%},
-  ymin=10, ymax=45, axis y line*=right, axis x line=none,
+\begin{semilogxaxis}[width=0.78\columnwidth, height=3.4cm, ylabel={sentences that fit, \%},
+  ymin=10, ymax=45, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
   legend pos=south east, legend style={font=\scriptsize}]
 \addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
-\addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
+\addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(50,11.3)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
 \addlegendentry{fit}
 \end{semilogxaxis}
 \end{tikzpicture}
 \caption{Bigger letter models help less and less. Held-out sentences; the shipped model is 206\,KB.
-The 50\,KB point with 256 buckets (3.9 words, 11\%) is omitted.}
+With 256 buckets (50\,KB) the word table does worse than none: its few buckets collide.}
 \label{fig:size}
 \end{figure}
 
@@ -382,7 +391,7 @@ held-out sentences fit whole, and \emph{``Meet me at the old bridge at nine toni
 map and come alone.''} is one shuffle. One design choice changes with size: the always-fits
 length. For the cube, texts of up to nine characters take $1.5\%$ of the numbers; for the deck,
 thirty-four characters take a fifth, so one random deck in five reads as noise. A smaller
-guarantee would keep the Babel property.
+guarantee would keep random decks reading like English.
 
 \begin{table}[t]
 \caption{Words that fit, by object (letter model, ideal prices, measured along a stream of held-out sentences so that long budgets do not run out of text).}
@@ -431,28 +440,33 @@ The motivating use was a message hidden in plain sight: a cube left on a desk. S
 whether a warden who inspects the cover object can tell it carries a message
 \cite{simmons1984,cachin2004}.
 
-\textbf{Without the key, message cubes look random.} We compared 7{,}608 cubes carrying held-out
-sentences with 7{,}608 uniformly random cubes on visible features: corners and edges at home,
-stickers matching their face's centre, and same-colour neighbouring stickers. No feature
-separates them (chi-square 0.6 to 20.0 on 4 to 19 degrees of freedom). The test is not blind:
-cubes made by $k$ random turns from solved are told from uniform at $k=10$ (chi-square 4{,}852)
-and still at $k=20$ (224) and $k=25$ (82). So message cubes match competition scrambles, which
-are drawn uniformly from all states, better than they match a person's twenty random turns.
+\textbf{Anyone can read the plain code.} The shuffle of Section 2 is public, so anyone with the
+web page can read a message cube; it only scatters neighbouring numbers. Hiding needs a secret
+shared by sender and reader. But a warden who merely looks at the cube learns nothing: we
+compared 7{,}608 cubes carrying held-out sentences with 7{,}608 uniformly random cubes on visible
+features (corners and edges at home, stickers matching their face's centre, same-colour
+neighbouring stickers). A chi-square test, which asks whether two histograms differ by more than
+chance, finds nothing (statistics 0.6 to 20.0, all within chance on 4 to 19 degrees of freedom).
+The same test easily tells cubes made by $k$ random turns from uniform ones: 4{,}852 at $k=10$,
+224 at $k=20$, still 82 at $k=25$. So message cubes look like competition scrambles, which are
+drawn uniformly from all states, more than like a person's twenty random turns.
 
-\textbf{With a one-time key, nothing leaks.} If the two parties share a uniform key
-$K\in[0,\N)$, send the cube numbered $c = (x + K) \bmod \N$, where $x$ is the text's number.
-Because addition modulo $\N$ is a bijection for each $K$, $c$ is uniform whatever the message:
-Shannon's perfect secrecy, on a toy. It is also deniable. For any cover text $t$ that fits,
-$K' = (c - x_t) \bmod \N$ opens the same cube as $t$; a warden who demands the key can be handed
-one that reads \emph{``happy birthday mom!''} instead of \emph{``meet me at the old bridge''}
-(both are real outputs of our implementation). Both properties need the bijection to be exact
-on all of $[0,\N)$, which is the point of Section~\ref{sec:exact}.
+\textbf{With a one-time key, nothing leaks.} If the two parties share a uniform secret key
+$K\in[0,\N)$, used once, send the cube numbered $c = (x + K) \bmod \N$, where $x$ is the text's
+number. Adding $K$ and wrapping round at $\N$ is a bijection for each $K$, so $c$ is uniform
+whatever the message: Shannon's perfect secrecy, on a toy. It is also deniable. For any cover
+text $t$ that fits, $K' = (c - x_t) \bmod \N$ opens the same cube as $t$; a warden who demands the
+key can be handed one that reads \emph{``happy birthday mom!''} instead of \emph{``meet me at the
+old bridge''} (both are real outputs of our implementation). Both properties need the bijection
+to be exact on all of $[0,\N)$, which is the point of Section~\ref{sec:exact}.
 
 \textbf{The cube checks itself.} Reading a cube by eye invites errors. Of 192{,}000 swaps of two
-differently coloured stickers, all produce an impossible cube, caught by the parity, twist and
-flip rules; the cube is its own checksum. An accidental turn is not caught, but a short check (15
-bits of a 65-bit cube) lets the reader search the 289 states within two turns and recover the
-message in $99.4\%$ of trials, with no wrong answers.
+differently coloured stickers, all produce an impossible cube, caught by the cube's own rules
+(corner twists, edge flips and the two orders must agree); the cube is its own checksum. An
+accidental turn is not caught that way. Spending 15 of the 65 bits on a check (a hash of the
+other 50) lets the reader try the 289 turn sequences of up to two turns and keep the one that
+passes: in 2{,}000 trials each with zero, one or two slips, $99.4\%$ were recovered exactly and the
+rest were ties, where another candidate also passed; none was lost or wrong.
 
 % ---------------------------------------------------------------------------
 \section{Related work}
