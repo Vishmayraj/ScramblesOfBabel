@@ -6,7 +6,7 @@
 
 ## 1. Premise & Philosophy
 
-*Scrambles of Babel* is a minimalist, zero-storage interactive monument inspired by Jonathan Basile's *Library of Babel*. Instead of storing data, it uses bijective arithmetic to map every integer in [0, 43,252,003,274,489,855,999] to a unique, physically reachable 3D cube state—and back again.
+*Scrambles of Babel* is a minimalist, zero-storage interactive monument inspired by Jonathan Basile's *Library of Babel*. Instead of storing data, it uses bijective arithmetic to map every integer in [0, 43,252,003,274,489,855,999] to a unique, physically reachable 3D cube state-and back again.
 
 * **Zero Backend Storage:** Every state, URL, and search result resolves client-side via deterministic math. Nothing is saved on a server.
 * **No Scores, No Accounts, No Grind:** It is not a speedcubing trainer or a game with objectives. It is an interactive window into a finite but astronomical combinatorial universe.
@@ -35,18 +35,18 @@ Every valid cube state is uniquely encoded into a 66-bit integer index k ∈ [0,
 
 The interface centers on a single, slowly rotating 3D cube on a quiet canvas, paired with stateless interactions:
 
-### I. Word-to-Cube Fingerprint (Text → SHA-256 → Cube)
+### I. Word-to-Cube Fingerprint (Text -> SHA-256 -> Cube)
 Type any phrase, name, or date. Short text spells its cube (below); anything else is hashed via SHA-256, mapped into the bijective state space, and solved to produce its canonical ≤ 20-move sequence. Shareable URL (`/#seed=cat`). Two strings differing by a single character land light-years apart.
 
 **Inscriptions ("Spells").** Any printable ASCII text (95 signs). Texts of up to 9 characters are bijective base-95 numerals below F = 95⁰ + … + 95⁹, so any 9 characters always fit. Longer texts live in [F, N), arithmetic-coded with a letter model: common English is cheap, odd strings cost more, and after the tenth character one number at each step means "ends here". Either way the number is scattered by a fixed keyed Feistel permutation of [1, N) (0 stays Solved, the blank page). Every text that fits has exactly one number and every number reads back as exactly one text, so every cube spells something, mostly English gone slightly wrong. "anna" is Cube №24,614,554,465,845,098,430. Text is used exactly as typed (curly quotes straightened, long dashes to "-"); text that does not fit is refused, never given a cube that cannot read it back.
 
-### II. Reverse Lookup (Cube / Scramble → Exact Address)
+### II. Reverse Lookup (Cube / Scramble -> Exact Address)
 Enter a move sequence or paint the colors of a physical cube. The engine computes its exact rank, runs the inverse cipher, and returns its permanent coordinate, distance from solved, and permalink.
 
 ### III. Partial Pattern Search ("Anglishize" for Cubes)
 Paint only specific stickers and leave the rest as wildcards. The engine counts every cube that matches exactly and steps through them in order.
 
-### IV. The 0 → 20 Time Scrubber
+### IV. The 0 -> 20 Time Scrubber
 A continuous timeline slider beneath the cube interpolates along its canonical ≤ 20-move solution. Scrub from chaos into order or back, and pause mid-turn.
 
 ### V. Antipode, Symmetry & Neighbours
@@ -79,5 +79,5 @@ Live at https://vishmayraj.github.io/ScramblesOfBabel/ (GitHub Pages, deployed b
 ## 6. Standard of Craft
 * Feels like an artifact someone discovers at 2 AM and cannot stop poking at.
 * Effortless to share: type a crush's name, get a hypnotic cube, share the link on a Story as a cryptographic hint; the recipient can paint the stickers into Reverse Lookup and resolve back to the same coordinate.
-* Every interaction tactile, weighted, alive — never a sterile CS homework demo.
+* Every interaction tactile, weighted, alive, never a sterile CS homework demo.
 * 60fps 3D cube modelled on a real stickerless speed cube: glossy shells, squircle centres in dark crevices, moulded white insides mid-turn, crisp turn interpolation. Shareable URLs load with zero layout shift.

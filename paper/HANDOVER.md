@@ -327,3 +327,12 @@ These are the owner's standing preferences.
 - **Read the core papers yourself:** at least Ziegler 2019, Deletang 2023, Witten-Neal-Cleary 1987, and the CubeCode README. Cite only what you have opened.
 - **Find one reader in academia** before submitting: a lecturer, a PhD student, anyone who has published at CoG or similar. One honest read saves a rejection cycle. On arXiv, a first submission in a category may need an endorsement from an existing author.
 - **Keep it short.** A tight 4-page CoG paper with one strong table and one strong figure beats a sprawling one. The physical probes can be one paragraph.
+- **Expect a drop, plan the story around it.** If out-of-domain capacity falls from 33% to, say, 20%, the story is still "about ten times a flat code". The comparison is the headline, not the raw percentage.
+- **Mention CubeCode in one line** as related work (it is a hobby project, not research), so no reviewer can say it was missed.
+
+## 13. Remember to (reminders for whoever helps write this)
+
+- **Remember to remind the owner about AI disclosure rules.** IEEE requires that any AI-generated content in a submission (text, figures, code) is disclosed, normally in the acknowledgments, naming the tool and what it did. Other venues have similar rules. Check the current policy of the chosen venue before submitting. The owner should write the paper's prose in their own words; tools are fine for experiments, checking and code, and drafting help must be disclosed. Bring this up early, again before submission, and again if any generated text ends up in the draft.
+- Remember to remind the owner to tag the commit the numbers come from and record the model's SHA-256.
+- Remember to ask which venue and deadline they are aiming for, and to check the page limit and whether review is double-blind.
+- Remember to keep the bijection exact in any new experiment, and to rerun `cargo test --release` and `npm test` after touching the coder or the model.

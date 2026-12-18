@@ -35,7 +35,7 @@ It is a cousin of Jorge Luis Borges' *Library of Babel* and Jonathan Basile's on
 |---|---|
 | **New cube** | A random cube from anywhere in the archive. |
 | **Type a name** | Anything you can type on a keyboard becomes a cube that *spells* it. Any 9 characters always fit, and plain English goes much further. Share the number and whoever opens it reads the words back, exactly. Text that can't fit is refused with the reason. |
-| **The rail** (0 → 20) | Scrub, play or step the cube's way home. Every cube is at most 20 turns from solved. |
+| **The rail** (0 -> 20) | Scrub, play or step the cube's way home. Every cube is at most 20 turns from solved. |
 | **Change › Most scrambled** | A cube proven to need all 20 turns. No cube needs more. |
 | **Change › Antipode** | A cube exactly 20 turns from *the cube you're on*, as far from it as any cube can be. Steps through four. |
 | **Change › Reverse** | The inverse cube: the turns that make it, played backwards. |
@@ -176,7 +176,7 @@ All state lives in the URL fragment, so links work on any static host and never 
 
 | Key | Does |
 |---|---|
-| `←` `→` (`⇧` for ends), `Home` `End`, `Space` | Step, jump or play along the rail |
+| `←` `->` (`⇧` for ends), `Home` `End`, `Space` | Step, jump or play along the rail |
 | `R` | New cube |
 | `A` | Most scrambled |
 | `O` / `⇧O` | Next / previous antipode of this cube |
@@ -237,7 +237,7 @@ npm test
 
 The tests round-trip Solved, the superflip and thousands of random cubes and addresses. They check that every address spells text that leads back to it, and that the JavaScript and Rust engines agree on addresses, inscriptions and fingerprints.
 
-### The engine (Rust → WebAssembly)
+### The engine (Rust -> WebAssembly)
 
 The built engine is committed in `public/engine/` (`babel.js` and `babel_bg.wasm`), so **you don't need Rust to run or deploy the site**. To change the engine:
 
@@ -309,7 +309,7 @@ Other research probes live in `engine/examples/` (`fit`, `words`, `mirrors`, `id
 
 The site is static, and every link uses `#`, so no rewrite rules are needed. The build uses relative paths (`base: './'`), so it works from any subfolder.
 
-**GitHub Pages (current).** `.github/workflows/pages.yml` runs on every push to `main`: install, test, build, publish `dist/`. Turn it on once under *Settings → Pages → Source: GitHub Actions*.
+**GitHub Pages (current).** `.github/workflows/pages.yml` runs on every push to `main`: install, test, build, publish `dist/`. Turn it on once under *Settings -> Pages -> Source: GitHub Actions*.
 
 **Any other static host** (Render, Netlify, Cloudflare Pages…): build command `npm ci && npm run build`, publish directory `dist`. Link previews use absolute URLs in `index.html` (`og:url`, `og:image`), so update those if the site moves.
 
@@ -351,7 +351,6 @@ scripts/build-model.mjs builds the letter model from books, sentences and a word
 paper/                  notes and data for writing this up as a paper
 BIBLE.md                the concept
 DESIGN.md               the design system: colour, type, layout, motion, sound, copy, the cube
-ux/                     usability review reports
 ```
 
 ---

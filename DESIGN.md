@@ -276,12 +276,12 @@ The names below (Emulsion, Plate Black, …) are the Night values; read "Emulsio
 
 ### Piece colours (the only hues in the system; revision 6)
 The widely published Rubik's reference palette (`src/colors.js`, `STICKER_HEX`, order U R F D L B). Values are sRGB albedo for the 3D plastic and literal fills for the 2D net and chips.
-- **U — White** (#FFFFFF)
-- **D — Yellow** (#FFD500)
-- **F — Green** (#009B48)
-- **B — Blue** (#0046AD)
-- **R — Red** (#B71234)
-- **L — Orange** (#FF5800)
+- **U, White** (#FFFFFF)
+- **D, Yellow** (#FFD500)
+- **F, Green** (#009B48)
+- **B, Blue** (#0046AD)
+- **R, Red** (#B71234)
+- **L, Orange** (#FF5800)
 
 Canonical orientation for every view, paint guide and story card: **White on top (U), Green facing (F), Red on the right (R).**
 
@@ -303,7 +303,7 @@ Canonical orientation for every view, paint guide and story card: **White on top
 
 **Character:** Martian Mono is a register stamp: wide, flat, precise, used only for things that are measured (the coordinate, depth, move notation, counts). Source Serif 4 is the cataloguer's hand: calm, literate, with real small caps for labels and a gentle italic for the archive's voice. The pairing reads "observatory ledger," not "terminal."
 
-Self-host both as woff2 (Latin subset plus №, ⁻, ¹, ′, ·, –, —, ×, ‹, ›, “ ”). Preload the two roman files. `font-display: swap` with metric-matched fallbacks to avoid shift:
+Self-host both as woff2 (Latin subset plus №, ⁻, ¹, ′, ·, –, -, ×, ‹, ›, “ ”). Preload the two roman files. `font-display: swap` with metric-matched fallbacks to avoid shift:
 ```css
 @font-face { font-family: 'Martian Mono Fallback'; src: local('Consolas'), local('Menlo'); size-adjust: 104%; ascent-override: 88%; descent-override: 22%; }
 @font-face { font-family: 'Source Serif 4 Fallback'; src: local('Georgia'); size-adjust: 97%; ascent-override: 92%; descent-override: 29%; }
@@ -323,7 +323,7 @@ Self-host both as woff2 (Latin subset plus №, ⁻, ¹, ′, ·, –, —, ×, 
 - **Wordmark** (Source Serif 4 500 italic, opsz 20, 17px, tracking 0.01em): "Scrambles of Babel" top-left. No logo mark.
 
 ### The coordinate, exactly
-- Always render **20 digits**, zero-padded on the left, grouped from the right in threes: `2-3-3-3-3-3-3` → 26 characters. Example: `31,904,812,004,192,881,029`; low example `00,000,000,000,000,000,417`.
+- Always render **20 digits**, zero-padded on the left, grouped from the right in threes: `2-3-3-3-3-3-3` -> 26 characters. Example: `31,904,812,004,192,881,029`; low example `00,000,000,000,000,000,417`.
 - Leading zeros (and the commas between them) are Emulsion Faint; significant digits Emulsion; commas inside the significant run Emulsion Muted.
 - Commas are real U+002C in the DOM (copyable), wrapped in `<span class="sep">`. `aria-label` on the number gives the plain unpadded digits ("31904812004192881029") so screen readers do not read zeros.
 - Prefix label **Cube №** (Label style) sits on the line above, never inline with the digits. In running text and titles: `Cube №31,904,812,004,192,881,029` (no space after №, padded form never used in running text).
@@ -451,7 +451,7 @@ Buttons use sentence case, Source Serif 4 600, **15px**, tracking 0.01em (no sma
 ```
 - **Register stack (bottom up):** 32px margin · action row 44 · 12 gap · field 52 · 4 gap · field label 16 · 20 gap · rail 64 · 12 gap · spells line 24 · 8 gap · coordinate · 8 gap · label row 20. The field and action row are never wider than the register; nothing in the register extends past its edges at any width ≥ 1024.
 - **Top bar (right cluster, 24px apart, text buttons 15px sentence case, `--ink-muted`, hover `--ink` + underline draw 160ms):** `Find my cube` `Patterns` `Sound: Off` `About` `?` (the `?` opens Keys; 44×44 hit area). The total `43,252,003,274,489,856,000 cubes` moves into About; the bar never shows the intro and the total at once.
-- **Field:** full register width, 52px tall, 18px Source Serif 4 (Inscription text in Martian Mono 18px as before), 1px `--edge` underline (2px `--ink` on focus). Right end, inside the field, the live status in 13px `--ink-muted`: empty → nothing; readable → `Spells it · 4/13`; sealed → `Sealed`; plus `↵` 13px faint when typing. Under the field (reserved 18px helper line, Voice 13px): readable → *Anyone who looks this cube up can read it.* `Keep it secret` (text button: forces sealing for this text, URL `#seed=`); sealed → *Only someone who knows the words can find this cube.* For a `#seed=` load the text is masked with `Show` (spec above).
+- **Field:** full register width, 52px tall, 18px Source Serif 4 (Inscription text in Martian Mono 18px as before), 1px `--edge` underline (2px `--ink` on focus). Right end, inside the field, the live status in 13px `--ink-muted`: empty -> nothing; readable -> `Spells it · 4/13`; sealed -> `Sealed`; plus `↵` 13px faint when typing. Under the field (reserved 18px helper line, Voice 13px): readable -> *Anyone who looks this cube up can read it.* `Keep it secret` (text button: forces sealing for this text, URL `#seed=`); sealed -> *Only someone who knows the words can find this cube.* For a `#seed=` load the text is masked with `Show` (spec above).
 - **Action row:** left `New cube` (secondary), `Change ▾` (secondary, 8px gap); right `Share` (primary). Secondary: 44px, 1px `--edge` border, 2px radius, `--ink` text 15px, 16px side padding; hover fill `--surface-pressed` 120ms; press translateY(1px) 60ms. Primary: fill `--ink`, text `--on-ink`, border `--ink`; hover opacity 0.88; press translateY(1px).
 - **Change ▾ menu:** a disclosure (`button aria-expanded aria-controls="change-menu"`), panel `#change-menu` anchored 8px above the button, width 320px, `--surface`, 1px `--hairline`, 2px radius, drawer ambient shadow, 6px padding. Three rows, each 60px: title 15px `--ink` + description 13px `--ink-muted` (the descriptions in the table above, shortened to one line at 320px: Farthest *20 turns from solved, as scrambled as it gets.* · Reverse *The cube that undoes this one.* · Mirror *Turned or reflected; 48 views.*) and the key hint (Figure 11px `--ink-faint`) right-aligned. The Mirror row has `‹` `›` 44×44 buttons and `1 of 48` between them; clicking the row title steps forward. Reverse shows `✓` when on.
   - Opens on click, Enter, Space or ArrowDown; on pointer hover after 150ms intent delay (pointer: fine only); closes 300ms after the pointer leaves both button and panel, on Esc (focus returns to `#change-btn`), on outside pointerdown, and after a row is chosen (except Mirror ‹ ›, which keep it open). Arrow keys move between rows. Enter 160ms opacity + 6px rise; exit 120ms.
@@ -546,7 +546,7 @@ The front door. Always visible, never in a drawer. One field, two modes, one swi
 **Mode row (the switch), reserved 20px directly under the field:**
 - Left: a two-option switch `Fingerprint · Inscription` in Label style (small caps 12px). The selected word is Emulsion with a 1px Emulsion underline at 4px offset; the other is Emulsion Muted, hover Emulsion. The middle dot is Emulsion Faint. `role="radiogroup"` with two `role="radio"`, arrow keys move between them; key `T` (outside text fields) toggles.
 - Right, right-aligned, 13px Muted: empty while the text can be spelled; *Can’t spell* when it cannot. No counter: the fill line does that job without a number. Status messages temporarily replace this right side, never wrap.
-- **Switching with text present:** the text is kept and re-read in the new mode. Fingerprint → Inscription: the text is lowercased, filtered to the alphabet and cut to 13; if anything was dropped the status says *Inscriptions keep a–z, space and . , ' ! ? only. 4 characters left out.* Inscription → Fingerprint: kept verbatim. Either way, the new mode's cube is built immediately (the same words land somewhere completely different; that difference is the lesson). The field's typography crossfades between serif and mono over 160ms (opacity on two stacked layers; no width change because the field's box is fixed).
+- **Switching with text present:** the text is kept and re-read in the new mode. Fingerprint -> Inscription: the text is lowercased, filtered to the alphabet and cut to 13; if anything was dropped the status says *Inscriptions keep a–z, space and . , ' ! ? only. 4 characters left out.* Inscription -> Fingerprint: kept verbatim. Either way, the new mode's cube is built immediately (the same words land somewhere completely different; that difference is the lesson). The field's typography crossfades between serif and mono over 160ms (opacity on two stacked layers; no width change because the field's box is fixed).
 
 ### Inscription line (under the coordinate)
 Every cube page shows the cube's own inscription, if its address has one. Reserved 22px line between the coordinate and the rail.
@@ -595,7 +595,7 @@ Title "Look up a cube" (Label). Two-way segmented switch directly under the titl
 2. `Depth 14 / 20`.
 3. `It reads` (Label), then the inscription at **28px** Inscription style, Emulsion, decoded with the Decode motion at reveal pace (slower, below). For an uninscribed cube: *It carries no inscription.* in Voice italic.
 4. Under it, Voice 13px Emulsion Muted, always: *Inscriptions can be read back. Fingerprints cannot.*
-5. **Guess the phrase**: a text button that expands (in place; the block's reserved height already includes this 44px row) into a Fingerprint-style field, placeholder *Test a guess.* Each guess is hashed on Enter and answered in the status line beneath: match → *That is the phrase. It lands on this exact cube.* (Emulsion, landing haptic and settle thunk); miss → *Not this one. That phrase lives at Cube №…481,207.* (Muted, last 6 digits only). Guesses are never written to the URL.
+5. **Guess the phrase**: a text button that expands (in place; the block's reserved height already includes this 44px row) into a Fingerprint-style field, placeholder *Test a guess.* Each guess is hashed on Enter and answered in the status line beneath: match -> *That is the phrase. It lands on this exact cube.* (Emulsion, landing haptic and settle thunk); miss -> *Not this one. That phrase lives at Cube №…481,207.* (Muted, last 6 digits only). Guesses are never written to the URL.
 The reveal is the emotional peak of the product (someone painted a cube from a Story and the text surfaces letter by letter), so it gets the slow Decode and the only sustained sound cue.
 
 ### Pattern drawer
@@ -603,10 +603,10 @@ Title "Search by pattern". Net painter with Unexposed default. Under it: **Find 
 
 ### Share popover
 Anchored above the Share button (desktop) or a bottom sheet of auto height (mobile). Sleeve ground, 1px Hairline, 2px corners, drawer ambient shadow, 8px padding, items 44px tall, Button type left-aligned:
-1. **Copy cube link** (default focus; Enter) → `#k=` URL. Reveals no fingerprint phrase. (An inscription is still readable by anyone who looks the cube up; the line under it says so in Inscription mode: *The inscription travels with the cube.*)
-2. **Copy phrase link** (only when the current cube came from a fingerprint) → `#seed=` URL, with the Voice 13px warning under it: *Anyone who opens this link can read your phrase.*
-   **Copy inscription link** (only in Inscription mode) → `#ink=` URL, no warning needed.
-3. **Save story image** → downloads/Web-Shares a 1080×1920 PNG (see Share & Story). Under it a checkbox (default off) *Print the inscription on the image* (Inscription mode only); the fingerprint phrase can never be printed.
+1. **Copy cube link** (default focus; Enter) -> `#k=` URL. Reveals no fingerprint phrase. (An inscription is still readable by anyone who looks the cube up; the line under it says so in Inscription mode: *The inscription travels with the cube.*)
+2. **Copy phrase link** (only when the current cube came from a fingerprint) -> `#seed=` URL, with the Voice 13px warning under it: *Anyone who opens this link can read your phrase.*
+   **Copy inscription link** (only in Inscription mode) -> `#ink=` URL, no warning needed.
+3. **Save story image** -> downloads/Web-Shares a 1080×1920 PNG (see Share & Story). Under it a checkbox (default off) *Print the inscription on the image* (Inscription mode only); the fingerprint phrase can never be printed.
 4. On devices with `navigator.share`, item 1 becomes **Share cube link…** and invokes the native sheet; "Copy" moves to item 2 position.
 
 ### Toast
@@ -722,7 +722,7 @@ Every new cube (Another, Antipode, Inverse, Twin via random/next, fingerprint re
 1. **Lift** (0–120ms): the current cube scales to 0.965 with `--ease-in`; the coordinate starts rolling (below).
 2. **Reset** (120–180ms): stickers snap to Solved in one frame, hidden by a fast 60ms whole-cube yaw of 12° (a "flick of the wrist"). The scrubber playhead jumps to 0.
 3. **Twist into existence** (from 180ms): the canonical scramble plays from Solved, **55ms per quarter turn, 75ms per half turn**, `--ease-turn`, no settle between moves. The playhead rides the rail, segment labels brighten as they pass. Each move fires the click (sound on) with pitch rising +12 cents per move.
-4. **Land** (after the last move): scale returns 0.965 → 1.0 over 220ms `--ease-out` with the full detent settle on the last move, the grain re-seeds, the "settle" thunk plays, haptic landing pattern fires.
+4. **Land** (after the last move): scale returns 0.965 -> 1.0 over 220ms `--ease-out` with the full detent settle on the last move, the grain re-seeds, the "settle" thunk plays, haptic landing pattern fires.
 - Total for depth 18 ≈ 180 + 18×~62 + 220 ≈ 1.5s. Inputs during a Build: a new request cancels the current one and starts at step 2 (no queue).
 - **Initial page load:** the Build plays once after the first frame, *slower*: 110ms per move, so the first thing a visitor sees is a solved cube being twisted into its address. If the solver is not ready within 1.2s, show the cube in its final state immediately (no Build) and fill the rail when the solution arrives.
 
@@ -735,7 +735,7 @@ The Build, but the scramble played is the inverse cube's. Additionally, the Inve
 ### Symmetry twin
 Twins are the same cube seen through one of 48 symmetries.
 - **Rotational (24):** the whole cube rotates by that symmetry's rotation over 520ms `--ease-out`; then stickers recolour to the canonical orientation (each sticker flips through 90° on its own normal axis and back, 160ms, staggered 3ms by index; colour swaps at the midpoint).
-- **Reflective (24):** the whole cube squashes along the mirror axis scale 1 → 0 → −1 → restored as the recoloured state, 420ms total `--ease-turn`, then the same sticker recolour flip.
+- **Reflective (24):** the whole cube squashes along the mirror axis scale 1 -> 0 -> −1 -> restored as the recoloured state, 420ms total `--ease-turn`, then the same sticker recolour flip.
 - The coordinate rolls; the rail re-solves (labels fill in when ready).
 - S = next twin, Shift+S = previous; the counter shows `Twin 07 / 48`; Twin 01 is the original.
 
@@ -756,11 +756,11 @@ The inscription line never cross-fades; its letters are *found*. On every cube c
 - Reduced motion: text swaps instantly.
 
 ### Panels and chrome
-- **Drawer in:** `translateX(100%) → 0`, 380ms `--ease-out`; stage translate and camera offset run in parallel with the same curve. **Out:** 240ms `--ease-in`.
-- **Mobile sheet in:** `translateY(100%) → 0`, 420ms `--ease-out`; out 260ms `--ease-in`. Drag-to-dismiss follows the finger 1:1; on release with velocity > 0.5px/ms or offset > 80px it closes.
-- **Share popover:** opacity 0 → 1 and translateY 6px → 0, 160ms `--ease-out`.
+- **Drawer in:** `translateX(100%) -> 0`, 380ms `--ease-out`; stage translate and camera offset run in parallel with the same curve. **Out:** 240ms `--ease-in`.
+- **Mobile sheet in:** `translateY(100%) -> 0`, 420ms `--ease-out`; out 260ms `--ease-in`. Drag-to-dismiss follows the finger 1:1; on release with velocity > 0.5px/ms or offset > 80px it closes.
+- **Share popover:** opacity 0 -> 1 and translateY 6px -> 0, 160ms `--ease-out`.
 - **Hover:** 120ms `--ease-ui`. **Press:** 60ms in, 160ms out.
-- **Canvas first frame:** opacity 0 → 1, 400ms linear.
+- **Canvas first frame:** opacity 0 -> 1, 400ms linear.
 
 ### Reduced motion (`prefers-reduced-motion: reduce`)
 - No idle rotation, no breathing tilt, no pointer parallax. The cube sits still at the default view. Drag-to-orbit still works (user-initiated) but without inertia.
@@ -775,23 +775,23 @@ The inscription line never cross-fades; its letters are *found*. On every cube c
 ## Sound & Haptics
 
 ### Sound
-**Off by default.** Three states, `Sound: Off` → `Sound: Clicks` → `Sound: Tune` (key M cycles; the top-bar button cycles on desktop; the Menu sheet shows them as a segmented control). Vibration is a separate on/off in Settings (Android only), not a sound state. The choice is remembered in `localStorage` as `sob.sound` (a preference, not a cube; the archive still stores nothing). The AudioContext is created on the first user gesture after the toggle is turned on. Master gain 0.5, through a `DynamicsCompressorNode` (threshold −18dB, ratio 4) to keep stacked clicks from clipping. All cues are synthesized; no audio files.
+**Off by default.** Three states, `Sound: Off` -> `Sound: Clicks` -> `Sound: Tune` (key M cycles; the top-bar button cycles on desktop; the Menu sheet shows them as a segmented control). Vibration is a separate on/off in Settings (Android only), not a sound state. The choice is remembered in `localStorage` as `sob.sound` (a preference, not a cube; the archive still stores nothing). The AudioContext is created on the first user gesture after the toggle is turned on. Master gain 0.5, through a `DynamicsCompressorNode` (threshold −18dB, ratio 4) to keep stacked clicks from clipping. All cues are synthesized; no audio files.
 
 | Cue | When | Synthesis |
 |---|---|---|
-| **Detent click** | each completed quarter turn; each integer crossed while scrubbing (at 0.6 gain) | Layer A: white-noise buffer → `BiquadFilter` bandpass 2400Hz, Q 1.4 → gain envelope 0 → 0.22 in 1ms, exponential decay to 0.001 over 22ms. Layer B: sine 190Hz, gain 0 → 0.12 in 2ms, exp decay over 45ms. Randomize both frequencies ±4% per event. |
+| **Detent click** | each completed quarter turn; each integer crossed while scrubbing (at 0.6 gain) | Layer A: white-noise buffer -> `BiquadFilter` bandpass 2400Hz, Q 1.4 -> gain envelope 0 -> 0.22 in 1ms, exponential decay to 0.001 over 22ms. Layer B: sine 190Hz, gain 0 -> 0.12 in 2ms, exp decay over 45ms. Randomize both frequencies ±4% per event. |
 | **Half-turn** | each half turn | two detent clicks, the first at 50% of the turn at 0.7 gain, the second at the end. |
 | **Build rise** | each move inside the Build | detent click at 0.55 gain, pitch multiplied by 2^(n×12/1200) for move n. |
-| **Settle thunk** | end of every Build | sine 92Hz → 70Hz pitch glide over 140ms, gain 0 → 0.25 in 4ms, exp decay over 180ms; plus a single detent click at 0.8 gain. |
-| **Antipode swell** | start of an Antipode prelude | sine 55Hz + sine 82.5Hz (fifth), each gain 0 → 0.08 over 300ms, hold 100ms, release over 400ms; lowpass 400Hz. |
-| **Letter tick** | each slot locking during a reveal-pace Decode | white-noise → bandpass 3400Hz, Q 2 → gain 0 → 0.09 in 1ms, exp decay over 9ms; pitch ±6% random. Like a typebar striking far away. |
-| **Copy** | link copied / image saved | sine 1318Hz, gain 0 → 0.05 in 3ms, exp decay 90ms; then sine 1760Hz 40ms later, same envelope at 0.04. |
+| **Settle thunk** | end of every Build | sine 92Hz -> 70Hz pitch glide over 140ms, gain 0 -> 0.25 in 4ms, exp decay over 180ms; plus a single detent click at 0.8 gain. |
+| **Antipode swell** | start of an Antipode prelude | sine 55Hz + sine 82.5Hz (fifth), each gain 0 -> 0.08 over 300ms, hold 100ms, release over 400ms; lowpass 400Hz. |
+| **Letter tick** | each slot locking during a reveal-pace Decode | white-noise -> bandpass 3400Hz, Q 2 -> gain 0 -> 0.09 in 1ms, exp decay over 9ms; pitch ±6% random. Like a typebar striking far away. |
+| **Copy** | link copied / image saved | sine 1318Hz, gain 0 -> 0.05 in 3ms, exp decay 90ms; then sine 1760Hz 40ms later, same envelope at 0.04. |
 | **Refusal** | impossible cube / invalid moves on submit | sine 140Hz, two pulses of 60ms with 50ms gap, gain 0.08, lowpass 600Hz. |
 
 No sound on hover, focus, drawer open, or idle. Never play sound while the toggle is off, even after interaction.
 
 ### Haptics
-`navigator.vibrate` where supported (Android Chrome; iOS ignores it, which is fine). **On by default**, suppressed when `prefers-reduced-motion: reduce`, and suppressed entirely if the user turns Sound *and* touch off: the toggle on mobile reads `Sound off · Touch on` cycling through three states: touch only (default) → sound + touch → silent.
+`navigator.vibrate` where supported (Android Chrome; iOS ignores it, which is fine). **On by default**, suppressed when `prefers-reduced-motion: reduce`, and suppressed entirely if the user turns Sound *and* touch off: the toggle on mobile reads `Sound off · Touch on` cycling through three states: touch only (default) -> sound + touch -> silent.
 | Event | Pattern (ms) |
 |---|---|
 | Scrubber detent crossed | `[6]` (throttled to ≥ 40ms apart) |
@@ -830,7 +830,7 @@ No vibration per Build move (too noisy).
 - Look up: *Find the address of a cube you are holding.* `L`
 - Pattern: *Paint a few stickers; find cubes that wear them.* `P`
 - Share: *Copy a link to exactly this cube.* `C`
-- Rail: *Drag toward Solved to watch it come undone.* `← →`
+- Rail: *Drag toward Solved to watch it come undone.* `← ->`
 - Number: *This cube's permanent address. It was here before you arrived.*
 - Fingerprint (switch): *One-way. Any text, any length, sealed with SHA-256. The cube keeps the secret; only someone who guesses the words can prove them.* `T`
 - Inscription (switch): *Readable. Up to 13 letters (14 when they fit) spelled into the address. Anyone who holds the cube can read them back.* `T`
@@ -914,7 +914,7 @@ Rendered client-side from an offscreen canvas at the current cube and view (defa
 ## Accessibility
 
 - **Contrast:** Emulsion 14.9:1, Emulsion Muted 6.5:1 on Plate Black; both ≥ 13:1 / 5.9:1 on Sleeve. Emulsion Faint (3.3:1) only for large or redundant content (leading zeros, tick indices, dotted rail). Placeholder text uses Emulsion Faint at 16px: acceptable only because the helper line and label repeat the meaning; if an audit flags it, raise placeholder to Emulsion Muted.
-- **Focus:** every interactive element shows `outline: 2px solid #E8E3D6; outline-offset: 3px` on `:focus-visible`. Never removed. Focus order: skip link (*Skip to the controls*) → wordmark/About → text field → mode switch → action buttons → rail → number → inscription line → top-bar controls. Drawers trap focus while open and return it to their trigger on close.
+- **Focus:** every interactive element shows `outline: 2px solid #E8E3D6; outline-offset: 3px` on `:focus-visible`. Never removed. Focus order: skip link (*Skip to the controls*) -> wordmark/About -> text field -> mode switch -> action buttons -> rail -> number -> inscription line -> top-bar controls. Drawers trap focus while open and return it to their trigger on close.
 - **Targets:** all buttons ≥ 44×44 on coarse pointers; net stickers ≥ 24×24 (WCAG 2.5.8 AA), with keyboard grid navigation as the alternative.
 - **The cube for non-visual users:** canvas has `role="img"` and an `aria-label` updated after each Build: `Cube 31,904,812,004,192,881,029, depth 18. Up face: white, white, red, …` (truncated to the U and F faces; a "Describe all faces" button in About reads the full 54 facelets in a live region). The rail's `aria-valuetext` names the current move.
 - **Live regions:** one polite region for toasts and lookup results; validation messages are in the reserved status line with `aria-live="polite"`.
@@ -924,8 +924,8 @@ Rendered client-side from an offscreen canvas at the current cube and view (defa
 
 | Key | Action |
 |---|---|
-| `←` / `→` | step one move along the rail |
-| `Shift + ←` / `Shift + →`, `Home` / `End` | jump to Solved / this cube |
+| `←` / `->` | step one move along the rail |
+| `Shift + ←` / `Shift + ->`, `Home` / `End` | jump to Solved / this cube |
 | `Space` | play / pause along the rail |
 | `/` | focus the text field |
 | `T` | switch Fingerprint / Inscription |
