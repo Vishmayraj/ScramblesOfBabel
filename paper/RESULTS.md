@@ -111,3 +111,28 @@ About one word per 12 bits.
 
 - Training: the 49 Gutenberg books (`paper/data/gutenberg-ids.txt`), Tatoeba English export, `google-10000-english-no-swears.txt`. Command: `node scripts/build-model.mjs --books <dir> --sentences eng_sentences.tsv --words words.txt --buckets 16384 --keep 6 --holdout paper/data/chat.txt --save model.bin`.
 - Out of domain, cleaned by `node paper/scripts/prep-ood.mjs <downloads> <out>`: UCI SMS Spam Collection (ham), NUS SMS corpus (English XML, 2015.03.09), UCI News Aggregator titles, Cornell Movie-Dialogs lines and titles, Sentiment140 training tweets, first names (dominictarr/random-name), SecLists 10k common passwords, Tatoeba French and German. At most 20,000 evenly spaced, deduplicated lines each.
+
+## 8. Big n-gram ceiling (`paper/scripts/ppm-ceiling.mjs`)
+
+`results/ppm.txt`. Interpolated Witten-Bell, hashed counts (2^27 pair slots), same training data, test lines removed from training.
+
+| order | held-out b/ch, fit, words | movie lines | tweets | NUS SMS |
+|---|---|---|---|---|
+| 3 | 2.238, 38.1%, 5.26 | 2.598, 28.3% | 4.044, 3.9% | 4.122, 17.1% |
+| 5 | 1.754, 62.4%, 6.05 | 2.317, 34.4% | 4.314, 5.2% | 4.536, 16.4% |
+| 7 | 1.608, 70.3%, 6.25 | 2.358, 34.9% | 4.705, 5.1% | 4.787, 15.9% |
+
+Big tables memorise the training collection (Tatoeba has many near-duplicates) and do not travel: on tweets and SMS they are worse than the 206 KB model (3.53 and 3.75 b/ch). Neural models: GPT-2 1.46 / 1.57 / 2.05 / 2.56.
+
+## 9. Writing for the cube (`results/style.txt`)
+
+| held-out, transformed | b/ch | fit | words |
+|---|---|---|---|
+| as written | 2.358 | 33.2% | 5.05 |
+| lowercase | 2.318 | 34.7% | 5.11 |
+| no final . ! ? | 2.329 | 37.4% | 5.10 |
+| both | 2.287 | 39.0% | 5.15 |
+
+## 10. Deck of cards, exact (`paper/scripts/deck.mjs`)
+
+`results/deck.txt`. Same coder with range 52!; self-check: with the cube's range it equals text.js on 400 cases. Any 34 characters fit; 2,000 random decks read back; 95.1% of held-out sentences fit whole; longest 110 characters. The always-fits region is 21.9% of decks (1.47% of cubes), so one random deck in five reads as noise; a smaller always-fits length would fix that.

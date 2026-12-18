@@ -286,7 +286,11 @@ How much would a bigger model buy? We rebuilt the model with 1 to 262{,}144 buck
 (Fig.~\ref{fig:size}). Going from no word table (47\,KB) to the shipped one (206\,KB) moves the fit
 share from $17\%$ to $33\%$ and the words from $4.3$ to $5.1$; twelve times more model (2.4\,MB)
 reaches only $43\%$ and $5.4$ words. A tiny word table is worse than none, since its buckets
-collide. The letter tables run out of steam near five words.
+collide. The letter tables run out of steam near five words. Even with no size limit, counting
+seven characters of context in hundreds of megabytes, an n-gram model mostly memorises: it
+prices held-out sentences from its own collection at $1.61$ bits a character ($70\%$ fit), but
+movie dialogue only at $2.36$ ($35\%$), and tweets and text messages \emph{worse} than our
+200\,KB tables ($4.7$ bits against $3.5$).
 
 A neural model does better. Pricing the same held-out sentences with GPT-2 \cite{radford2019}
 (124M parameters; ideal prices, which our exact coder would match to about 0.01 bits) gives

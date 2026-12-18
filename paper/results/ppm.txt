@@ -1,0 +1,15 @@
+order 3: trained on 2252266 messages (x2 cases); pair table 0.2% full
+heldout.txt: 22927 lines, 2.238 bits/char, fit 38.1%, words from the front 5.26
+movie-lines.txt: 19830 lines, 2.598 bits/char, fit 28.3%, words from the front 4.41
+tweets.txt: 19833 lines, 4.044 bits/char, fit 3.9%, words from the front 2.28
+sms-nus.txt: 19565 lines, 4.122 bits/char, fit 17.1%, words from the front 3.13
+order 5: trained on 2252266 messages (x2 cases); pair table 2.2% full
+heldout.txt: 22927 lines, 1.754 bits/char, fit 62.4%, words from the front 6.05
+movie-lines.txt: 19830 lines, 2.317 bits/char, fit 34.4%, words from the front 4.88
+tweets.txt: 19833 lines, 4.314 bits/char, fit 5.2%, words from the front 2.44
+sms-nus.txt: 19565 lines, 4.536 bits/char, fit 16.4%, words from the front 3.05
+order 7: trained on 2252266 messages (x2 cases); pair table 10.0% full
+heldout.txt: 22927 lines, 1.608 bits/char, fit 70.3%, words from the front 6.25
+movie-lines.txt: 19830 lines, 2.358 bits/char, fit 34.9%, words from the front 4.89
+tweets.txt: 19833 lines, 4.705 bits/char, fit 5.1%, words from the front 2.39
+sms-nus.txt: 19565 lines, 4.787 bits/char, fit 15.9%, words from the front 2.94

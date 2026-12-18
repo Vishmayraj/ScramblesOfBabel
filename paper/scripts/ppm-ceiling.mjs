@@ -55,7 +55,7 @@ function prob(buf, i, s) {
   for (let k = 0; k <= K; k++) {
     const c = ctxSlot(k), t = total[c];
     if (t === 0) continue;
-    const u = distinct[c];
+    const u = Math.max(1, distinct[c]); // a collision can leave it at 0
     p = (pair[pairSlot(k, s)] + u * p) / (t + u);
   }
   return p;
