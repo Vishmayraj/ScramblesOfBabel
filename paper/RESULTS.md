@@ -1,0 +1,113 @@
+# Results: how many words fit in a cube
+
+Every number here has its raw output in `paper/results/` and the command that made it below. Data that is not in the repo (training books and sentences, out-of-domain sets) is fetched and cleaned as described in "Data".
+
+## Headline
+
+- One cube holds the **first 5.05 words** of a held-out sentence on average (flat ASCII: 1.69). A third of sentences (33.2%) fit whole, against 1.2% for flat ASCII.
+- Measured along running text, so that sentences do not run out: **5.4 words, 25 characters per cube**.
+- A 2048-word dictionary code also gives 5 words, but only 14.5% of sentences are inside its vocabulary.
+
+## 1. Exactness costs nothing (`gap.rs`)
+
+`cargo run --release --example gap -- ../paper/data/heldout.txt` -> `results/gap.txt`
+
+- On the 7,341 held-out sentences of 10+ characters that fit, bits used minus ideal price: mean 0.0144, median 0.000, 99th percentile 0.709, max 1.901.
+- The ideal code would fit 7,269; the real coder fits 7,341 (65 only ideal, 137 only real).
+
+## 2. Out of domain (`capacity.rs`, `lexicon.rs`)
+
+`results/ood-capacity.txt`, `results/lexicon.txt`
+
+| Set | texts | b/ch | fit (priced) | fit (flat ASCII) | words from the front |
+|---|---|---|---|---|---|
+| Held-out Tatoeba | 22,927 | 2.36 | 33.2% | 1.2% | 5.05 |
+| Movie lines (Cornell) | 19,833 | 2.70 | 26.5% | 3.2% | 4.22 |
+| SMS, NUS (Singapore) | 19,567 | 3.75 | 19.0% | 6.7% | 3.25 |
+| SMS, UCI (ham) | 4,325 | 3.31 | 6.0% | 0.7% | 4.11 |
+| Tweets (Sentiment140) | 19,833 | 3.53 | 4.1% | 0.3% | 2.31 |
+| News headlines (UCI) | 19,805 | 3.94 | 0.5% | 0.0% | 2.16 |
+| Film titles | 616 | 3.38 | 82.3% | 29.5% | 2.20 |
+| First names | 4,945 | 4.92 | 100% | 97.9% | - |
+| Passwords (top 10k) | 10,001 | 5.01 | 100% | 99.5% | - |
+| French (ASCII-only lines; 62% refused) | 7,681 | 4.85 | 2.7% | 0.5% | - |
+| German (ASCII-only; 45% refused) | 10,993 | 5.09 | 1.4% | 0.3% | - |
+
+Headlines: lowercasing them gives 3.44 b/ch; adding Title Case training copies (`--title`) gives at best 3.67 and costs held-out fit (33.2% -> 30.6%). The cost is vocabulary, not case (`results/titlecase.txt`).
+
+## 3. Model size (`build-model.mjs --buckets --keep --save`, `BABEL_RESEARCH_MODEL`)
+
+`results/sizecurve-build.txt`, `results/sizecurve.txt`. Rebuilding with the shipped settings gives the shipped file byte for byte: SHA-256 `d8f63157ebd44373002909a51aed3bf3c1d7f330d6614c0dbcd2289565f77816`.
+
+| buckets x keep | gzip KB | held-out b/ch | fit | words from front | Zipf word strings |
+|---|---|---|---|---|---|
+| 1 x 0 (no word table) | 47 | 2.846 | 17.1% | 4.32 | 3.78 |
+| 256 x 6 | 50 | 3.183 | 11.3% | 3.92 | 3.43 |
+| 1024 x 6 | 57 | 2.902 | 17.0% | 4.29 | 3.64 |
+| 4096 x 6 | 86 | 2.587 | 25.4% | 4.72 | 3.91 |
+| 8192 x 6 | 126 | 2.444 | 29.9% | 4.92 | 4.09 |
+| **16384 x 6 (shipped)** | **206** | **2.338** | **33.2%** | **5.05** | **4.29** |
+| 32768 x 6 | 366 | 2.256 | 35.9% | 5.16 | 4.45 |
+| 65536 x 6 | 652 | 2.195 | 37.8% | 5.24 | 4.58 |
+| 131072 x 6 | 998 | 2.157 | 39.2% | 5.29 | 4.67 |
+| 262144 x 6 | 1289 | 2.133 | 39.9% | 5.33 | 4.74 |
+| 65536 x 12 | 1260 | 2.149 | 40.5% | 5.32 | 4.62 |
+| 262144 x 12 | 2440 | 2.082 | 42.7% | 5.41 | 4.79 |
+
+(b/ch in this table is the builder's held-out figure over both cases; capacity.rs reports 2.358 on heldout.txt as written.)
+
+## 4. Neural ceiling (`paper/scripts/neural-ceiling.mjs`, transformers.js, ideal prices)
+
+`results/neural.txt`. 1,000 texts per set.
+
+| Model | set | b/ch | fit | words from front |
+|---|---|---|---|---|
+| GPT-2 124M | held-out | 1.464 | 72.5% | 6.53 |
+| GPT-2 124M | movie lines | 1.565 | 47.1% | 5.99 |
+| GPT-2 124M | NUS SMS | 2.564 | 25.8% | 4.27 |
+| GPT-2 124M | tweets | 2.047 | 10.9% | 3.99 |
+| GPT-2 124M | headlines | 1.688 | 17.3% | 5.56 |
+
+Caveats: GPT-2 may have seen Tatoeba. Neural prices are floats, so a bit-exact neural bijection across devices is open work. "Words from the front" is capped by sentence length (held-out median is 35 characters).
+
+## 5. Other objects (`objects.rs`)
+
+`results/objects-heldout.txt`, `results/objects-movie.txt`. Ideal prices along a stream of held-out sentences (917 start points); any text of up to floor(log95 states) characters counts as fitting.
+
+| Object | bits | words (held-out) | chars | words (movie lines) |
+|---|---|---|---|---|
+| 2x2x2 cube | 21.8 | 1.84 | 7.1 | 1.38 |
+| 15-puzzle | 43.3 | 3.62 | 16.2 | 2.94 |
+| Cube, one photo (3 faces) | 52.6 | 4.39 | 20.2 | - |
+| Rubik's Cube | 65.2 | 5.37 | 25.4 | 4.49 |
+| Solved Sudoku grid | 72.5 | 5.98 | 28.7 | 5.00 |
+| Double-six dominoes in a row | 118.9 | 9.77 | 48.6 | 8.32 |
+| Two cubes | 130.5 | 10.67 | 53.5 | - |
+| QR code version 1-L | 152.0 | 12.41 | 62.7 | - |
+| 4x4x4 cube | 152.4 | 12.44 | 62.9 | 10.69 |
+| Deck of 52 cards | 225.6 | 18.36 | 94.1 | 15.79 |
+| 5x5x5 cube | 247.3 | 20.15 | 103.6 | 17.32 |
+| 7x7x7 cube | 532.5 | 43.20 | 225.3 | 37.22 |
+
+About one word per 12 bits.
+
+## 6. Hiding (`secret.rs`)
+
+`results/secret.txt`
+
+- Warden test, 7,608 message cubes vs 7,608 uniform cubes, chi-square on visible features: corners home 5.4 (4 dof), edges home 0.6 (4), stickers matching centre 7.6 (16), same-colour neighbour pairs 20.0 (19). No difference.
+- The test has power: cubes made by k random turns vs uniform, neighbour pairs chi-square 13,641 (k=5), 4,852 (10), 1,039 (15), 224 (20), 82 (25), 38.6 (30, borderline).
+- One-time pad on Z_N with a deniable second key: "meet me at the old bridge" and "happy birthday mom!" from the same cube.
+
+## 7. Physical and fun (`physical.rs`, `ideas.rs`)
+
+`results/physical.txt`, `results/ideas.txt`
+
+- One photo pins 52.6 of 65.2 bits. 192,000 of 192,000 sticker swaps caught. Slips: 99.4% recovered, none wrong.
+- Chain by whole words: a 134-character message in 7 cubes (19 chars per cube, because every cube restarts the model).
+- Orders of word cubes match random cubes (mean 120.3 vs 121.0). One-turn cubes: R' spells "You seemmerfor you wine is n". love -> hate is now 17 turns.
+
+## Data
+
+- Training: the 49 Gutenberg books (`paper/data/gutenberg-ids.txt`), Tatoeba English export, `google-10000-english-no-swears.txt`. Command: `node scripts/build-model.mjs --books <dir> --sentences eng_sentences.tsv --words words.txt --buckets 16384 --keep 6 --holdout paper/data/chat.txt --save model.bin`.
+- Out of domain, cleaned by `node paper/scripts/prep-ood.mjs <downloads> <out>`: UCI SMS Spam Collection (ham), NUS SMS corpus (English XML, 2015.03.09), UCI News Aggregator titles, Cornell Movie-Dialogs lines and titles, Sentiment140 training tweets, first names (dominictarr/random-name), SecLists 10k common passwords, Tatoeba French and German. At most 20,000 evenly spaced, deduplicated lines each.

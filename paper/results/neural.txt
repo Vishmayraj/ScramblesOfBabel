@@ -1,0 +1,10 @@
+Xenova/gpt2 on ../../paper/data/heldout.txt: 1000 texts, 1.464 bits/char, 44.5 chars per cube, fit 72.5%, words from the front 6.53
+Xenova/gpt2 on ../ood/clean/movie-lines.txt: 1000 texts, 1.565 bits/char, 41.7 chars per cube, fit 47.1%, words from the front 5.99
+Xenova/gpt2 on ../ood/clean/sms-nus.txt: 1000 texts, 2.564 bits/char, 25.4 chars per cube, fit 25.8%, words from the front 4.27
+Xenova/gpt2 on ../ood/clean/tweets.txt: 1000 texts, 2.047 bits/char, 31.9 chars per cube, fit 10.9%, words from the front 3.99
+Xenova/gpt2 on ../ood/clean/headlines.txt: 1000 texts, 1.688 bits/char, 38.6 chars per cube, fit 17.3%, words from the front 5.56
+HuggingFaceTB/SmolLM2-135M ../../paper/data/heldout.txt FAILED
+HuggingFaceTB/SmolLM2-135M ../ood/clean/movie-lines.txt FAILED
+HuggingFaceTB/SmolLM2-135M ../ood/clean/sms-nus.txt FAILED
+HuggingFaceTB/SmolLM2-135M ../ood/clean/tweets.txt FAILED
+HuggingFaceTB/SmolLM2-135M ../ood/clean/headlines.txt FAILED
