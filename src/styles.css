@@ -163,6 +163,19 @@ kbd { font-family: var(--mono); }
 .field-status .fig { font-size: 12px; }
 .show-btn { position: absolute; right: 0; bottom: 8px; }
 .field.masked .field-status { right: 56px; }
+/* the meter: how much of the cube the text uses; it glitches as it fills */
+.meter { position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; pointer-events: none; }
+.meter i { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--fill, 0) * 100%); background: var(--emulsion); transition: width 180ms var(--ease-ui); }
+.meter i::after { content: ''; position: absolute; inset: 0; background: inherit; opacity: 0; }
+.meter.warm i { animation: meter-jit 1.6s steps(1) infinite; }
+.meter.warm i::after { animation: meter-tear 1.6s steps(1) infinite; }
+.meter.hot i { animation-duration: 0.5s; }
+.meter.hot i::after { animation-duration: 0.5s; }
+.meter.over i { width: 100%; background: repeating-linear-gradient(90deg, var(--emulsion) 0 9px, transparent 9px 13px, var(--emulsion) 13px 15px, transparent 15px 22px); animation: meter-break 0.18s steps(1) infinite; }
+@keyframes meter-jit { 0%, 100% { transform: none; } 31% { transform: translateX(2px); } 33% { transform: none; } 72% { transform: translateX(-1px) scaleY(2); } 74% { transform: none; } }
+@keyframes meter-tear { 0%, 100% { opacity: 0; } 30% { opacity: 0.6; transform: translate(6px, -3px) scaleX(0.3); transform-origin: right; } 34% { opacity: 0; } 71% { opacity: 0.5; transform: translate(-10px, 3px) scaleX(0.2); } 75% { opacity: 0; } }
+@keyframes meter-break { 0% { transform: none; opacity: 1; } 25% { transform: translateX(-4px) scaleY(3); opacity: 0.7; } 50% { transform: translateX(3px); opacity: 1; } 75% { transform: translateX(-1px) scaleY(0.5); opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .meter i, .meter i::after { animation: none !important; transition: none; } }
 .field-help { min-height: 20px; margin: 6px 0 0; font-style: italic; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .field-help .textbtn { font-style: normal; font-size: 13px; color: var(--emulsion); margin: -13px -6px -13px 0; padding: 13px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; background: none; }
 
