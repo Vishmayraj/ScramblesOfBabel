@@ -1,0 +1,13 @@
+self-check: 400 of 400 cube numbers and texts agree with text.js
+deck: 52! = 80658175170943878571660636856403766975289505440883277824000000000000 orders, 225.6 bits; any 34 characters fit; 2000 random decks read back exactly
+held-out sentences that fit whole in one deck: 21815 of 22927 (95.1%)
+longest (110 chars): "His own stomach could bear nothing rich, and he could never believe other people to be different from himself."
+random deck says: "Rbn\\WFBJqxy3g)nVn@@xI-H{eG#\"c{$lKe"
+random deck says: "welselintryestail Re haven'tsucl be her frencodong at little in peasnrusvnly,r9t"
+random deck says: "l9;/2@%=2x49CDGP4c~o4M7&2`eDg-0mH"
+random deck says: "to is coie his caused like many some about where teld,ve  heigcs. ...a foright.\" onat'"
+random deck says: "the sami tom salesguiidlc way foldn't we dackfvieedayss gerrr deal with murage hapT.\"5"
+
+"Meet me at the old bridge at nine tonight, bring the map and come alone." (72 chars) as a deck, top card first:
+10H 9S 9C 6S QD 6C 4C 4S 5D 10D 2H KD 3H KC 8C 7S 2C 5S 2S AS QC 6D QS 3C 7C 5C 8D 4H 3D AD 8H JS KH QH 9D 10C KS JC 4D 8S JH 10S 7D 6H 7H JD AC 2D 3S AH 9H 5H
+read back: "Meet me at the old bridge at nine tonight, bring the map and come alone."
