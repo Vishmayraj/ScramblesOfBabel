@@ -140,3 +140,10 @@ Big tables memorise the training collection (Tatoeba has many near-duplicates) a
 ## 11. How English is a random cube (`babel.rs`)
 
 `results/babel.txt`. Share of words in the 9,894-word list: random cubes 64.0%, uniform random text of the same lengths 3.1%, held-out sentences 87.9%. Letters or spaces: 93.8%, 55.8%, 95.7%.
+
+## 12. An exact neural coder (`train-char.py`, `export-char.py`, `engine/examples/neural.rs`, `paper/scripts/neural.mjs`)
+
+A one-layer GRU over characters, exported as integers only: int8 weights with power-of-two scales, Q12 hidden state, sigmoid / tanh / exp tables stored in the file, floor shifts everywhere. Weights per character come from the exp table, then the same cap, length split, cuts and "ends here" number as the letter coder, so the same proof applies.
+
+- Smoke model (500 steps on 50k sentences): 309 numbers (boundaries and random) read back exactly in Rust; the JavaScript port spells all 309 identically and encodes them back (0 differ). About 10 ms per number in Rust, 19 ms in JavaScript.
+- Full models (hidden 256, 272 KB of weights; hidden 512, 921 KB) training; results to follow here.
