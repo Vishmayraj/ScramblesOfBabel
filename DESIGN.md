@@ -315,7 +315,7 @@ Self-host both as woff2 (Latin subset plus №, ⁻, ¹, ′, ·, –, —, ×, 
 - **Figure** (Martian Mono 400, wdth 87.5, 15px, tnum): depth readout, match counter, twin index, the 43-sextillion total.
 - **Notation** (Martian Mono 500, wdth 75, 11px desktop / 10px mobile, tracking 0.01em): move labels on the scrubber, move list in the lookup field (15px there), scramble line on the story card.
 - **Tick index** (Martian Mono 400, wdth 75, 9px, Emulsion Faint): 0–20 above scrubber ticks.
-- **Inscription** (Martian Mono 400, wdth 87.5, 18px, tracking 0.12em, always lowercase): text typed in Inscription mode, and the cube's inscription line under the coordinate (15px there, tracking 0.1em). The reveal in the lookup drawer sets it at 28px. Wide tracking makes it read as letters stamped one per slot, not as prose.
+- **Inscription** (Martian Mono 400, wdth 87.5, 18px, tracking 0.1em, case kept): text typed in the field when it can be spelled, and the cube's inscription line under the coordinate (15px there). The reveal in the lookup drawer sets it at 28px.
 - **Body** (Source Serif 4 400, opsz 16, 16px/1.5, max 60ch): About text, drawer explanations.
 - **Voice** (Source Serif 4 400 *italic*, opsz 14, 15px/1.45): intro line, helper text under the input, toasts, validation messages, empty states. The archive speaks in italic.
 - **Label** (Source Serif 4 600, all small caps via `font-variant-caps: all-small-caps`, 13px, tracking 0.08em, Emulsion Muted): "Cube №", "Depth", drawer titles, section names inside drawers.
@@ -536,16 +536,16 @@ The front door. Always visible, never in a drawer. One field, two modes, one swi
 - **Hide phrase:** a text button `Hide` at the field's right end appears when the field is non-empty; it masks the value as `•` (type="password" swap) so the phrase is not in a screenshot. Default for a loaded `#seed=` URL: masked, with `Show` available.
 
 **Inscription mode:**
-- Text in the Inscription style (Martian Mono 18px, tracking 0.12em), forced lowercase (`text-transform` is not enough: lowercase the value on input). The underline is replaced by **13 slot ticks**: 13 short 1px underlines, each exactly one character advance wide (measure `1ch + 0.12em`), 3px apart via the tracking, Hairline Strong when empty, Emulsion when filled. The text is left-aligned so each character sits on its tick. Field width is fixed to 13 slots; the remaining width of the control row stays empty (do not stretch the slots).
-- Placeholder: *Write up to 13 letters (14 when they fit). They can be read back.* (in Voice italic, laid over the empty slots).
+- Text in the Inscription style, exactly as typed (case and spaces kept). The field keeps its plain underline; under it sits the gold fill line (see Length).
+- Placeholder: *Type a name…* (Voice italic).
 - **Alphabet:** printable ASCII, 95 signs, case kept. Curly quotes are straightened and long dashes become '-'. Text with any other character is refused with the reason. Typed text is used exactly as typed (spaces and case count).
-- **Length:** any 9 characters always fit; longer text fits when the letter model prices it within the cube (plain English to about 25-30 characters). Text that does not fit is refused. A 2px fill line just under the field shows how much of the cube the text uses, with no label or count: calm to 60%, jittering past 60%, tearing past 85%, a broken flickering line when it no longer fits (still under reduced motion).
+- **Length:** any 9 characters always fit; longer text fits when the letter model prices it within the cube (plain English to about 25-30 characters). Text that does not fit is refused. A 4px gold fill line, 9px under the field, shows how much of the cube the text uses, with no label or count. It is gold with a soft glow, and its light drifts very slowly along it (a wide highlight, 24s each way), so the change is felt over time rather than seen as a shimmer; calm to 60%, jittering past 60%, tearing faster past 85%, and a broken, flickering dashed line when the text no longer fits. Under reduced motion it holds still. The help line sits 14px under the field to leave it room.
 - **Scattering:** the number (base 95 below F, arithmetic-coded from F up) is passed through a fixed keyed Feistel permutation of [1, N) (0 stays Solved), so "a" lands somewhere in the quintillions, not on Cube №1. "anna" is Cube №24,614,554,465,845,098,430.
 - Leading and trailing spaces are significant (they change the address): in the field and everywhere an inscription is displayed, a space at either end is drawn as a faint `␣`-like mark: a 1px Emulsion Faint bracket under the slot (just the tick, brightened to Emulsion Muted). Interior spaces are plain gaps.
 
 **Mode row (the switch), reserved 20px directly under the field:**
 - Left: a two-option switch `Fingerprint · Inscription` in Label style (small caps 12px). The selected word is Emulsion with a 1px Emulsion underline at 4px offset; the other is Emulsion Muted, hover Emulsion. The middle dot is Emulsion Faint. `role="radiogroup"` with two `role="radio"`, arrow keys move between them; key `T` (outside text fields) toggles.
-- Right, right-aligned, Figure 12px: in Fingerprint mode the word `one-way` in Voice italic Emulsion Muted (tooltip explains); in Inscription mode the live counter `07 / 13` (current count Emulsion, `/ 13` Muted; figure-space padded; at 13 the whole counter is Emulsion). Status messages temporarily replace this right side, never wrap.
+- Right, right-aligned, 13px Muted: empty while the text can be spelled; *Can’t spell* when it cannot. No counter: the fill line does that job without a number. Status messages temporarily replace this right side, never wrap.
 - **Switching with text present:** the text is kept and re-read in the new mode. Fingerprint → Inscription: the text is lowercased, filtered to the alphabet and cut to 13; if anything was dropped the status says *Inscriptions keep a–z, space and . , ' ! ? only. 4 characters left out.* Inscription → Fingerprint: kept verbatim. Either way, the new mode's cube is built immediately (the same words land somewhere completely different; that difference is the lesson). The field's typography crossfades between serif and mono over 160ms (opacity on two stacked layers; no width change because the field's box is fixed).
 
 ### Inscription line (under the coordinate)
@@ -634,7 +634,7 @@ If WebGL2 is unavailable, render the current cube as the static 2D net (net pain
 - **Do** use transforms and camera view offsets to make room for drawers; never reflow the stage.
 - **Do** keep the 390×844 first viewport clean for screenshots: cube, number, depth, rail; no transient overlays on them.
 - **Do** default sharing to the coordinate link, which reveals no fingerprint phrase.
-- **Do** make the two text modes look different at a glance: serif and a continuous underline for Fingerprint (sealed), mono on 13 slot ticks for Inscription (readable).
+- **Do** make spellable and unspellable text look different at a glance: mono for text that spells, serif with *Can’t spell* for text that does not.
 - **Do** theme selection, caret, scrollbars and focus rings from the palette.
 
 ### Don't:
@@ -816,8 +816,8 @@ No vibration per Build move (too noisy).
 - Top-bar total: `43,252,003,274,489,856,000` + *cubes, none stored*
 - Coordinate label: `Cube №` · Depth label: `Depth 18 / 20`
 - Rail ends: `Solved` · `This cube`
-- Field placeholders: Fingerprint *Type anything. It is sealed, one-way.* · Inscription *Write up to 13 letters (14 when they fit). They can be read back.*
-- Mode switch: `Fingerprint · Inscription`; status `one-way` / `07 / 13`
+- Field placeholder: *Type a name…*
+- No mode switch and no counter. Help lines: *Share the number: whoever opens it reads these words back.* · *Too long for one cube. Shorten it.* · *Can’t spell “é”. Cubes spell what’s on a keyboard.*
 - Inscription line: `Spells “…”` · Cube №0: *nothing: the blank page*
 - Buttons: `Another` · `Antipode` · `Inverse S⁻¹` · `Twin 01 / 48` · `Look up` · `Pattern` · `Share` · `Sound off`/`Sound on` · `About` · `Close` · `Hide`/`Show`
 
@@ -886,7 +886,7 @@ Title "Keys". Two-column table, keys in Figure, actions in Body.
 ### URLs (fragment only; nothing reaches a server)
 - Address: `/#k=31904812004192881029` (unpadded digits, no commas). Canonical form; this is what "Copy cube link" produces.
 - Fingerprint: `/#seed=<encodeURIComponent(text)>`. Loads in Fingerprint mode with the phrase masked in the field.
-- Inscription: `/#ink=<encodeURIComponent(text)>` (e.g. `#ink=hello%20world`). Loads in Inscription mode, text visible in the field, inscription line in Emulsion, reveal-pace Decode after the Build.
+- Inscription: `/#ink=<encodeURIComponent(text)>` is still accepted when typed or pasted, then rewritten at once to `#k=<number>`. Links the site makes never carry the words, only the number.
 - Moves: `/#moves=R.U2.F'.L` (dot-separated; `'` literal; also accept `%20`/`+` separators on input).
 - Pattern: `/#p=<54 chars of U R F D L B and ?>` in URFDLB facelet order.
 - Optional modifiers appended with `&`: `t=12` (playhead at move 12; default = depth), `tw=7` (twin index; default 1), `inv=1`.

@@ -259,6 +259,28 @@ That rebuilds the wasm and the native `babel` binary. Rust's own tests:
 cd engine; cargo test --release
 ```
 
+### The letter model
+
+The model that prices text is committed twice, as `engine/src/model.bin` (read by Rust) and `src/engine/model.js` (the same bytes in base64, read by the browser). Both are written by `scripts/build-model.mjs`. Rebuilding it changes what every number spells, so only do it on purpose. You need:
+
+- a folder of Project Gutenberg plain-text books (the 49 used are listed in `paper/data/gutenberg-ids.txt`),
+- Tatoeba's English sentences, `eng_sentences.tsv` from https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2,
+- a list of common English words, most common first (the google-10000-english list).
+
+```powershell
+node --max-old-space-size=12000 scripts/build-model.mjs --books <books-folder> --sentences eng_sentences.tsv --words common10k.txt --holdout paper/data/chat.txt --buckets 16384 --keep 6 --heldfile heldout.txt --out
+```
+
+It holds back every 100th sentence and writes those to `--heldfile`, scores them, and prints the model size. `--holdout` keeps any sentence matching the given test messages out of training. Then run `npm run engine` so the wasm and the CLI pick up the new model, and `npm test`.
+
+To measure capacity on sentences the model never saw:
+
+```powershell
+cd engine; cargo run --release --example capacity -- ../paper/data/heldout.txt
+```
+
+Other research probes live in `engine/examples/` (`fit`, `words`, `mirrors`, `ideas`, `physical`); each says what it does at the top.
+
 ---
 
 ## The `babel` command line
@@ -306,22 +328,27 @@ src/
   engine-client.js      talks to the worker
   engine.worker.js      runs the wasm engine off the main thread
   engine/               JS reference engine: rank, cube, facelets, text
+  engine/model.js       the letter model (base64), written by scripts/build-model.mjs
   styles.css
 engine/                 Rust engine
   src/rank.rs           cube ↔ number bijection, Feistel
   src/solver.rs         two-phase solver, deterministic budget
-  src/text.rs           spells and fingerprints
+  src/text.rs           spells (priced text coder) and fingerprints
+  src/model.bin         the letter model, written by scripts/build-model.mjs
   src/antipodes.rs      proven depth-20 positions
   src/symmetry.rs       48 symmetries
   src/pattern.rs        exact partial-pattern counting and stepping
   src/wasm.rs           browser bindings
   src/bin/babel.rs      the CLI
+  examples/             research probes: capacity, fit, words, mirrors, ideas, physical
 public/
   engine/               prebuilt wasm (committed)
   fonts/                Martian Mono, Source Serif 4 (OFL)
   og.png, icons, manifest.webmanifest
 test/engine.test.js     JS ↔ Rust cross-checks and round trips
 scripts/build-engine.mjs
+scripts/build-model.mjs builds the letter model from books, sentences and a word list
+paper/                  notes and data for writing this up as a paper
 BIBLE.md                the concept
 DESIGN.md               the design system: colour, type, layout, motion, sound, copy, the cube
 ux/                     usability review reports
