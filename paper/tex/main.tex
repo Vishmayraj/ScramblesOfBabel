@@ -272,12 +272,13 @@ guarantee with no duplicates.
 \section{The model}
 
 The prices come from a deliberately small letter model, all integers so that a browser and a
-native program agree to the bit. Each character's weights come from a base table indexed by the
-classes of the two previous characters (31 classes: letters case-folded, space, digit, sentence
-end, other, start), overridden in 16{,}384 hashed buckets keyed by the letters of the current word
-or, at a word start, by the previous word. Each bucket keeps the six characters it most disagrees
-with the base table about. Weights are one-byte codes on a log scale. The model is 281\,KB (206\,KB
-gzipped) and was counted from 49 public-domain books, the 2 million English sentences of
+native program agree to the bit. Each character's weights come from a base table that looks at the two previous characters,
+sorted into 31 kinds (each letter, with upper and lower case together; space; digit; sentence end;
+other; start). On top of it sits a word table: the letters of the current word, or at a word
+start the previous word, are boiled down to one of 16{,}384 drawers (a hash), and each drawer
+holds corrections for the six characters it most disagrees with the base table about. A weight
+is stored as one byte, on a scale where each step is about $9\%$. The model is 281\,KB (206\,KB
+when compressed with gzip) and was counted from 49 public-domain books, the 2 million English sentences of
 Tatoeba \cite{tatoeba}, and a list of common words; every 100th sentence was held out. It is the
 family of models Shannon used in 1948: no neural network. Rebuilding it from the sources gives the
 shipped file byte for byte (SHA-256 \texttt{d8f63157\dots77816}). This matters because the model
@@ -301,13 +302,13 @@ Test set & texts & b/ch & fit & flat & words \\
 Held-out sentences (Tatoeba)      & 22{,}927 & 2.36 & 33.2\% & 1.2\% & 5.05 \\
 Movie dialogue \cite{danescu2011} & 19{,}833 & 2.70 & 26.5\% & 3.2\% & 4.22 \\
 SMS, Singapore \cite{nussms}      & 19{,}567 & 3.75 & 19.0\% & 6.7\% & 3.25 \\
-SMS, UK (UCI)                     &  4{,}325 & 3.31 &  6.0\% & 0.7\% & 4.11 \\
+SMS, UK \cite{almeida2011}         &  4{,}325 & 3.31 &  6.0\% & 0.7\% & 4.11 \\
 Tweets \cite{go2009}              & 19{,}833 & 3.53 &  4.1\% & 0.3\% & 2.31 \\
-News headlines (UCI)              & 19{,}805 & 3.94 &  0.5\% & 0.0\% & 2.16 \\
-Film titles                       &     616 & 3.38 & 82.3\% & 29.5\% & 2.20 \\
+News headlines \cite{gasparetti2016} & 19{,}805 & 3.94 &  0.5\% & 0.0\% & 2.16 \\
+Film titles \cite{danescu2011}     &     616 & 3.38 & 82.3\% & 29.5\% & 2.20 \\
 First names                       &  4{,}945 & 4.92 & 100\% & 97.9\% & -- \\
 \midrule
-French (ASCII only)               &  7{,}681 & 4.85 &  2.7\% & 0.5\% & -- \\
+French \cite{tatoeba}, ASCII only  &  7{,}681 & 4.85 &  2.7\% & 0.5\% & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
