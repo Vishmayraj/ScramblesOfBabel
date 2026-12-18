@@ -354,8 +354,17 @@ $71.1\%$ on held-out sentences). At these prices a cube holds about 44 character
 text instead of 25: eight or nine words instead of five. (Words from the start of a sentence stop at
 $6.5$ only because the sentences run out.) On text messages and tweets the gain is smaller. GPT-2 may have seen Tatoeba during training, so its held-out figure is an upper bound. Shannon's
 estimate of 0.6 to 1.3 bits per character \cite{shannon1951} puts the ceiling at 50 to 110
-characters, ten to twenty words. Neural models, though, are floating point; making them agree to
-the bit across devices, as the bijection needs, is open work.
+characters, ten to twenty words. Neural models are usually floating point, and floating point can differ between devices,
+which would break the bijection. But a small one need not be. We trained a one-layer recurrent
+network over characters (a GRU, 256 units) on the same data and stored it as integers only: one-byte
+weights, a fixed-point state, and tables for the curved functions, all stored in the file. Its
+character weights feed the same coder, cap and length split, so the same proof holds, and a Rust
+and a JavaScript implementation agree on every number we tried. It is the same size as the
+letter tables (196\,KB compressed, against 206). % TODO update with the final checkpoint
+Already part-way through training it prices held-out sentences at $1.86$ bits a character
+($58\%$ fit whole, against $33\%$), movie dialogue at $2.32$ ($33\%$ against $26.5\%$) and tweets at
+$3.34$ (against $3.53$). The cheapest way to more words per cube is not a bigger table but a small
+network.
 
 \begin{figure}[t]
 \centering
