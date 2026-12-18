@@ -8,3 +8,11 @@ HuggingFaceTB/SmolLM2-135M ../ood/clean/movie-lines.txt FAILED
 HuggingFaceTB/SmolLM2-135M ../ood/clean/sms-nus.txt FAILED
 HuggingFaceTB/SmolLM2-135M ../ood/clean/tweets.txt FAILED
 HuggingFaceTB/SmolLM2-135M ../ood/clean/headlines.txt FAILED
+onnx-community/Qwen2.5-0.5B on ../../paper/data/heldout.txt: 1000 texts, 1.506 bits/char, 43.3 chars per cube, fit 71.1%, words from the front 6.46
+onnx-community/Qwen2.5-0.5B on ../ood/clean/movie-lines.txt: 1000 texts, 1.626 bits/char, 40.1 chars per cube, fit 43.0%, words from the front 5.66
+onnx-community/Qwen2.5-0.5B on ../ood/clean/sms-nus.txt: 1000 texts, 2.589 bits/char, 25.2 chars per cube, fit 23.2%, words from the front 3.95
+onnx-community/Qwen2.5-0.5B on ../ood/clean/tweets.txt: 1000 texts, 2.124 bits/char, 30.7 chars per cube, fit 8.7%, words from the front 3.39
+onnx-community/Qwen2.5-0.5B on ../ood/clean/headlines.txt: 1000 texts, 1.812 bits/char, 36.0 chars per cube, fit 10.7%, words from the front 4.76
+onnx-community/SmolLM2-135M-ONNX on ../../paper/data/heldout.txt: 1000 texts, 1.479 bits/char, 44.1 chars per cube, fit 72.2%, words from the front 6.50
+onnx-community/SmolLM2-135M-ONNX on ../ood/clean/movie-lines.txt: 1000 texts, 1.573 bits/char, 41.5 chars per cube, fit 46.2%, words from the front 5.87
+onnx-community/SmolLM2-135M-ONNX on ../ood/clean/tweets.txt: 1000 texts, 2.116 bits/char, 30.8 chars per cube, fit 10.1%, words from the front 3.53

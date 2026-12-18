@@ -1,0 +1,4 @@
+heldout.txt: 2.358 bits 33.2%  words 5.05
+h-lower.txt: 2.318 bits 34.7%  words 5.11
+h-nopunct.txt: 2.329 bits 37.4%  words 5.10
+h-lower-nopunct.txt: 2.287 bits 39.0%  words 5.15
