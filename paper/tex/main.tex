@@ -1,0 +1,438 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\bits}{\,\text{bits}}
+
+\begin{document}
+
+\title{How Many Words Fit in a Rubik's Cube?}
+
+\author{\IEEEauthorblockN{Vishmayraj}
+\IEEEauthorblockA{\textit{Independent} \\ \textit{(affiliation and contact to be added)}}}
+
+\maketitle
+
+\begin{abstract}
+A Rubik's Cube has $43{,}252{,}003{,}274{,}489{,}856{,}000$ states, about $2^{65.2}$. If each state
+stands for one message, how much English can one cube carry? Spelled out letter by letter, about
+nine characters: one or two words. We show that the honest answer is about five words, and we
+give the answer exactly. We build a bijection between cube states and texts: every state reads as
+exactly one text and every text that fits has exactly one state. The text side is priced by a small
+letter model, so ordinary English is cheap and gibberish is dear, while any nine keyboard
+characters always fit. We prove the map is a bijection on the finite range, measure that its integer
+arithmetic costs $0.014$ bits a message against an ideal code, and measure capacity on held-out and
+out-of-domain text: a third of everyday sentences fit whole, against $1$--$2\%$ for flat codes, and
+the first five words of a sentence fit on average. The same method tells how many words fit in
+other objects (a deck of cards holds about eighteen) and what a neural model would add (about one
+to two words). Because the map is a bijection, it also runs backwards: every scrambled cube reads as
+English gone slightly wrong, a Library of Babel you can hold. Finally, the cube is a good hiding
+place: without the key, message cubes cannot be told from random ones, and a one-time key on the
+cube gives perfect secrecy with deniability.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Rubik's Cube, bijection, arithmetic coding, language models, steganography, capacity
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------------
+\section{The question}
+
+Pick up a scrambled Rubik's Cube. It is in one of
+\[
+\N = \frac{8!\cdot 3^{7}\cdot 12!\cdot 2^{11}}{2} = 43{,}252{,}003{,}274{,}489{,}856{,}000
+\]
+possible states: the eight corners can sit in any order ($8!$) and seven of them can be twisted
+freely ($3^7$; the last twist is forced), the twelve edges likewise ($12!\cdot 2^{11}$), and half of
+the combinations of corner and edge orders are impossible (the $/2$). Suppose you and a friend agree
+that each state stands for a message. You scramble the cube a particular way and hand it over. How
+much can you say?
+
+The number of yes-or-no questions needed to single out one state among $\N$ is
+$\log_2 \N \approx 65.23$. That is the cube's capacity in bits, and it is a hard limit: no
+scheme can put more than $\N$ distinguishable messages into $\N$ states. But bits are not words.
+How many \emph{words} fit depends on how cleverly we spend the bits, and that is what this paper
+is about.
+
+The naive answer spends 8 bits a character, as a computer does: 65 bits buy 8 characters, which is
+\emph{``Hi, Mum!''}. A tighter alphabet of the 95 keyboard characters buys 9
+($95^9 < \N < 95^{10}$). Neither gets past two words. Our answer is that one cube holds, on
+average, the first five words of an everyday English sentence, and the whole sentence a third of
+the time (Table~\ref{tab:capacity}).
+
+The work started from a practical wish: to pass a hidden message as an ordinary-looking object.
+It grew into a question about the object itself. We make four contributions.
+\begin{enumerate}
+\item An \textbf{exact, total bijection} between cube states and texts, shaped by a language
+model, with a proof (Section~\ref{sec:exact}). Ordinary arithmetic coding is not a bijection on a
+fixed finite range; we show what it takes to make it one and measure that it costs almost nothing.
+\item \textbf{Capacity measured, not claimed}, in words, on held-out and out-of-domain text, for
+model sizes from 47\,KB to 2.4\,MB and against neural models (Section~\ref{sec:results}).
+\item The same answer for \textbf{other objects}, from a $2\times2\times2$ cube to a deck of cards.
+\item The \textbf{reverse direction} (every cube reads as English-shaped text) and the cube as a
+\textbf{hiding place}, with a warden test and a one-time pad (Section~\ref{sec:hiding}).
+\end{enumerate}
+Everything runs in a web page and is reproducible from public data; the letter model rebuilds
+byte for byte from its sources.
+
+% ---------------------------------------------------------------------------
+\section{From cubes to numbers}
+
+A bijection is a pairing with no leftovers on either side: every cube gets exactly one number in
+$[0,\N)$ and every number exactly one cube. We build it the standard way. The corner order is a
+permutation of eight things; a Lehmer code turns it into a number in $[0, 8!)$, and likewise the
+edges \cite{myrvold2001}. Twists and flips are base-3 and base-2 numerals. Gluing these with mixed
+radix, and dividing out the parity rule, numbers every legal state exactly once; the solved cube is
+0. A fixed keyed shuffle of $[0,\N)$ (an 8-round Feistel network on 66-bit blocks, cycle-walked
+back into range \cite{black2002}) then makes neighbouring numbers unrelated cubes. Any bijection
+composed with a bijection is a bijection, so from here on a cube \emph{is} a number in $[0,\N)$, and
+the question becomes: how do we pair numbers with texts?
+
+To hand a cube over, we also need a way to make it. Kociemba's two-phase solver \cite{kociemba}
+finds a path from solved to any state in at most 20 turns, the proven worst case
+\cite{rokicki2013}; we run it with fixed budgets so every device prints the same path.
+
+% ---------------------------------------------------------------------------
+\section{From numbers to words}
+
+\subsection{Flat codes waste the cube}
+The simplest pairing lists texts in a fixed order and numbers them: the empty text is 0, the 95
+one-character texts are $1,\dots,95$, then the $95^2$ two-character texts, and so on (bijective
+base 95). This reaches nine characters at
+\[
+F = \sum_{k=0}^{9} 95^k = 636{,}954{,}190{,}679{,}126{,}496,
+\]
+just $1.47\%$ of $\N$. Ten characters would need $95^{10} > \N$. So a flat code fits any nine
+characters and nothing longer, and most of the cube is spent on texts like \texttt{qzxj vkpw} that
+nobody will ever send.
+
+A dictionary helps a little. Numbering words from a list of $V$ words gives
+$\lfloor \log_V \N \rfloor$ words: 5 words from the 2048 of BIP-39 \cite{bip39}, 4 from a
+10{,}000-word list. But only $14.5\%$ of our test sentences use nothing outside the 2048 most
+common words, and none may contain a name, a number or a comma.
+
+\subsection{Prices}
+English is predictable. After \emph{``i lo''} the next letter is \emph{v} or \emph{o} far more often
+than \emph{q}. Shannon measured this predictability \cite{shannon1951} and showed how to turn it into
+short codes \cite{shannon1948}: give each text a \emph{price}
+\[
+\text{price}(t) = \sum_{i} -\log_2 p(t_i \mid t_1\dots t_{i-1})
+\]
+in bits, where $p$ is a model's probability for each character given the ones before. A text fits
+in the cube when its price is at most the cube's 65.2 bits. Likely characters are cheap and
+surprising ones dear. Fig.~\ref{fig:meter} shows the meter running: \emph{``i love you''} costs 18.6
+bits, \emph{``Meet me at the station.''} 49.6, and \emph{``qzxj vkpw''} 104.7, far over.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=4.6cm, xlabel={characters typed}, ylabel={bits used},
+  xmin=0, xmax=24, ymin=0, ymax=110, legend pos=north east, legend style={font=\scriptsize},
+  tick label style={font=\scriptsize}, label style={font=\small}]
+\addplot[const plot, thick, blue] coordinates {(0,0)(1,3.25)(2,3.91)(3,8.74)(4,10.70)(5,13.26)(6,13.58)(7,14.58)(8,17.97)(9,18.30)(10,18.62)};
+\addplot[const plot, thick, black!60!green] coordinates {(0,0)(1,5.49)(2,8.82)(3,13.15)(4,13.52)(5,15.11)(6,19.75)(7,21.93)(8,23.25)(9,26.78)(10,30.81)(11,31.24)(12,32.54)(13,33.49)(14,34.42)(15,34.80)(16,38.42)(17,41.22)(18,42.68)(19,46.43)(20,47.73)(21,48.06)(22,48.38)(23,49.62)};
+\addplot[const plot, thick, red] coordinates {(0,0)(1,12.14)(2,27.94)(3,44.06)(4,59.69)(5,60.76)(6,66.72)(7,79.97)(8,91.70)(9,104.73)};
+\addplot[dashed, gray] coordinates {(0,65.21)(24,65.21)};
+\legend{\texttt{i love you}, \texttt{Meet me at the station.}, \texttt{qzxj vkpw}, one cube}
+\end{axis}
+\end{tikzpicture}
+\caption{The price of a text, character by character, under our letter model. A long text fits
+when it stays under the dashed line. \texttt{qzxj vkpw} is over, but fits anyway because any nine
+characters do (Section~\ref{sec:exact}).}
+\label{fig:meter}
+\end{figure}
+
+How do prices become numbers? Picture all numbers from $F$ to $\N$ as a long shelf. Before the
+first character, the whole shelf is open. Cut it into 95 pieces, one per possible first character,
+each as long as that character's probability: \emph{t} gets a wide piece, \emph{q} a sliver. The
+text's first character picks its piece; cut that piece again by the probabilities of the second
+character, and so on. Each cut shrinks the open stretch by the probability of the character
+chosen, so after the whole text it has shrunk by $2^{-\text{price}}$. A stretch at least one number
+wide is left exactly when the price is at most $\log_2(\N - F)$, and the number at its start is the
+text's number. This is arithmetic coding \cite{witten1987}, read as a way of numbering texts.
+
+% ---------------------------------------------------------------------------
+\section{Making it exact}
+\label{sec:exact}
+
+The shelf picture leaves three gaps. Real arithmetic is done in integers, so cuts round. A text
+must know where it ends, or \emph{``i love you''} and \emph{``i love your''} could share a number.
+And every number must decode to something, or some cubes say nothing. We close all three.
+
+\textbf{Length split.} Texts of 0 to 9 characters take $[0,F)$ by the flat code above. Longer texts
+take $[F,\N)$ by prices. So any nine characters always fit, whatever the model thinks of them.
+
+\textbf{Integer cuts.} At each character the model gives 95 positive integer weights with running
+sums $0=c_0<c_1<\dots<c_{95}=T$, in a fixed order of characters. If the open stretch starts at
+$\ell$ and has $s$ numbers, character $j$ gets $[\ell + \lfloor s c_j/T \rfloor,\
+\ell + \lfloor s c_{j+1}/T \rfloor)$.
+
+\textbf{Ends here.} From the eleventh character on, the first number of the open stretch means
+``the text stops here'', and the rest, $s-1$ numbers, is cut as above. For the first ten characters
+there is no stop, since long texts have at least ten.
+
+\textbf{Cap.} No character may take more than $80\%$ of a cut. This bounds how long any number's
+text can be.
+
+\begin{theorem}
+Let $\mathcal{T}$ be the texts of at most nine characters, together with the longer texts whose
+cuts never leave an empty stretch. Encoding is a bijection from $\mathcal{T}$ onto $[0,\N)$, and
+decoding is its inverse.
+\end{theorem}
+\begin{proof}[Proof sketch]
+Weights are positive, so the cut points are non-decreasing and the pieces (with the one-number
+stop, when present) partition the stretch. By induction on prefixes, the numbers in $[F,\N)$ whose
+decoding begins with a prefix $u$ form exactly the stretch the encoder reaches after $u$. A text in
+$\mathcal{T}$ ends on a non-empty stretch whose first number decodes back to it, since decoding
+follows its cuts and then meets the stop. Conversely every number in $[F,\N)$ lies in exactly one
+piece at each cut; decoding never stops in the first ten steps and must stop eventually, because
+with the cap each later step shrinks $s-1$ by at least a factor $0.8$. Re-encoding the decoded text
+retraces the same stretches and ends at the same number. The ranges $[0,F)$ and $[F,\N)$ are
+disjoint, and bijective base 95 pairs short texts with $[0,F)$. All products are below $2^{100}$, so
+128-bit integers suffice and nothing is rounded by floating point.
+\end{proof}
+
+The cap also bounds length: no number spells more than about 200 characters; among 200{,}000 random
+numbers the longest text is 46 characters, the median 25.
+
+\textbf{What exactness costs.} An ideal code would charge exactly the price. Ours loses a little to
+rounding and to the stop numbers. On the 7{,}341 held-out sentences of ten or more characters that
+fit, the bits really used exceed the price by $0.014$ on average (median $0.000$, 99th percentile
+$0.71$, worst $1.90$). As many sentences fit as an ideal code would allow (7{,}341 against 7{,}269;
+rounding helps about as often as it hurts). Exactness is free.
+
+\textbf{Why not ``use whichever code is shorter''?} It is tempting to try both the flat and the
+priced code and keep the shorter. That breaks the bijection: some number would then read as
+\emph{``cat''} while \emph{``cat''} encodes elsewhere. The length split keeps the nine-character
+guarantee with no duplicates.
+
+% ---------------------------------------------------------------------------
+\section{The model}
+
+The prices come from a deliberately small letter model, all integers so that a browser and a
+native program agree to the bit. Each character's weights come from a base table indexed by the
+classes of the two previous characters (31 classes: letters case-folded, space, digit, sentence
+end, other, start), overridden in 16{,}384 hashed buckets keyed by the letters of the current word
+or, at a word start, by the previous word. Each bucket keeps the six characters it most disagrees
+with the base table about. Weights are one-byte codes on a log scale. The model is 281\,KB (206\,KB
+gzipped) and was counted from 49 public-domain books, the 2 million English sentences of
+Tatoeba \cite{tatoeba}, and a list of common words; every 100th sentence was held out. It is the
+family of models Shannon used in 1948: no neural network. Rebuilding it from the sources gives the
+shipped file byte for byte (SHA-256 \texttt{d8f63157\dots77816}). This matters because the model
+\emph{is} part of the code: change one byte and every cube reads differently.
+
+% ---------------------------------------------------------------------------
+\section{How much fits}
+\label{sec:results}
+
+\begin{table}[t]
+\caption{Capacity of one cube. ``Fit'' is the share of texts that fit whole; ``words'' the mean
+number of whole words from the start of a text that fit; ``b/ch'' the letter model's mean price
+per character. Flat ASCII fits any 9 characters.}
+\label{tab:capacity}
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Test set & texts & b/ch & fit & flat & words \\
+\midrule
+Held-out sentences (Tatoeba)      & 22{,}927 & 2.36 & 33.2\% & 1.2\% & 5.05 \\
+Movie dialogue \cite{danescu2011} & 19{,}833 & 2.70 & 26.5\% & 3.2\% & 4.22 \\
+SMS, Singapore \cite{nussms}      & 19{,}567 & 3.75 & 19.0\% & 6.7\% & 3.25 \\
+SMS, UK (UCI)                     &  4{,}325 & 3.31 &  6.0\% & 0.7\% & 4.11 \\
+Tweets \cite{go2009}              & 19{,}833 & 3.53 &  4.1\% & 0.3\% & 2.31 \\
+News headlines (UCI)              & 19{,}805 & 3.94 &  0.5\% & 0.0\% & 2.16 \\
+Film titles                       &     616 & 3.38 & 82.3\% & 29.5\% & 2.20 \\
+First names                       &  4{,}945 & 4.92 & 100\% & 97.9\% & -- \\
+\midrule
+French (ASCII only)               &  7{,}681 & 4.85 &  2.7\% & 0.5\% & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sentences}
+Table~\ref{tab:capacity} is the main result. On 22{,}927 held-out sentences (median 35
+characters), $33.2\%$ fit whole in one cube, against $1.9\%$ for the best flat code (a 32-sign
+lowercase alphabet, 13 characters) and $1.2\%$ for flat ASCII: about 17 times as many. By length,
+$96\%$ of sentences of 10 to 19 characters fit, $90\%$ of 20 to 24, two in three of 25 to 29, and
+under half from 30 on. The longest that fit is 43 characters,
+\emph{``I thought you said that you didn't do that.''} Counting words, the first $5.05$ words of a
+sentence fit on average, against $1.69$ for flat ASCII; a 2048-word dictionary code also gives 5,
+but only for the $14.5\%$ of sentences it can spell at all.
+
+\subsection{Out of domain}
+The held-out sentences come from the same collection as the training data, so we also test on
+text the model never resembled (Table~\ref{tab:capacity}, lower rows). Conversation holds up: movie
+dialogue loses less than a word. Text messages cost more (abbreviations such as \emph{``wat''},
+\emph{``la''}), tweets more still (user names, links), and news headlines most of all, because
+Title Case makes every word start with a capital the model rarely sees mid-sentence. Names and
+passwords are short and fit by the nine-character rule. Other languages pay twice: the model is
+English, and accented letters are refused outright (62\% of French sentences). In every set the
+priced code fits several times as many texts as the flat one, which is the comparison that matters.
+
+\subsection{Bigger models}
+How much would a bigger model buy? We rebuilt the model with 1 to 262{,}144 buckets
+(Fig.~\ref{fig:size}). Going from no word table (47\,KB) to the shipped one (206\,KB) moves the fit
+share from $17\%$ to $33\%$ and the words from $4.3$ to $5.1$; twelve times more model (2.4\,MB)
+reaches only $43\%$ and $5.4$ words. A tiny word table is worse than none, since its buckets
+collide. The letter tables run out of steam near five words.
+
+A neural model does better. Pricing the same held-out sentences with GPT-2 \cite{radford2019}
+(124M parameters; ideal prices, which our exact coder would match to about 0.01 bits) gives
+$1.46$ bits a character, $72.5\%$ fit, and $6.5$ words; on movie dialogue $1.57$ and $47.1\%$; on
+tweets $2.05$ and $10.9\%$. % TODO add SmolLM2 and Qwen rows when the runs finish
+GPT-2 may have seen Tatoeba during training, so its held-out figure is an upper bound. Shannon's
+estimate of 0.6 to 1.3 bits per character \cite{shannon1951} puts the ceiling at 50 to 110
+characters, ten to twenty words. Neural models, though, are floating point; making them agree to
+the bit across devices, as the bijection needs, is open work.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=\columnwidth, height=4.4cm, xlabel={model size, KB gzipped},
+  ylabel={words per cube}, ymin=3.8, ymax=5.6, axis y line*=left,
+  tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
+\addplot[mark=*, blue, thick] coordinates {(47,4.32)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
+\label{pl:words}
+\end{semilogxaxis}
+\begin{semilogxaxis}[width=\columnwidth, height=4.4cm, ylabel={sentences that fit, \%},
+  ymin=10, ymax=45, axis y line*=right, axis x line=none,
+  tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
+  legend pos=south east, legend style={font=\scriptsize}]
+\addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
+\addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
+\addlegendentry{fit}
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Bigger letter models help less and less. Held-out sentences; the shipped model is 206\,KB.
+The 50\,KB point with 256 buckets (3.9 words, 11\%) is omitted.}
+\label{fig:size}
+\end{figure}
+
+\subsection{Other objects}
+Nothing above depends on the cube except the number $\N$. Any object whose arrangements can be
+numbered carries $\log_2(\text{states})$ bits, and the same prices say how many words that buys
+(Table~\ref{tab:objects}; measured from 917 starting points in a stream of held-out sentences). The
+growth is close to linear, about one word per 12 bits. One photo of a cube shows three faces and
+pins down $52.6$ of its $65.2$ bits, about four words. A deck of 52 cards is a single permutation,
+numbered by the same Lehmer code, and carries a tweet-length sentence.
+
+\begin{table}[t]
+\caption{Words that fit, by object (letter model, ideal prices, measured along a stream of held-out sentences so that long budgets do not run out of text).}
+\label{tab:objects}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Object & bits & words & characters \\
+\midrule
+$2\times2\times2$ cube           &  21.8 &  1.8 &   7 \\
+15-puzzle                        &  43.3 &  3.6 &  16 \\
+Rubik's Cube, one photo          &  52.6 &  4.4 &  20 \\
+\textbf{Rubik's Cube}            & \textbf{65.2} & \textbf{5.4} & \textbf{25} \\
+Solved Sudoku grid               &  72.5 &  6.0 &  29 \\
+Two Rubik's Cubes                & 130.5 & 10.7 &  54 \\
+$4\times4\times4$ cube           & 152.4 & 12.4 &  63 \\
+Deck of 52 cards                 & 225.6 & 18.4 &  94 \\
+$5\times5\times5$ cube           & 247.3 & 20.2 & 104 \\
+$7\times7\times7$ cube           & 532.5 & 43.2 & 225 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Running it backwards}
+
+A bijection has no leftovers, so every cube says something. Take any scrambled cube, number it,
+and decode: the model, fed random numbers, writes text shaped like English. Random cubes say
+things like \emph{``Doing that yow frencts k''} and \emph{``Them or cert he My note''}; they run
+25 characters at the median, 34 at the 99th percentile. This is Borges's Library of Babel
+\cite{borges1941}, which holds every book, mostly nonsense. Basile's online
+library \cite{basile} is a bijection too, but its pages are uniform noise. Here the shelves are
+ordered by a model of English, so near-sense is common and sense is cheap. The cube in your
+hand is a shelf mark in a library of $4.3\times10^{19}$ short texts, and the solved cube is the empty
+one.
+
+% ---------------------------------------------------------------------------
+\section{The cube as a hiding place}
+\label{sec:hiding}
+
+The motivating use was a message hidden in plain sight: a cube left on a desk. Steganography asks
+whether a warden who inspects the cover object can tell it carries a message
+\cite{simmons1984,cachin2004}.
+
+\textbf{Without the key, message cubes look random.} We compared 7{,}608 cubes carrying held-out
+sentences with 7{,}608 uniformly random cubes on visible features: corners and edges at home,
+stickers matching their face's centre, and same-colour neighbouring stickers. No feature
+separates them (chi-square 0.6 to 20.0 on 4 to 19 degrees of freedom). The test is not blind:
+cubes made by $k$ random turns from solved are told from uniform at $k=10$ (chi-square 4{,}852)
+and still at $k=20$ (224) and $k=25$ (82). So message cubes match competition scrambles, which
+are drawn uniformly from all states, better than they match a person's twenty random turns.
+
+\textbf{With a one-time key, nothing leaks.} If the two parties share a uniform key
+$K\in[0,\N)$, send the cube numbered $c = (x + K) \bmod \N$, where $x$ is the text's number.
+Because addition modulo $\N$ is a bijection for each $K$, $c$ is uniform whatever the message:
+Shannon's perfect secrecy, on a toy. It is also deniable. For any cover text $t$ that fits,
+$K' = (c - x_t) \bmod \N$ opens the same cube as $t$; a warden who demands the key can be handed
+one that reads \emph{``happy birthday mom!''} instead of \emph{``meet me at the old bridge''}
+(both are real outputs of our implementation). Both properties need the bijection to be exact
+on all of $[0,\N)$, which is the point of Section~\ref{sec:exact}.
+
+\textbf{The cube checks itself.} Reading a cube by eye invites errors. Of 192{,}000 swaps of two
+differently coloured stickers, all produce an impossible cube, caught by the parity, twist and
+flip rules; the cube is its own checksum. An accidental turn is not caught, but a short check (15
+bits of a 65-bit cube) lets the reader search the 289 states within two turns and recover the
+message in $99.4\%$ of trials, with no wrong answers.
+
+% ---------------------------------------------------------------------------
+\section{Related work}
+
+Turning text into puzzle states is a known pastime. CubeCode \cite{cubecode} numbers cube states
+the same way and spells about eight characters per cube with a flat code; DeckCrypt
+\cite{deckcrypt} does the same for card decks. Neither prices text, and their random states do not
+read as text. Games have hidden data in their play: chess move choices \cite{desoky2009} and Go
+records \cite{hernandez2006}. Objects have hidden it in their making: air pockets in 3D prints
+\cite{li2017}, glyph shapes \cite{xiao2018}, DNA in plastic \cite{koch2020}.
+
+Running a compressor backwards to make innocent-looking text is old \cite{wayner1990} and has
+become strong with neural models \cite{ziegler2019,kaptchuk2021,dewitt2023}; Textcoder
+\cite{textcoder} uses bijective arithmetic coding with a large model. These map bit strings to
+texts of unbounded length. We map a fixed finite set, the states of an object, to texts, exactly
+and in both directions, and we measure how far that set stretches. Language models as compressors
+\cite{deletang2024}, enumerative coding \cite{cover1973} and format-transforming encryption
+\cite{dyer2013}, which ranks and unranks words of a formal language, are the closest technical
+relatives. To our knowledge no earlier work combines an exact bijection between a physical
+object's states and text with a language model shaping that text.
+
+% ---------------------------------------------------------------------------
+\section{Limits}
+The model is English, ASCII and small; Title Case, accents and handles cost dearly. The held-out
+sentences share a source with the training data; the out-of-domain rows are the honest numbers.
+The model is versioned with the code, since any change renames every cube. We have not run a
+user study of people encoding, scrambling and decoding by hand.
+
+\section{Conclusion}
+A Rubik's Cube holds 65 bits. Spent on letters, that is one or two words; spent on English, priced
+by a 200\,KB model, it is about five, exactly, with every cube reading as some text and every short
+text having a cube. The answer generalises to any object whose states can be numbered (eighteen
+words in a deck of cards) and grows with the model, towards ten or twenty words per cube for a
+model that predicts English as well as people do.
+
+\section*{Acknowledgments}
+% TODO before submission: state which AI tools were used and for what (experiments, code, drafting),
+% as the venue requires. The final prose must be the author's own.
+To be written.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

@@ -1,10 +1,13 @@
 start points 794
 object                               bits      words      chars
 2x2x2 cube                           21.8       1.38        5.4
+Cube seen in one photo (3 faces)     52.6       3.61       16.9
 15-puzzle                            43.3       2.94       13.3
 Rubik's Cube 3x3x3                   65.2       4.49       21.5
 Sudoku grid (solved)                 72.5       5.00       24.2
 Dominoes, double-six, in a row      118.9       8.32       41.6
+Two Rubik's Cubes                   130.5       9.17       46.1
+QR code, version 1-L (152 data bits)    152.0      10.67       54.1
 4x4x4 cube                          152.4      10.69       54.3
 Megaminx                            225.9      15.81       81.5
 Deck of 52 cards                    225.6      15.79       81.4

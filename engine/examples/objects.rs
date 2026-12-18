@@ -20,10 +20,13 @@ fn main() {
     let fact = |n: u32| (1..=n).map(|k| (k as f64).log2()).sum::<f64>();
     let objects: Vec<(&str, f64)> = vec![
         ("2x2x2 cube", l2(3_674_160.0)),
+        ("Cube seen in one photo (3 faces)", 52.6),
         ("15-puzzle", fact(16) - 1.0),
         ("Rubik's Cube 3x3x3", l2(43_252_003_274_489_856_000.0)),
         ("Sudoku grid (solved)", l2(6.670903752021072e21)),
         ("Dominoes, double-six, in a row", fact(28) + 21.0),
+        ("Two Rubik's Cubes", 2.0 * l2(43_252_003_274_489_856_000.0)),
+        ("QR code, version 1-L (152 data bits)", 152.0),
         ("4x4x4 cube", l2(7.401196841564901e45)),
         ("Megaminx", l2(1.0067486399630871e68)),
         ("Deck of 52 cards", fact(52)),
