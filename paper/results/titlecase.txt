@@ -1,0 +1,17 @@
+title0 heldout.txt 2.358 bits 33.2% 
+title0 headlines.txt 3.936 bits 0.5% 
+title0 movie-titles.txt 3.375 bits 82.3% 
+title0 tweets.txt 3.528 bits 4.1% 
+title20 heldout.txt 2.358 bits 33.1% 
+title20 headlines.txt 3.848 bits 0.5% 
+title20 movie-titles.txt 3.382 bits 82.3% 
+title20 tweets.txt 3.513 bits 4.1% 
+title5 heldout.txt 2.365 bits 32.9% 
+title5 headlines.txt 3.766 bits 0.5% 
+title5 movie-titles.txt 3.401 bits 82.0% 
+title5 tweets.txt 3.514 bits 4.1% 
+title1 heldout.txt 2.422 bits 30.6% 
+title1 headlines.txt 3.672 bits 0.5% 
+title1 movie-titles.txt 3.477 bits 81.5% 
+title1 tweets.txt 3.550 bits 3.8% 
+lowercased headlines: 3.441 b/ch, 0.7% fit

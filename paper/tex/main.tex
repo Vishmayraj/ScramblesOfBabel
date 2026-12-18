@@ -273,8 +273,10 @@ but only for the $14.5\%$ of sentences it can spell at all.
 The held-out sentences come from the same collection as the training data, so we also test on
 text the model never resembled (Table~\ref{tab:capacity}, lower rows). Conversation holds up: movie
 dialogue loses less than a word. Text messages cost more (abbreviations such as \emph{``wat''},
-\emph{``la''}), tweets more still (user names, links), and news headlines most of all, because
-Title Case makes every word start with a capital the model rarely sees mid-sentence. Names and
+\emph{``la''}), tweets more still (user names, links), and news headlines most of all. Headlines are dear
+mostly for what they say, not how they look: lowercasing them lowers the price only from $3.94$
+to $3.44$ bits a character, and training on Title Case copies only to $3.67$; the rest is names,
+places and news words that a 200\,KB table cannot know, and that GPT-2 prices at $1.69$. Names and
 passwords are short and fit by the nine-character rule. Other languages pay twice: the model is
 English, and accented letters are refused outright (62\% of French sentences). In every set the
 priced code fits several times as many texts as the flat one, which is the comparison that matters.

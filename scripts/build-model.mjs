@@ -39,7 +39,9 @@ const holdout = arg('holdout') ? readFileSync(arg('holdout'), 'utf8').split(/\r?
 const banned = new Set(holdout.map(norm));
 const clean = (t) => t.replace(/[\u2018\u2019`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2014\u2013]/g, ' - ').replace(/_/g, '').replace(/\s+/g, ' ');
 const msgs = [], held = []; let seen = 0;
-const add = (m) => { m = m.trim(); if (m.length < 2 || m.length > 140 || /[^\x20-\x7e]/.test(m) || banned.has(norm(m))) return; (++seen % 100 === 37 && holdout.length ? held : msgs).push(m, m.toLowerCase()); };
+const add = (m) => { m = m.trim(); if (m.length < 2 || m.length > 140 || /[^\x20-\x7e]/.test(m) || banned.has(norm(m))) return; const to = ++seen % 100 === 37 && holdout.length ? held : msgs; to.push(m, m.toLowerCase()); if (TITLE && to === msgs && seen % TITLE === 0) to.push(m.replace(/\b[a-z]/g, (c) => c.toUpperCase())); };
+// research only: --title k adds a Title Case copy of every k-th training sentence (0 = none, the shipped model)
+const TITLE = Number(arg('title', 0));
 if (arg('books')) for (const f of readdirSync(arg('books')).filter((f) => f.endsWith('.txt')).sort()) {
   let t = readFileSync(path.join(arg('books'), f), 'utf8');
   const a = t.indexOf('*** START OF'), b = t.indexOf('*** END OF');
