@@ -42,7 +42,7 @@ def messages():
             t = open(f, encoding='utf-8', errors='replace').read()
             i, j = t.find('*** START OF'), t.find('*** END OF')
             if i >= 0: t = t[t.find('\n', i) + 1: j if j > i else None]
-            for s in re.split(r'(?<=[.!?]["\']?) ', clean(t)): yield s
+            for s in re.split(r'(?:(?<=[.!?])|(?<=[.!?]["\'])) ', clean(t)): yield s
     if a.sentences:
         for line in open(a.sentences, encoding='utf-8', errors='replace'):
             p = line.rstrip('\n').split('\t')
