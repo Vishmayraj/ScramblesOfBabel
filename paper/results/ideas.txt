@@ -1,0 +1,106 @@
+A. ORDER (repeat the scramble this many times to get home)
+   words 9884, random 200000
+   order    60: random  9.75%  words  9.97%
+   order    36: random  8.70%  words  9.02%
+   order    24: random  7.48%  words  7.59%
+   order    12: random  5.44%  words  5.38%
+   order   180: random  5.37%  words  4.91%
+   order    72: random  4.61%  words  4.71%
+   order   120: random  4.56%  words  4.53%
+   order    90: random  4.03%  words  3.84%
+   order    84: random  3.98%  words  4.26%
+   order    18: random  3.20%  words  3.10%
+   order    30: random  3.15%  words  3.10%
+   order   168: random  2.46%  words  2.37%
+   order 1260 (the most possible): 15 words, e.g. ["taken", "minute", "freedom", "separate", "felt", "speech", "wildlife", "fox", "harris", "hb", "soundtrack", "barriers", "circular", "oops", "analysts"]
+   lowest-order words: ["doctors (4)", "ag (6)", "anyone (6)", "assumption (6)", "az (6)", "clocks (6)", "conspiracy (6)", "crop (6)", "epic (6)", "favors (6)"]
+   random min order seen: 4
+   mean order: words 120.3, random 121.0
+
+B. FIRST WORDS: every turn sequence up to 6 turns from solved
+   home spells ""
+      U spells "Were showet o' , windsh"
+     U2 spells "My says'\" hear twenty A"
+     U' spells "Tom he like so lettersn' the go a"
+      R spells "I fifty santrope. e"
+     R2 spells "It we momenty.\"70033.e"
+     R' spells "You seemmerfor you wine is n"
+      F spells "To mrs. Hamiohn'thir."
+     F2 spells "To meathentdo Idgeentet"
+     F' spells "monaelme tom?\" my and ne"
+      D spells "Withdroa ontru.s. Ge"
+     D2 spells "Soonaelltnd nesttai they he"
+     D' spells "i'm slotho a not to that tom"
+      L spells "should rimayicws.\"  you grevee"
+     L2 spells "cou.\"- ..for kilasremh"
+     L' spells "greedygn ?\" girlslio"
+      B spells "guys   time.\" with tell for to l"
+     B2 spells "You wondergu teoput alle"
+     B' spells "Tom impuesn't knowhescrs.\""
+   sequences spelled (2..=6 turns): 8331093
+   spelling lengths: 7:10 8:1280 9:121585 10:96 11:385 12:1200 13:3668 14:8202869
+   most English spellings (letters in real words, longest hidden word):
+     36 10  "against minutes everything want this come s"  <- L2 U B R' L B2 [everything]
+     36  8  "tom from about told the probably needed the "  <- D F2 B2 L U B [probably]
+     34 10  "the everything and mary see with that his pr"  <- F2 U F' U L U [everything]
+     34  9  "went anything never convinced think the c"  <- R' B' D R U' B2 [convinced]
+     34  8  "tom annoying.\" knew the whether office.\" the "  <- F R D2 B L2 D2 [annoying]
+     34  7  "learned believe that with tom a like that"  <- R' D' B2 R2 U' F' [believe]
+     34  7  "her algeria into tom said the really done"  <- B2 D2 B D' L' B2 [algeria]
+     33 10  "think everything get that the probably ri"  <- F' U' F' L' B' R [everything]
+     33 10  "That having everything years. the boston"  <- F' D2 F2 U' D2 B [everything]
+     33  9  "tom something was through than of the mars"  <- U L' D2 L' D R2 [something]
+     33  9  "something looking from.\" the thought his oe"  <- B2 U2 F' D B' U' [something]
+     33  9  "you the have you something friends will gi"  <- F U R' U L2 U2 [something]
+     33  9  "the that planning tom and sometimes his w"  <- R2 U' L2 U2 R2 D' [sometimes]
+     33  9  "I mary want this something thing tom stan"  <- F2 D R2 B L' U [something]
+     33  9  "something tom seems his his from and mar"  <- L F R2 L2 U2 L [something]
+     33  9  "mary something have see want the slight"  <- D F' B' U' L U [something]
+     33  7  "the there she whether without that this s"  <- L' B' D' F' L2 [without]
+     33  7  "tom what like thought the come knew wind"  <- B R F' D' R' L2 [thought]
+     33  6  "the need think the french the get listen t"  <- F R' L' B' D' R' [french]
+     32 10  "The think told the back formed everything"  <- D2 L U2 L D' B2 [everything]
+     32 10  "three you for you everything about the god"  <- D B' R2 L' F2 L' [everything]
+     32 10  "that place parent.\" everything help you"  <- F L D' F U B [everything]
+     32  9  "tom are you look languages  leave with a"  <- D' F2 R2 U F2 L [languages]
+     32  9  "I done that have like they and something ee"  <- D2 R B2 L' F D' [something]
+     32  9  "i do your actually something tom and made"  <- F D2 F2 R2 U2 R [something]
+   longest hidden words:
+     "understanding ..\"  you? His "  <- B L' U R B [understanding]
+     "san contributions  good fi"  <- F U' R' B2 U L' [contributions]
+     "A consideration.\"- she some W"  <- L' D2 R U' L' B' [consideration]
+     "Give understanding ar? his e"  <- D F2 U' F2 B' R' [understanding]
+     "Weekbooin understanding- and e"  <- R' L2 F2 B L' D2 [understanding]
+     "am theh communication to goi"  <- D' R' B' L F' R [communication]
+     "mswidearful consideration th"  <- L2 D' R U2 F' B [consideration]
+     "i to the communicationviriidg eu"  <- D R2 B2 U2 D L [communication]
+     "Hated on have understandinglew"  <- B U2 F' D R2 L' [understanding]
+     "Her? beenns understandingane"  <- D R L2 U B' R' [understanding]
+     "an experiencingre.\" if carte"  <- L' F L2 F' U2 [experiencing]
+     "I have successfully did you nothing m"  <- D B R' F L2 D [successfully]
+     "Tom translations the from young pre"  <- D L' B D F D2 [translations]
+     "ever, professional that another se"  <- U F D' L' F' L' [professional]
+     "i'very conversation.\" \" you he was "  <- D' F2 B' D' F2 L2 [conversation]
+
+C. WORD TO WORD (turns to get from the first word's cube to the second's)
+         love -> hate       17 turns: L' D' R2 U F R L U2 R U' R2 B2 R2 D2 F2 U2 R2
+          cat -> dog        20 turns: D' U R2 U L2 D B2 U L2 F R' B' U' L' R' B2 D U' B L2
+          yes -> no         20 turns: L D2 U2 R U2 R2 U2 R2 F2 R B L D B L2 U L' D' L R
+        hello -> goodbye    20 turns: D2 B L2 R2 D2 L2 B' L2 F' U' R' D B L D L2 R' D2 U F2
+         good -> evil       20 turns: B F2 D2 R2 B2 F L2 B' F' D' F2 R2 U R' D' B' L R2 D' U
+          day -> night      19 turns: F' D B2 R' B2 R' U' F' B U R B2 U2 F2 R B2 U2 R' B2
+      vishmay -> vishmayraj 19 turns: L2 R2 U' F2 R2 U F2 L2 D2 R' F' U2 B L F L R U' R2
+   i love you -> i hate you 18 turns: R2 D2 F2 U2 R2 B' D2 B' U2 B2 L' U R D L2 B' D B2
+
+D. WORD ALGEBRA (the cube group carried over to text)
+   inverse of "love" spells "there atccy' but tom. wooe"
+   inverse of "vishmayraj" spells "tom dogehihim got kille cru"
+   inverse of "babel" spells "towards besto to in fall ye"
+   inverse of "hello world" spells "I got one kobe not the rea"
+   "cat" then "dog" spells "to neekbsoms to a mary will not"
+   "dog" then "cat" spells "tom was andlyumdre me rimas"
+   "love" then "hate" spells "[i suppose ab., to pe"
+
+real	2m15.753s
+user	0m0.015s
+sys	0m0.045s

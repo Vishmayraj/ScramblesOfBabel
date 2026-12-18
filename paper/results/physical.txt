@@ -1,0 +1,18 @@
+E. ONE PHOTO (U, R, F visible; D, L, B hidden)
+   cubes still possible: min 2^8.2, median 2^12.7, max 2^16.0  (of 2^65.2)
+   so one photo pins down about 52.6 of the 65.2 bits
+
+F. MISREADS (swap two stickers of different colours)
+   swaps tried 192000, caught by the cube's own rules 192000 (100.000%)
+
+G. SLIPS (50-bit message + 15-bit check, then accidental turns)
+   0 slips: recovered exactly 1987/2000, ambiguous 13, lost 0
+   1 slips: recovered exactly 1983/2000, ambiguous 17, lost 0
+   2 slips: recovered exactly 1990/2000, ambiguous 10, lost 0
+   (states checked per read: 289)
+
+H. CHAINS (each cube is read relative to the one before)
+   134 characters in 7 cubes: ["the library of babel ", "holds every book. this ", "cube holds every ", "message, about five ", "words at a time, and a ", "chain of cubes ", "holds a letter."]
+   7 cubes, numbers: 13417332255304636551 15572047202545490 13469131118007886195 42144975547103745293 28687060107233538399 25721830013729357295 1607185456144973158
+   read back: "the library of babel holds every book. this cube holds every message, about five words at a time, and a chain of cubes holds a letter."
+   cubes 4 and 5 swapped: "the library of babel holds every book. this cube holds every Said tom sami and Mistake.\" is no wanher saw has sledaylat.\" the I told me he fres your my looholds a letter."

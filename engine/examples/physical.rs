@@ -66,8 +66,17 @@ fn main() {
 
     // ---------- H ----------
     println!("\nH. CHAINS (each cube is read relative to the one before)");
-    let msg = "the library of babel holds every book. this cube holds every message, thirteen letters at a time!";
-    let chunks: Vec<String> = msg.chars().collect::<Vec<_>>().chunks(13).map(|c| c.iter().collect()).collect();
+    let msg = "the library of babel holds every book. this cube holds every message, about five words at a time, and a chain of cubes holds a letter.";
+    // cut at word ends: each piece is the most whole words (with their trailing spaces) that fit in one cube
+    let words: Vec<&str> = msg.split_inclusive(' ').collect();
+    let mut chunks: Vec<String> = vec![];
+    let mut cur = String::new();
+    for w in &words {
+        let next = format!("{cur}{w}");
+        if !cur.is_empty() && inscribe(&next).is_err() { chunks.push(std::mem::take(&mut cur)); cur = w.to_string(); } else { cur = next; }
+    }
+    chunks.push(cur);
+    println!("   {} characters in {} cubes: {:?}", msg.len(), chunks.len(), chunks);
     let mut state = SOLVED; let mut chain = vec![];
     for ch in &chunks { state = state.mul(&cube_at(inscribe(ch).unwrap())); chain.push(state); }
     let read = |ch: &[Cube]| { let mut prev = SOLVED; ch.iter().map(|c| { let t = read_inscription(address_of(&prev.inverse().mul(c))); prev = *c; t }).collect::<String>() };
