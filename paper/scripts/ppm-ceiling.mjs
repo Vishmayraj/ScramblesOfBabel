@@ -99,7 +99,7 @@ for (const { f, lines } of tests) {
     if (acc <= BUDGET || buf.length <= 9) fit++;
     front += words;
   }
-  console.log(`${path.basename(f)}: ${lines.length} lines, ${(bits / chars).toFixed(3)} bits/char, fit ${(100 * fit / lines.length).toFixed(1)}%, words from the front ${(front / lines.length).toFixed(2)}`);
+  console.log(`${path.basename(f)}: ${lines.length} lines, ${(bits / chars).toFixed(3)} bits/char, fit ${(100 * fit / lines.length).toFixed(2)}%, words from the front ${(front / lines.length).toFixed(2)}`);
 }
 // number of whole words in s[0, end)
 function countWords(s, end) { return s.slice(0, end).split(' ').filter(Boolean).length; }

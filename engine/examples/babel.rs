@@ -36,9 +36,9 @@ fn main() {
     let (r2, l2) = score(&uniform, &dict);
     let (r3, l3) = score(&sents, &dict);
     println!("share of words that are in the word list ({} words), share of characters that are letters or spaces:", dict.len());
-    println!("  random cubes ({n}):          {r1:5.1}%  {l1:5.1}%");
-    println!("  uniform random text, same lengths: {r2:5.1}%  {l2:5.1}%");
-    println!("  held-out sentences:          {r3:5.1}%  {l3:5.1}%");
+    println!("  random cubes ({n}):          {r1:6.2}%  {l1:6.2}%");
+    println!("  uniform random text, same lengths: {r2:6.2}%  {l2:6.2}%");
+    println!("  held-out sentences:          {r3:6.2}%  {l3:6.2}%");
     println!("examples:");
     for t in cubes.iter().take(12) { println!("  {t:?}"); }
 }

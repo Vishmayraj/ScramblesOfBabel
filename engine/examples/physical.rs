@@ -24,8 +24,8 @@ fn main() {
         (Pattern::new(&pat).unwrap().count as f64).log2()
     }).collect();
     bits.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    println!("   cubes still possible: min 2^{:.1}, median 2^{:.1}, max 2^{:.1}  (of 2^65.2)", bits[0], bits[1000], bits[1999]);
-    println!("   so one photo pins down about {:.1} of the 65.2 bits", 65.229 - bits[1000]);
+    println!("   cubes still possible: min 2^{:.2}, median 2^{:.2}, max 2^{:.2}  (of 2^65.23)", bits[0], bits[1000], bits[1999]);
+    println!("   so one photo pins down about {:.2} of the 65.23 bits", 65.229 - bits[1000]);
 
     // ---------- F ----------
     println!("\nF. MISREADS (swap two stickers of different colours)");

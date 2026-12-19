@@ -83,7 +83,7 @@ def evaluate(limit=None):
                             if cum[k] <= BUDGET or k + 1 <= 9: w += 1
                             else: break
                     front += w
-            res.append(f'{os.path.basename(f)}: {bits / chars:.3f} b/ch, fit {100 * fit / len(ls):.1f}%, words {front / len(ls):.2f}')
+            res.append(f'{os.path.basename(f)}: {bits / chars:.3f} b/ch, fit {100 * fit / len(ls):.2f}%, words {front / len(ls):.2f}')
     model.train(); return ' | '.join(res)
 
 if a.eval_only:

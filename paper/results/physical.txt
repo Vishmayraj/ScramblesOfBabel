@@ -1,6 +1,6 @@
 E. ONE PHOTO (U, R, F visible; D, L, B hidden)
-   cubes still possible: min 2^8.2, median 2^12.7, max 2^16.0  (of 2^65.2)
-   so one photo pins down about 52.6 of the 65.2 bits
+   cubes still possible: min 2^8.17, median 2^12.65, max 2^16.00  (of 2^65.23)
+   so one photo pins down about 52.58 of the 65.23 bits
 
 F. MISREADS (swap two stickers of different colours)
    swaps tried 192000, caught by the cube's own rules 192000 (100.000%)

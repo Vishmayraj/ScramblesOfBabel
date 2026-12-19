@@ -212,7 +212,7 @@ fn main() {
             front += k;
         }
         let _ = budget;
-        println!("{path}: {} texts, {:.3} bits/char, fit {:.1}%, words from the front {:.2}",
+        println!("{path}: {} texts, {:.3} bits/char, fit {:.2}%, words from the front {:.2}",
             lines.len(), bits / chars as f64, 100.0 * fit as f64 / lines.len() as f64, front as f64 / lines.len() as f64);
     }
 }

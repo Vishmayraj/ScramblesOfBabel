@@ -1,0 +1,36 @@
+=== b1024k6.bin
+mean 2.925 bits/char by the letter model
+  priced (this):                   16.96%  (3889)
+=== b131072k6.bin
+mean 2.177 bits/char by the letter model
+  priced (this):                   39.19%  (8986)
+=== b16384k6.bin
+mean 2.358 bits/char by the letter model
+  priced (this):                   33.18%  (7608)
+=== b1k0.bin
+mean 2.870 bits/char by the letter model
+  priced (this):                   17.12%  (3925)
+=== b256k6.bin
+mean 3.207 bits/char by the letter model
+  priced (this):                   11.29%  (2588)
+=== b262144k12.bin
+mean 2.101 bits/char by the letter model
+  priced (this):                   42.69%  (9787)
+=== b262144k6.bin
+mean 2.153 bits/char by the letter model
+  priced (this):                   39.94%  (9156)
+=== b32768k6.bin
+mean 2.276 bits/char by the letter model
+  priced (this):                   35.91%  (8234)
+=== b4096k6.bin
+mean 2.609 bits/char by the letter model
+  priced (this):                   25.38%  (5820)
+=== b65536k12.bin
+mean 2.168 bits/char by the letter model
+  priced (this):                   40.46%  (9277)
+=== b65536k6.bin
+mean 2.215 bits/char by the letter model
+  priced (this):                   37.81%  (8668)
+=== b8192k6.bin
+mean 2.465 bits/char by the letter model
+  priced (this):                   29.90%  (6855)

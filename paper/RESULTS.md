@@ -4,7 +4,7 @@ Every number here has its raw output in `paper/results/` and the command that ma
 
 ## Headline
 
-- One cube holds the **first 5.05 words** of a held-out sentence on average (flat ASCII: 1.69). A third of sentences (33.2%) fit whole, against 1.2% for flat ASCII.
+- One cube holds the **first 5.05 words** of a held-out sentence on average (flat ASCII: 1.69). A third of sentences (33.18%) fit whole, against 1.86% for 32-symbol lowercase and 1.16% for flat ASCII.
 - Measured along running text, so that sentences do not run out: **5.4 words, 25 characters per cube**.
 - A 2048-word dictionary code also gives 5 words, but only 14.5% of sentences are inside its vocabulary.
 
@@ -21,8 +21,8 @@ Every number here has its raw output in `paper/results/` and the command that ma
 
 | Set | texts | b/ch | fit (priced) | fit (flat ASCII) | words from the front |
 |---|---|---|---|---|---|
-| Held-out Tatoeba | 22,927 | 2.36 | 33.2% | 1.2% | 5.05 |
-| Movie lines (Cornell) | 19,833 | 2.70 | 26.5% | 3.2% | 4.22 |
+| Held-out Tatoeba | 22,927 | 2.36 | 33.18% | 1.16% | 5.05 |
+| Movie lines (Cornell) | 19,833 | 2.70 | 26.46% | 3.20% | 4.22 |
 | SMS, NUS (Singapore) | 19,567 | 3.75 | 19.0% | 6.7% | 3.25 |
 | SMS, UCI (ham) | 4,325 | 3.31 | 6.0% | 0.7% | 4.11 |
 | Tweets (Sentiment140) | 19,833 | 3.53 | 4.1% | 0.3% | 2.31 |
@@ -168,3 +168,9 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 - **Hidden 256, final (step 30,000), floating point, full test sets** (`results/neural-h256-float-final.txt`): held-out (22,927) 1.677 b/ch, 66.5% fit, 6.13 words; movie 2.260, 35.1%, 4.89; tweets 3.427, 5.3%, 2.50; SMS-NUS 3.847, 18.5%, 3.23 (slightly worse than the tables' 3.75 / 19.0%). The in-training "eval (1000 each)" lines use the first 1,000 lines of each file; for heldout.txt those are book sentences, so they read lower (2.05 b/ch, 32.6%) and are not comparable.
 - **Hidden 256, final, exact integer coder** (`results/neural-exact-h256-final.txt`; same ~2,000 evenly spaced lines per set as the rows above): held-out 1.783 b/ch, 61.3% fit, 5.95 words; movie 2.260, 34.7%, 4.87; tweets 3.337, 5.4%, 2.48; SMS-NUS 3.734, 20.2%, 3.25. Bijection checks pass (309 numbers); JavaScript agrees on all 309. Model file 198 KB gzipped, SHA-256 4317a1ffe83ce4384d874d3b780dce509d35643101893df3c01d99dda1068946 (not committed; rebuild with train-char.py + export-char.py, torch training is not bit-reproducible across machines).
 - **Same lines, floating point** (train-char.py --eval-only on the sampled files): held-out 1.685, 65.9%, 6.11; movie 2.292, 34.8%; tweets 3.382, 5.6%; SMS-NUS 3.833, 19.9%. Quantization costs ~0.1 b/ch in domain; out of domain the integer model is slightly cheaper (cause not isolated; cap and exp-table floor are candidates).
+
+## 14. Two decimals and non-ASCII text
+
+Every printed rate now has two decimals; the experiments were rerun with the same data and models and give the same values to the old precision (`ood-capacity.txt`, `babel.txt`, `lexicon.txt`, `secret.txt`, `objects-heldout.txt`, `physical.txt`, `sizecurve-2dp.txt`, `neural-exact-h256-final.txt`, `neural-h256-float-sameLines.txt`; the order-7 n-gram gives 70.25 / 34.89 / 5.12 / 15.88% fit). Table II bits are exact log2 of the state counts.
+
+Texts with any character outside printable ASCII have no state. Share of lines excluded (raw cleaned sets): tweets 0.84%, Singapore SMS 2.17%, UK SMS 4.27%, headlines 0.98%, movie lines 0.84%, French 61.60%, German 45.04%. Emoji are in 10 of 20,000 tweets (Sentiment140, 2009), 2 headlines, none of the SMS.

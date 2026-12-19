@@ -72,6 +72,6 @@ fn main() {
     println!("start points {n}");
     println!("{:<32} {:>8} {:>10} {:>10}", "object", "bits", "words", "chars");
     for (k, (name, b)) in objects.iter().enumerate() {
-        println!("{:<32} {:>8.1} {:>10.2} {:>10.1}", name, b, words[k] as f64 / n as f64, chars[k] as f64 / n as f64);
+        println!("{:<32} {:>8.2} {:>10.2} {:>10.2}", name, b, words[k] as f64 / n as f64, chars[k] as f64 / n as f64);
     }
 }

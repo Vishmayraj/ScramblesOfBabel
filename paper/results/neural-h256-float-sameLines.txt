@@ -1,0 +1,2 @@
+parameters 278112 (about 272 KB at one byte each)
+heldout.txt: 1.685 b/ch, fit 65.90%, words 6.11 | movie-lines.txt: 2.292 b/ch, fit 34.75%, words 4.88 | tweets.txt: 3.382 b/ch, fit 5.58%, words 2.52 | sms-nus.txt: 3.833 b/ch, fit 19.92%, words 3.23

@@ -1,7 +1,7 @@
 share of words that are in the word list (9894 words), share of characters that are letters or spaces:
-  random cubes (100000):           64.0%   93.8%
-  uniform random text, same lengths:   3.1%   55.8%
-  held-out sentences:           87.9%   95.7%
+  random cubes (100000):           64.00%   93.77%
+  uniform random text, same lengths:   3.08%   55.76%
+  held-out sentences:           87.86%   95.69%
 examples:
   "I where do to do thu peach ab"
   "Algesn'byr she resulte "

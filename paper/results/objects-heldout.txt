@@ -1,16 +1,16 @@
 start points 917
 object                               bits      words      chars
-2x2x2 cube                           21.8       1.84        7.1
-Cube seen in one photo (3 faces)     52.6       4.39       20.2
-15-puzzle                            43.3       3.62       16.2
-Rubik's Cube 3x3x3                   65.2       5.37       25.4
-Sudoku grid (solved)                 72.5       5.98       28.7
-Dominoes, double-six, in a row      118.9       9.77       48.6
-Two Rubik's Cubes                   130.5      10.67       53.5
-QR code, version 1-L (152 data bits)    152.0      12.41       62.7
-4x4x4 cube                          152.4      12.44       62.9
-Megaminx                            225.9      18.39       94.2
-Deck of 52 cards                    225.6      18.36       94.1
-5x5x5 cube                          247.3      20.15      103.6
-Deck + 2 jokers                     237.1      19.33       99.4
-7x7x7 cube                          532.5      43.20      225.3
+2x2x2 cube                          21.81       1.84       7.15
+Cube seen in one photo (3 faces)    52.60       4.39      20.25
+15-puzzle                           43.25       3.62      16.24
+Rubik's Cube 3x3x3                  65.23       5.37      25.41
+Sudoku grid (solved)                72.50       5.98      28.75
+Dominoes, double-six, in a row     118.94       9.77      48.61
+Two Rubik's Cubes                  130.46      10.67      53.47
+QR code, version 1-L (152 data bits)   152.00      12.41      62.71
+4x4x4 cube                         152.37      12.44      62.90
+Megaminx                           225.90      18.39      94.25
+Deck of 52 cards                   225.58      18.36      94.11
+5x5x5 cube                         247.32      20.15     103.62
+Deck + 2 jokers                    237.06      19.33      99.35
+7x7x7 cube                         532.47      43.20     225.32

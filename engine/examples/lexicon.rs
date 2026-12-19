@@ -71,14 +71,14 @@ fn main() {
         for (j, lim) in [1000, 2048, 10_000, usize::MAX - 1].iter().enumerate() { if worst < *lim { in_vocab[j] += 1; } }
     }
     println!("REAL SENTENCES ({ns})");
-    println!("  whole sentence fits in one cube: {:.1}%", 100.0 * wfit as f64 / ns as f64);
+    println!("  whole sentence fits in one cube: {:.2}%", 100.0 * wfit as f64 / ns as f64);
     println!("  words that fit from the front of a sentence: mean {:.2}", first as f64 / ns as f64);
     println!("  distribution of that count (0..15+):");
     for (k, h) in hist.iter().enumerate() { if *h > 0 { println!("    {k:>2}: {:5.1}%", 100.0 * *h as f64 / ns as f64); } }
-    println!("  cutting every sentence into cubes at word breaks: {:.2} words per cube, {:.1} chars per cube",
+    println!("  cutting every sentence into cubes at word breaks: {:.2} words per cube, {:.2} chars per cube",
         words_all as f64 / cubes_all as f64, chars_all as f64 / cubes_all as f64);
     println!("  flat 9 characters: {:.2} whole words from the front", flat9 as f64 / ns as f64);
-    println!("  sentences whose every word is in the top 1000 / 2048 / 10000 words: {:.1}% / {:.1}% / {:.1}%",
+    println!("  sentences whose every word is in the top 1000 / 2048 / 10000 words: {:.2}% / {:.2}% / {:.2}%",
         100.0 * in_vocab[0] as f64 / ns as f64, 100.0 * in_vocab[1] as f64 / ns as f64, 100.0 * in_vocab[2] as f64 / ns as f64);
     for v in [1000.0, 2048.0, 10_000.0, 100_000.0] {
         println!("  word-index code over {v} words: {} words per cube", flat_words(v));

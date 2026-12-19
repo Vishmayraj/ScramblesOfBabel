@@ -50,16 +50,16 @@ fn main() {
     println!("mean {:.3} bits/char by the letter model", bits / chars as f64);
     println!("longest that fits ({} chars): {longest_fit:?}", longest_fit.len());
     println!("\nshare that fit in one cube:");
-    println!("  priced (this):                  {:5.1}%  ({fit})", 100.0 * all[1] as f64 / total as f64);
+    println!("  priced (this):                  {:6.2}%  ({fit})", 100.0 * all[1] as f64 / total as f64);
     for (k, (name, _, _)) in flats.iter().enumerate() {
-        println!("  {name:<31} {:5.1}%", 100.0 * all[2 + k] as f64 / total as f64);
+        println!("  {name:<31} {:6.2}%", 100.0 * all[2 + k] as f64 / total as f64);
     }
     println!("\nlength  sentences  priced%  32-sign%  95-flat%");
     let band = |lo: usize, hi: usize| {
         let s = rows[lo..=hi].iter().fold([0u32; 6], |mut a, r| { for i in 0..6 { a[i] += r[i]; } a });
         if s[0] > 0 {
             let p = |i: usize| 100.0 * s[i] as f64 / s[0] as f64;
-            println!("{:>3}-{:<4}{:>8}  {:>7.1}  {:>8.1}  {:>8.1}", lo, hi, s[0], p(1), p(2), p(3));
+            println!("{:>3}-{:<4}{:>8}  {:>7.2}  {:>8.2}  {:>8.2}", lo, hi, s[0], p(1), p(2), p(3));
         }
     };
     band(1, 9);

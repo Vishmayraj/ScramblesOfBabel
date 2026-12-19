@@ -77,13 +77,13 @@ fn main() {
     for k in 0..4 {
         let (c, d) = chi2(&hist(&msgs, k, bins[k]), &hist(&uniform, k, bins[k]));
         let mean = |cs: &[Cube]| cs.iter().map(|c| features(c)[k] as f64).sum::<f64>() / cs.len() as f64;
-        println!("  {:<28} messages mean {:6.3}, uniform mean {:6.3}, chi2 {:7.1} ({d})", names[k], mean(&msgs), mean(&uniform), c);
+        println!("  {:<28} messages mean {:6.3}, uniform mean {:6.3}, chi2 {:8.2} ({d})", names[k], mean(&msgs), mean(&uniform), c);
     }
     for k in [5usize, 10, 15, 20, 25, 30] {
         let t = turns(k, &mut rnd);
         let (c, d) = chi2(&hist(&t, 3, 73), &hist(&uniform, 3, 73));
         let (c2, d2) = chi2(&hist(&t, 2, 49), &hist(&uniform, 2, 49));
-        println!("  {k:>2} random turns vs uniform: neighbour pairs chi2 {c:9.1} ({d}), centre matches chi2 {c2:9.1} ({d2})");
+        println!("  {k:>2} random turns vs uniform: neighbour pairs chi2 {c:10.2} ({d}), centre matches chi2 {c2:10.2} ({d2})");
     }
 
     // one-time pad and deniability
