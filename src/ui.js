@@ -220,11 +220,6 @@ export class Rail {
     here.style.display = atEnd ? '' : 'none';
     here.style.left = `${(d / 20) * 100}%`;
     here.style.transform = d > 15 ? 'translateX(-100%)' : 'translateX(-50%)';
-    // hide segment labels under the end labels
-    this.labels.querySelectorAll('span[data-k]').forEach((s) => {
-      const k = +s.dataset.k;
-      s.style.visibility = (atZero && k <= 2) || (atEnd && Math.abs(k - d) < 2 && k <= d) ? 'hidden' : '';
-    });
     const i = Math.max(0, Math.min(d, Math.round(this.pos)));
     this.readout.textContent = `${String(i).padStart(2, FIGSP)} / ${d}`;
     const name = this.moves && i > 0 ? prettyMove(this.moves[i - 1]) : '';

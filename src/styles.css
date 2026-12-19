@@ -134,7 +134,7 @@ kbd { font-family: var(--mono); }
 .play:active { transform: translateY(1px); }
 .play-icon { width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent currentColor; margin-left: 3px; }
 .play[aria-pressed="true"] .play-icon { width: 11px; height: 13px; border: 0; margin: 0; border-left: 3.5px solid currentColor; border-right: 3.5px solid currentColor; }
-.rail { position: relative; flex: 1 1 auto; height: 64px; touch-action: none; cursor: ew-resize; user-select: none; }
+.rail { position: relative; flex: 1 1 auto; height: 76px; touch-action: none; cursor: ew-resize; user-select: none; }
 .rail-ticks { position: absolute; left: 0; right: 0; top: 0; height: 12px; }
 .rail-ticks span { position: absolute; transform: translateX(-50%); font-family: var(--mono); font-size: 9px; font-variation-settings: 'wdth' 75; color: var(--faint); line-height: 12px; }
 .rail-svg { position: absolute; left: 0; top: 16px; width: 100%; height: 16px; overflow: visible; }
@@ -142,7 +142,7 @@ kbd { font-family: var(--mono); }
 .rail-labels span { position: absolute; transform: translateX(-50%) scale(1); font-family: var(--mono); font-weight: 500; font-size: 11px; letter-spacing: 0.01em; font-variation-settings: 'wdth' 75; color: var(--faint); line-height: 20px; transition: color 120ms, transform 120ms, opacity 160ms; white-space: nowrap; cursor: pointer; }
 .rail-labels span.reached { color: var(--muted); }
 .rail-labels span.active { color: var(--emulsion); transform: translateX(-50%) scale(1.15); }
-.rail-labels span.end { font-family: var(--serif); font-weight: 600; font-size: 12px; letter-spacing: 0.08em; font-variant-caps: all-small-caps; color: var(--muted); }
+.rail-labels span.end { top: 16px; font-family: var(--serif); font-weight: 600; font-size: 12px; letter-spacing: 0.08em; font-variant-caps: all-small-caps; color: var(--muted); }
 .playhead { position: absolute; top: 10px; width: 44px; height: 54px; margin-left: -22px; left: 0; pointer-events: none; }
 .playhead::before { content: ''; position: absolute; left: 21px; top: 0; width: 2px; height: 28px; background: var(--emulsion); }
 .playhead::after { content: ''; position: absolute; left: 17px; top: -2px; width: 10px; height: 10px; background: var(--emulsion); }

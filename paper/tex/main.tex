@@ -344,7 +344,8 @@ termination integers. On the 7{,}341 held-out sentences of ten or more character
 excess is $0.0144$ bits on average (median $0.00$, 99th percentile $0.71$, maximum $1.90$).
 Slightly more sentences fit under the integer coder than under an ideal code of the same
 capacity (7{,}341 against 7{,}269), because at the final character a subinterval of ideal width
-below one can still contain an integer.
+below one can still contain an integer. The small excess agrees with analyses of arithmetic
+coding at limited precision \cite{howard1992}.
 
 \subsection{In-domain sentences}
 Table~\ref{tab:capacity} summarizes the results. Of 22{,}927 held-out Tatoeba sentences (median
@@ -545,9 +546,10 @@ Generating cover text by running a decompressor on the message dates to mimic fu
 arithmetic coding with a large model. These systems map bit strings to texts of unbounded length.
 The present construction maps a fixed finite set, the states of a physical object, to texts in
 both directions, and measures the resulting capacity. The closest technical relatives are
-language models as compressors \cite{deletang2024}, enumerative coding \cite{cover1973}, and
-format-transforming encryption \cite{dyer2013}, which ranks and unranks the words of a formal
-language. I am not aware of earlier work that combines an exact bijection between the states of a
+language models as compressors \cite{deletang2024}, enumerative coding \cite{cover1973}, format-preserving encryption, whose
+rank-then-encipher construction applies to any domain that can be ranked \cite{bellare2009}, and
+format-transforming encryption \cite{dyer2013,luchaup2014}, which ranks and unranks the words of
+a regular or context-free language. I am not aware of earlier work that combines an exact bijection between the states of a
 physical object and text with a language model.
 
 % ---------------------------------------------------------------------------
