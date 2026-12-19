@@ -1,0 +1,11 @@
+model: V 96 E 64 H 256, 276480 weight bytes
+309 numbers read back exactly; mean text 30.2 chars; 21.0 ms per number
+  random cube says "what's thirty?\" \"but he's got a 20-"
+  random cube says "I stay to enters. one hang"
+  random cube says "i must help tom anything off.;. i he"
+  random cube says "they're've handerencize m"
+  random cube says "Show i bowed mary her way ou"
+  random cube says "Tom is walbering. To player ine"
+paper/data/heldout.txt: 2085 texts, 1.830 bits/char, fit 59.0%, words from the front 5.88
+.work/ood/clean/movie-lines.txt: 2204 texts, 2.306 bits/char, fit 33.3%, words from the front 4.77
+.work/ood/clean/tweets.txt: 2204 texts, 3.344 bits/char, fit 5.1%, words from the front 2.44

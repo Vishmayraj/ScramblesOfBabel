@@ -156,3 +156,4 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
   | tweets | 3.340 | 5.1% | 2.45 | 3.53, 4.1%, 2.31 |
 
   Bijection checks pass (309 numbers); 20 ms per number in Rust. Random cubes read e.g. "I'll take skura worse." "That mr.". Already beats the tables at the same size, everywhere.
+- **Same model at step 10,000** (`results/neural-exact-h256-step10000.txt`): held-out 1.830 b/ch, 59.0% fit, 5.88 words; movie 2.306, 33.3%, 4.77; tweets 3.344, 5.1%, 2.44. Gains from 5k to 10k are small, so the 30k result should be close.
