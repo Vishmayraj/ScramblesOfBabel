@@ -2,7 +2,7 @@
 
 Everything needed to write this up, in one place: what was built, the proof, every measurement with the command that reproduces it, prior work, what is new, weak spots, and what to do next. The code lives in this repository. Nothing here depends on any other machine.
 
-Title (decided 2026-12-19): *How Many Words Fit in a Rubik's Cube?* The paper is about maximising how much of the lexicon one cube stores, measured in words. Earlier working titles, now subtitles at most:
+Title (decided 2026-12-19): *Lexical Capacity of a Rubik's Cube: Packing Natural Language into 3x3x3 Permutation States* (formerly "How Many Words Fit in a Rubik's Cube?") The paper is about maximising how much of the lexicon one cube stores, measured in words. Earlier working titles, now subtitles at most:
 - *Scrambles of Babel: every Rubik's Cube spells something*
 - *A language model in your hand: storing English in the 43 quintillion states of a Rubik's Cube*
 - *Priced text: a bijective, model-shaped code between English and cube states*

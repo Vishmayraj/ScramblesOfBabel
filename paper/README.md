@@ -5,7 +5,7 @@
 | `HANDOVER.md` | The original handover: method, proof, prior work, weak spots, plan |
 | `RESULTS.md` | Every measured number, with the command that made it |
 | `NIGHTLOG.md` | Running log of the overnight work on branch `paper-lexicon` |
-| `tex/` | The paper, *How Many Words Fit in a Rubik's Cube?* (`main.tex`, `refs.bib`, `net.tex`) |
+| `tex/` | The paper, *Lexical Capacity of a Rubik's Cube: Packing Natural Language into 3x3x3 Permutation States* (formerly "How Many Words Fit in a Rubik's Cube?") (`main.tex`, `refs.bib`, `net.tex`) |
 | `results/` | Raw outputs of every run |
 | `notes/prior-work-raw.md` | Related-work search (Gemini); verify before citing |
 | `notes/review-gemini.md` | A reviewer-style critique of an earlier draft |
