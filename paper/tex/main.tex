@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{url}
+\usepackage[hidelinks]{hyperref}
 \usepackage{cite}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
@@ -21,8 +22,11 @@
 \title{Lexical Capacity of a Rubik's Cube: Packing Natural Language into $3{\times}3{\times}3$
 Permutation States}
 
-\author{\IEEEauthorblockN{Vishmayraj}
-\IEEEauthorblockA{\textit{Independent} \\ \textit{(affiliation and contact to be added)}}}
+\author{\IEEEauthorblockN{Vishmayraj Zala}
+\IEEEauthorblockA{Gujarat Technological University, Ahmedabad, India \\
+ORCID: \href{https://orcid.org/0009-0007-9796-9449}{0009-0007-9796-9449}
+% Author: add a contact e-mail here (IEEE requires one)
+}}
 
 \maketitle
 
@@ -358,8 +362,7 @@ average, against $1.69$ under the fixed-length code. A 2048-word code also store
 only for the $14.46\%$ of sentences within its vocabulary.
 
 \subsection{Out-of-domain text}
-The held-out sentences share a source with the training data, so the model is also tested on corpora the model
-did not see (Table~\ref{tab:capacity}, lower rows). Movie dialogue loses less than one word on
+The held-out sentences share a source with the training data, so the model is also tested on corpora from other sources (Table~\ref{tab:capacity}, lower rows). Movie dialogue loses less than one word on
 average. SMS messages cost more, mainly through abbreviations (\texttt{wat}, \texttt{la}),
 and tweets more again through user names and links. Headlines are the most expensive. Their cost
 is mostly lexical: lowercasing reduces it only from $3.94$ to $3.44$ bits per character, and
@@ -438,7 +441,7 @@ to $108.72$ characters per state.
 
 Floating-point inference can differ across hardware, which would break the bijection. A small
 network can avoid floating point. A single-layer GRU was trained with 256 hidden units over
-characters on the same data and quantized it to integer arithmetic: 8-bit weights with
+characters on the same data and quantized to integer arithmetic: 8-bit weights with
 power-of-two scales, a fixed-point hidden state, and lookup tables for the activation functions,
 all stored in the model file. Its integer weights drive the same coder, cap and length split, so
 Theorem~1 applies unchanged. Independent Rust and JavaScript implementations produce identical
