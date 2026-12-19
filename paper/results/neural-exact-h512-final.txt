@@ -1,0 +1,13 @@
+model: V 96 E 64 H 512, 940032 weight bytes
+309 numbers read back exactly; mean text 31.4 chars; 33.7 ms per number
+wrote .work/h512-dump.tsv
+  random cube says "why ian you are funny? would you le"
+  random cube says "I'l3 love to stay in Goa.\"e"
+  random cube says "i,\"'-do, it shouted!\" \""
+  random cube says "tom has a roofy freq. can anyone"
+  random cube says "Sami doesn't use some primety. One"
+  random cube says "Tom wasn't excited. They say that he wasn't. It wase"
+paper/data/heldout.txt: 2085 texts, 1.658 bits/char, fit 66.62%, words from the front 6.12
+.work/ood/clean/movie-lines.txt: 2204 texts, 2.141 bits/char, fit 36.75%, words from the front 5.03
+.work/ood/clean/tweets.txt: 2204 texts, 3.191 bits/char, fit 5.44%, words from the front 2.56
+.work/ood/clean/sms-nus.txt: 2174 texts, 3.624 bits/char, fit 20.84%, words from the front 3.32

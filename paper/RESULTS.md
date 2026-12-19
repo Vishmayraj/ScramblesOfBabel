@@ -174,3 +174,14 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 Every printed rate now has two decimals; the experiments were rerun with the same data and models and give the same values to the old precision (`ood-capacity.txt`, `babel.txt`, `lexicon.txt`, `secret.txt`, `objects-heldout.txt`, `physical.txt`, `sizecurve-2dp.txt`, `neural-exact-h256-final.txt`, `neural-h256-float-sameLines.txt`; the order-7 n-gram gives 70.25 / 34.89 / 5.12 / 15.88% fit). Table II bits are exact log2 of the state counts.
 
 Texts with any character outside printable ASCII have no state. Share of lines excluded (raw cleaned sets): tweets 0.84%, Singapore SMS 2.17%, UK SMS 4.27%, headlines 0.97%, movie lines 0.84%, French 61.60%, German 45.03%. Emoji are in 10 of 20,000 tweets (Sentiment140, 2009), 2 headlines, none of the SMS.
+
+## 15. Integer GRU with 512 hidden units
+
+`results/neural-exact-h512-final.txt`, `results/neural-exact-h512-parity.txt`, `results/neural-h512-float-final.txt`. Same training data, 30,000 steps. Model file 1,001,870 bytes (633,267 gzip), SHA-256 `19d572bf0341e0a8bb25d84f951a02b6367e12de9f6e881b156cb85a5b5e7687`. 309 numbers read back exactly; JavaScript and Rust agree on all 309. 33.7 ms per number (Rust).
+
+| Set | exact b/ch | fit | words | float (full set) |
+|---|---|---|---|---|
+| Held-out | 1.658 | 66.62% | 6.12 | 1.556, 71.1% |
+| Movie lines | 2.141 | 36.75% | 5.03 | 2.148, 37.4% |
+| Tweets | 3.191 | 5.44% | 2.56 | 3.287, 5.6% |
+| SMS (NUS) | 3.624 | 20.84% | 3.32 | 3.745, 19.0% |

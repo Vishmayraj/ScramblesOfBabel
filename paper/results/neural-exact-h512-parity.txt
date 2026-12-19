@@ -1,0 +1,1 @@
+JavaScript vs Rust: 309 agree, 0 differ (155.2 ms per number)

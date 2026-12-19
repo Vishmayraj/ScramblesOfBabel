@@ -454,7 +454,10 @@ held-out sentences at $1.69$ bits per character ($65.90\%$ fit), so quantization
 per character in domain. Out of domain the integer version is slightly cheaper than the
 floating-point one ($2.26$ against $2.29$ on dialogue, $3.73$ against $3.83$ on SMS), possibly
 because the probability cap and the floor of the exponential table limit overconfident
-predictions; the cause has not been isolated.
+predictions; the cause has not been isolated. Doubling the network to 512 hidden units (618\,KB
+compressed) in the same integer format gives $1.66$ bits per character on held-out sentences
+($66.62\%$ fit, $6.12$ words), $2.14$ on dialogue ($36.75\%$), $3.19$ on tweets and $3.62$ on
+Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested.
 
 \begin{figure}[t]
 \centering
@@ -464,22 +467,22 @@ predictions; the cause has not been isolated.
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
 \addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
 \label{pl:words}
-\addplot[only marks, mark=star, mark size=3pt, blue, thick] coordinates {(198,5.95)};
+\addplot[only marks, mark=star, mark size=3pt, blue, thick] coordinates {(198,5.95)(618,6.12)};
 \label{pl:gru}
 \end{semilogxaxis}
 \begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, ylabel={sentences that fit (\%)},
-  ymin=10, ymax=65, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
+  ymin=10, ymax=70, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
   legend pos=south east, legend style={font=\scriptsize}]
 \addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
 \addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(50,11.3)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
 \addlegendentry{fit}
-\addplot[only marks, mark=star, mark size=3pt, red, thick] coordinates {(198,61.3)};
+\addplot[only marks, mark=star, mark size=3pt, red, thick] coordinates {(198,61.29)(618,66.62)};
 \addlegendentry{GRU (exact)}
 \end{semilogxaxis}
 \end{tikzpicture}
 \caption{Capacity against model size on held-out sentences for the table model (lines) and the
-integer GRU (stars, about 2{,}000 sentences). The deployed table model is 206\,KB. At 256 buckets
+integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). The deployed table model is 206\,KB. At 256 buckets
 (50\,KB) the word table performs worse than none because of hash collisions.}
 \label{fig:size}
 \end{figure}
