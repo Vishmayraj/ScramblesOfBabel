@@ -165,3 +165,4 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 - One photo: `results/physical.txt` E, median over 2,000 random cubes of log2(cubes consistent with the U, R, F faces) = 12.7, so 65.2 - 12.7 = 52.6 bits. Information count only, no coder.
 - Words list for section 7: 9,894 words (`results/babel.txt`).
 - Standard errors quoted in Limits: sqrt(p(1-p)/n), e.g. 0.33 at n = 22,927 gives 0.3 points; 0.59 at n = 2,000 gives 1.1 points.
+- **Hidden 256, final (step 30,000), floating point, full test sets** (`results/neural-h256-float-final.txt`): held-out (22,927) 1.677 b/ch, 66.5% fit, 6.13 words; movie 2.260, 35.1%, 4.89; tweets 3.427, 5.3%, 2.50; SMS-NUS 3.847, 18.5%, 3.23 (slightly worse than the tables' 3.75 / 19.0%). The in-training "eval (1000 each)" lines use the first 1,000 lines of each file; for heldout.txt those are book sentences, so they read lower (2.05 b/ch, 32.6%) and are not comparable.
