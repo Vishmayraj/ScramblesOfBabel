@@ -1,0 +1,1 @@
+final: heldout.txt: 1.556 b/ch, fit 71.1%, words 6.28 | movie-lines.txt: 2.148 b/ch, fit 37.4%, words 5.06 | tweets.txt: 3.287 b/ch, fit 5.6%, words 2.58 | sms-nus.txt: 3.745 b/ch, fit 19.0%, words 3.31
