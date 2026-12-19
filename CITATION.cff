@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "Scrambles of Babel: Lexical Capacity of a Rubik's Cube"
+type: software
+authors:
+  - family-names: Zala
+    given-names: Vishmayraj
+    affiliation: Gujarat Technological University
+    orcid: "https://orcid.org/0009-0007-9796-9449"
+repository-code: "https://github.com/Vishmayraj/ScramblesOfBabel"
+keywords:
+  - Rubik's Cube
+  - arithmetic coding
+  - bijective coding
+  - permutation ranking
+  - language model
+  - steganography
+preferred-citation:
+  type: article
+  title: "Lexical Capacity of a Rubik's Cube: Packing Natural Language into 3x3x3 Permutation States"
+  authors:
+    - family-names: Zala
+      given-names: Vishmayraj
+      orcid: "https://orcid.org/0009-0007-9796-9449"
+  year: 2026
