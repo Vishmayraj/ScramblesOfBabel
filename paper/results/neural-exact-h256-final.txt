@@ -1,0 +1,14 @@
+model: V 96 E 64 H 256, 276480 weight bytes
+309 numbers read back exactly; mean text 30.1 chars; 11.9 ms per number
+wrote .work/final-dump.tsv
+  random cube says "woman' victory and shakenatio"
+  random cube says "I knew the bus doesn't.\" as mary's shov"
+  random cube says "i promose economic into manager "
+  random cube says "to a book that she'le envioli"
+  random cube says "Loron speediness and crisis e"
+  random cube says "Today evrission i can've sp"
+paper/data/heldout.txt: 2085 texts, 1.783 bits/char, fit 61.3%, words from the front 5.95
+.work/ood/clean/movie-lines.txt: 2204 texts, 2.260 bits/char, fit 34.7%, words from the front 4.87
+.work/ood/clean/tweets.txt: 2204 texts, 3.337 bits/char, fit 5.4%, words from the front 2.48
+.work/ood/clean/sms-nus.txt: 2174 texts, 3.734 bits/char, fit 20.2%, words from the front 3.25
+JavaScript vs Rust: 309 agree, 0 differ (24.1 ms per number)

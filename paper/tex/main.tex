@@ -37,7 +37,7 @@ costs 0.014 bits per message on average relative to the ideal code length. On 22
 English sentences, 33.2\% fit in a single state, compared with 1.2\% under the fixed-length code,
 and the first 5.05 words of a sentence fit on average; out-of-domain text (dialogue, SMS, tweets,
 headlines) fits at lower rates. A 256-unit recurrent network quantized to integer arithmetic, of
-the same size as the table model, preserves exactness and raises the in-domain fit rate to 59\%.
+the same size as the table model, preserves exactness and raises the in-domain fit rate to 61\%.
 The same method gives lexical capacities for other permutation puzzles and a 52-card deck. I also
 report the distribution of text obtained by decoding uniformly random states and evaluate the
 construction as a steganographic channel.
@@ -392,32 +392,42 @@ characters on the same data and quantized it to integer arithmetic: 8-bit weight
 power-of-two scales, a fixed-point hidden state, and lookup tables for the activation functions,
 all stored in the model file. Its integer weights drive the same coder, cap and length split, so
 Theorem~1 applies unchanged. Independent Rust and JavaScript implementations produce identical
-output on every integer tested. The model is 196\,KB compressed, against 206\,KB for the table
-model. On about 2{,}000 texts per set, at an intermediate training checkpoint, it codes held-out
-sentences at $1.83$ bits per character ($59\%$ fit, $5.9$ words), movie dialogue at $2.31$ ($33\%$,
-against $27\%$) and tweets at $3.34$ (against $3.53$).
-% TODO final checkpoint numbers
+output on every integer tested. The model is 198\,KB compressed, against 206\,KB for the table
+model. On about 2{,}000 evenly spaced texts per set, the exact integer coder codes held-out
+sentences at $1.78$ bits per character ($61\%$ fit, $6.0$ words, against $33\%$ and $5.05$ for the
+table model), movie dialogue at $2.26$ ($35\%$, against $27\%$), tweets at $3.34$ (against $3.53$),
+and Singapore SMS at $3.73$ (against $3.75$). On the same texts the unquantized network codes
+held-out sentences at $1.69$ bits per character ($66\%$ fit), so quantization costs about $0.1$ bits
+per character in domain. Out of domain the integer version is slightly cheaper than the
+floating-point one ($2.26$ against $2.29$ on dialogue, $3.73$ against $3.83$ on SMS), possibly
+because the probability cap and the floor of the exponential table limit overconfident
+predictions; I have not isolated the cause.
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, xlabel={model size (KB, gzip)},
-  ylabel={words per state}, ymin=3.8, ymax=5.6, axis y line*=left, scale only axis, xmin=40, xmax=3000,
+  ylabel={words per state}, ymin=3.8, ymax=6.2, axis y line*=left, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
 \addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
 \label{pl:words}
+\addplot[only marks, mark=star, mark size=3pt, blue, thick] coordinates {(198,5.95)};
+\label{pl:gru}
 \end{semilogxaxis}
 \begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, ylabel={sentences that fit (\%)},
-  ymin=10, ymax=45, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
+  ymin=10, ymax=65, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
   legend pos=south east, legend style={font=\scriptsize}]
 \addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
 \addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(50,11.3)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
 \addlegendentry{fit}
+\addplot[only marks, mark=star, mark size=3pt, red, thick] coordinates {(198,61.3)};
+\addlegendentry{GRU (exact)}
 \end{semilogxaxis}
 \end{tikzpicture}
-\caption{Capacity against model size on held-out sentences. The deployed model is 206\,KB. At
-256 buckets (50\,KB) the word table performs worse than none because of hash collisions.}
+\caption{Capacity against model size on held-out sentences for the table model (lines) and the
+integer GRU (stars, about 2{,}000 sentences). The deployed table model is 206\,KB. At 256 buckets
+(50\,KB) the word table performs worse than none because of hash collisions.}
 \label{fig:size}
 \end{figure}
 
@@ -508,7 +518,7 @@ a 206\,KB character model with exact integer arithmetic coding, it is the first 
 typical in-domain sentence, and two to four words of SMS or tweet text, at a cost of $0.014$
 bits per message for exactness. The method gives the lexical capacity of any rankable state
 space, such as eighteen words for a 52-card deck. An integer-quantized recurrent network of the
-same size keeps the construction exact and fits 59\% of in-domain sentences. Models that
+same size keeps the construction exact and fits 61\% of in-domain sentences. Models that
 approach human predictive ability would raise the capacity toward ten to twenty words per state.
 
 \section*{Disclosure of AI Use}
