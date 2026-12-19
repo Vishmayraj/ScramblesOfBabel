@@ -157,3 +157,11 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 
   Bijection checks pass (309 numbers); 20 ms per number in Rust. Random cubes read e.g. "I'll take skura worse." "That mr.". Already beats the tables at the same size, everywhere.
 - **Same model at step 10,000** (`results/neural-exact-h256-step10000.txt`): held-out 1.830 b/ch, 59.0% fit, 5.88 words; movie 2.306, 33.3%, 4.77; tweets 3.344, 5.1%, 2.44. Gains from 5k to 10k are small, so the 30k result should be close.
+
+## 13. Where the remaining paper numbers come from
+
+- Qwen2.5-0.5B (1,000 texts per set, `results/neural.txt`): held-out 1.506 b/ch, 71.1% fit, 6.46 words; movie 1.626, 43.0%; SMS-NUS 2.589, 23.2%; tweets 2.124, 8.7%; headlines 1.812, 10.7%.
+- 32-sign flat code 1.9%, length breakdown (96% / 90% / two in three / under half), longest fit 43 chars, 200,000 random cubes (median 25, 99th pct 34, longest 46): measured before this branch, recorded in `HANDOVER.md` (capacity table and section on random cubes).
+- One photo: `results/physical.txt` E, median over 2,000 random cubes of log2(cubes consistent with the U, R, F faces) = 12.7, so 65.2 - 12.7 = 52.6 bits. Information count only, no coder.
+- Words list for section 7: 9,894 words (`results/babel.txt`).
+- Standard errors quoted in Limits: sqrt(p(1-p)/n), e.g. 0.33 at n = 22,927 gives 0.3 points; 0.59 at n = 2,000 gives 1.1 points.
