@@ -176,7 +176,7 @@ text's number. This is arithmetic coding \cite{witten1987}, read as a way of num
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[x=0.85\columnwidth, y=-7mm, font=\scriptsize]
+\begin{tikzpicture}[x=0.78\columnwidth, y=-7mm, font=\scriptsize]
 % row 0: the whole shelf, with the piece for 'i'
 \draw[fill=gray!10] (0,0) rectangle (1,0.5);
 \draw[fill=blue!35] (0.42,0) rectangle (0.525,0.5);
@@ -364,13 +364,13 @@ network.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{semilogxaxis}[width=0.78\columnwidth, height=3.4cm, xlabel={model size, KB gzipped},
+\begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, xlabel={model size, KB gzipped},
   ylabel={words per cube}, ymin=3.8, ymax=5.6, axis y line*=left, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
 \addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
 \label{pl:words}
 \end{semilogxaxis}
-\begin{semilogxaxis}[width=0.78\columnwidth, height=3.4cm, ylabel={sentences that fit, \%},
+\begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, ylabel={sentences that fit, \%},
   ymin=10, ymax=45, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
   legend pos=south east, legend style={font=\scriptsize}]
