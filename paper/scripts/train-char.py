@@ -18,6 +18,7 @@ ap.add_argument('--steps', type=int, default=30000); ap.add_argument('--batch', 
 ap.add_argument('--seq', type=int, default=256); ap.add_argument('--lr', type=float, default=2e-3)
 ap.add_argument('--out', default='char.pt'); ap.add_argument('--test', action='append', default=[])
 ap.add_argument('--eval-only', action='store_true'); ap.add_argument('--threads', type=int, default=8)
+ap.add_argument('--extra', action='append', default=[])  # more training text, one message per line
 a = ap.parse_args()
 torch.set_num_threads(a.threads)
 torch.manual_seed(1); random.seed(1)
@@ -47,6 +48,8 @@ def messages():
         for line in open(a.sentences, encoding='utf-8', errors='replace'):
             p = line.rstrip('\n').split('\t')
             if len(p) > 2: yield clean(p[2])
+    for f in a.extra:
+        for line in open(f, encoding='utf-8', errors='replace'): yield clean(line.strip())
 
 V = 96  # 0 = start of text, 1..95 = ' '..'~'
 enc = lambda s: [ord(c) - 31 for c in s]

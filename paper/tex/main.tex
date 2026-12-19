@@ -36,8 +36,9 @@ compression, while the correspondence stays exact: every arrangement reads as ex
 and every text that fits has exactly one arrangement. The construction joins a numbering of cube
 arrangements to an arithmetic coder that uses only whole-number arithmetic and a small model that
 predicts the next character. Any text of up to nine keyboard characters always fits, and
-exactness is proved. It costs 0.014 bits per message on average compared with an ideal coder. Of
-22,927 English sentences the model never saw, 33.18\% fit whole in one cube, against 1.86\% when
+exactness is proved. Exactness costs on average 0.014 bits per message over an ideal coder with unlimited
+precision, which almost never changes whether a text fits. Of
+22,927 held-out English sentences, 33.18\% fit whole in one cube, against 1.86\% when
 every character costs five bits, and on average the first 5.05 words of a sentence fit. Text
 unlike the training data, such as film dialogue, text messages, tweets and headlines, fits less
 often. A small neural network of the same size, also run in whole-number arithmetic, raises the
@@ -381,6 +382,13 @@ coder exactly). Any 34 characters fit, $95.15\%$ of held-out sentences fit, and 
 fixed-length range should scale with the space: for the deck, the 34-character range takes
 $21.91\%$ of all orderings, so about one random deck in five decodes to uniform noise.
 
+Chess positions are a natural next candidate. There are about $4.8\times10^{44}$ legal positions
+\cite{tromp}, or $148.43$ bits, which by the trend of Table~\ref{tab:objects} is about twelve
+words. An exact code needs a ranking of exactly the legal positions, and none is known: the
+count itself is estimated by ranking a larger set of positions that includes illegal ones and
+testing random samples for legality. A code over that larger set would be exact but would assign
+some texts to illegal positions. Ranking legal chess positions is left open.
+
 \begin{table}[t]
 \caption{Lexical capacity by object (character model, ideal code lengths, measured along a
 stream of held-out sentences so that large capacities are not limited by sentence length).}
@@ -539,7 +547,7 @@ The present construction maps a fixed finite set, the states of a physical objec
 both directions, and measures the resulting capacity. The closest technical relatives are
 language models as compressors \cite{deletang2024}, enumerative coding \cite{cover1973}, and
 format-transforming encryption \cite{dyer2013}, which ranks and unranks the words of a formal
-language. To the author's knowledge, no earlier work combines an exact bijection between the states of a
+language. I am not aware of earlier work that combines an exact bijection between the states of a
 physical object and text with a language model.
 
 % ---------------------------------------------------------------------------
