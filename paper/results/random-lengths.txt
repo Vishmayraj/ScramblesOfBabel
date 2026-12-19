@@ -1,0 +1,66 @@
+sentences 22927 (skipped 0 with non-keyboard characters), median length 35
+mean 2.358 bits/char by the letter model
+longest that fits (43 chars): "I thought you said that you didn't do that."
+
+share that fit in one cube:
+  priced (this):                   33.18%  (7608)
+  32 signs, a-z . , ' ! ? (13)      1.86%
+  95 signs, flat (9)                1.16%
+  7-bit ASCII (9)                   1.16%
+  bytes (8)                         0.99%
+
+length  sentences  priced%  32-sign%  95-flat%
+  1-9        267   100.00     74.16    100.00
+ 10-14       429    96.04     53.38      0.00
+ 15-19      1300    96.15      0.00      0.00
+ 20-24      2483    89.69      0.00      0.00
+ 25-29      3260    65.77      0.00      0.00
+ 30-34      3439    31.08      0.00      0.00
+ 35-39      2889     7.58      0.00      0.00
+ 40-44      2212     0.90      0.00      0.00
+ 45-49      1675     0.00      0.00      0.00
+ 50-54      1153     0.00      0.00      0.00
+ 55-59       849     0.00      0.00      0.00
+ 60-64       560     0.00      0.00      0.00
+ 65-400     2411     0.00      0.00      0.00
+
+first length where under half fit: 30
+
+random cubes (200000): mean spelling 24.55 chars, median 25, 1% 9, 99% 34, longest seen 46
+length histogram (length count):
+  8 24
+  9 2916
+  10 2
+  11 12
+  12 31
+  13 95
+  14 255
+  15 589
+  16 1298
+  17 2446
+  18 4416
+  19 6964
+  20 10276
+  21 13581
+  22 16519
+  23 19026
+  24 20152
+  25 19952
+  26 18298
+  27 16310
+  28 13383
+  29 10431
+  30 7813
+  31 5677
+  32 3769
+  33 2406
+  34 1490
+  35 930
+  36 490
+  37 232
+  38 118
+  39 52
+  40 28
+  41 13
+  42 5
+  46 1

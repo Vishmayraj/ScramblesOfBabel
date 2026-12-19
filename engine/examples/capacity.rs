@@ -87,6 +87,8 @@ fn main() {
     let q = |p: f64| { let mut c = 0; for (l, &h) in hist.iter().enumerate() { c += h; if c as f64 >= p * samples as f64 { return l; } } 0 };
     for &h in &hist { c += h; }
     let max = hist.iter().rposition(|&h| h > 0).unwrap();
-    println!("\nrandom cubes ({c}): mean spelling {:.1} chars, median {}, 1% {}, 99% {}, longest seen {max}",
+    println!("\nrandom cubes ({c}): mean spelling {:.2} chars, median {}, 1% {}, 99% {}, longest seen {max}",
         sum as f64 / samples as f64, q(0.5), q(0.01), q(0.99));
+    println!("length histogram (length count):");
+    for (l, &h) in hist.iter().enumerate() { if h > 0 { println!("  {l} {h}"); } }
 }
