@@ -19,6 +19,7 @@ ap.add_argument('--seq', type=int, default=256); ap.add_argument('--lr', type=fl
 ap.add_argument('--out', default='char.pt'); ap.add_argument('--test', action='append', default=[])
 ap.add_argument('--eval-only', action='store_true'); ap.add_argument('--threads', type=int, default=8)
 ap.add_argument('--extra', action='append', default=[])  # more training text, one message per line
+ap.add_argument('--resume-from', type=int, default=0)  # continue from the checkpoint in --out saved at this step
 a = ap.parse_args()
 torch.set_num_threads(a.threads)
 torch.manual_seed(1); random.seed(1)
@@ -104,14 +105,19 @@ print(f'training messages {len(buf)}, {len(data)} symbols, read in {time.time() 
 opt = torch.optim.Adam(model.parameters(), lr=a.lr)
 sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.05)
 lossf = nn.CrossEntropyLoss()
+if a.resume_from:  # weights from the checkpoint; the learning-rate schedule is moved to the same step
+    model.load_state_dict(torch.load(a.out))
+    import warnings; warnings.filterwarnings('ignore')
+    for _ in range(a.resume_from): sched.step()
+    print(f'resumed at step {a.resume_from}, lr {sched.get_last_lr()[0]:.2e}', flush=True)
 t0 = time.time(); run = 0
-for step in range(1, a.steps + 1):
+for step in range(a.resume_from + 1, a.steps + 1):
     idx = torch.randint(0, len(data) - a.seq - 1, (a.batch,))
     x = torch.stack([data[i:i + a.seq + 1] for i in idx.tolist()]).long()
     logits, _ = model(x[:, :-1])
     loss = lossf(logits.reshape(-1, V), x[:, 1:].reshape(-1))
     opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
-    run = 0.98 * run + 0.02 * loss.item() / math.log(2) if step > 1 else loss.item() / math.log(2)
+    run = 0.98 * run + 0.02 * loss.item() / math.log(2) if step > a.resume_from + 1 else loss.item() / math.log(2)
     if step % 500 == 0: print(f'step {step} train {run:.3f} b/ch, {time.time() - t0:.0f} s', flush=True)
     if step % 5000 == 0 or step == a.steps:
         torch.save(model.state_dict(), a.out); print('  eval (1000 each):', evaluate(1000), flush=True)
