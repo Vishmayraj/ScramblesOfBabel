@@ -519,7 +519,11 @@ pieces in their home positions, stickers matching their face centre, and adjacen
 stickers. A chi-square test finds no difference (statistics $0.61$ to $20.03$ on 4 to 19 degrees
 of freedom). The same test separates states produced by $k$ random moves from uniform ones easily:
 $4{,}851.87$ at $k=10$, $224.40$ at $k=20$ and $81.98$ at $k=25$. Message states therefore resemble official
-competition scrambles, which are sampled uniformly, more than a person's casual scramble.
+competition scrambles, which are sampled uniformly, more than a person's casual scramble. A
+trained detector agrees: logistic regression on the colour of every sticker, with five-fold
+cross-validation, separates message states from uniform states with $49.45\%$ accuracy (area
+under the ROC curve $0.496$), while the same detector separates states from 5 or 10 random
+moves with $94.45\%$ and $73.32\%$ accuracy.
 
 \textit{One-time key.} If sender and receiver share a uniform secret $K\in[0,\N)$, used once, the
 sender transmits $c = (x + K) \bmod \N$, where $x$ is the rank of the text. For fixed $K$ this is

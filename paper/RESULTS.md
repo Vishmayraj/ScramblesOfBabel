@@ -185,3 +185,9 @@ Texts with any character outside printable ASCII have no state. Share of lines e
 | Movie lines | 2.141 | 36.75% | 5.03 | 2.148, 37.4% |
 | Tweets | 3.191 | 5.44% | 2.56 | 3.287, 5.6% |
 | SMS (NUS) | 3.624 | 20.84% | 3.32 | 3.745, 19.0% |
+
+## 16. More checks: round trips at scale and a trained detector
+
+- `babel verify 100000`: 100,000 random numbers round-trip; 200 solver runs all within 20 moves. Boundary numbers 0, 1, F-1, F, F+1 and N-1 spell and encode back.
+- `node paper/scripts/parity-table.mjs 3000` -> `results/parity-table.txt`: JavaScript and Rust spell the same text for 3,000 random numbers with the table model, and each text encodes back.
+- `node paper/scripts/steganalysis.mjs paper/data/heldout.txt` -> `results/steganalysis.txt`: logistic regression on all 54 sticker colours, 5-fold CV. Message cubes vs uniform: 49.45% accuracy, AUC 0.496 (chance). Controls, k random turns vs uniform: k=5 94.45% (0.988), 10 73.32% (0.811), 15 58.02%, 20 52.53%, 25 51.02%.

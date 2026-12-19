@@ -1,0 +1,7 @@
+message cubes 7608 vs uniform cubes 7608: accuracy %, AUC (chance 50.00, 0.500)
+  held-out sentences      49.45  0.496
+   5 random turns (control) 94.45  0.988
+  10 random turns (control) 73.32  0.811
+  15 random turns (control) 58.02  0.630
+  20 random turns (control) 52.53  0.550
+  25 random turns (control) 51.02  0.519

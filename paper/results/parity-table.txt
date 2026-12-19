@@ -1,0 +1,1 @@
+JavaScript vs Rust (table model): 3000 random numbers, 3000 agree and re-encode, 0 differ
