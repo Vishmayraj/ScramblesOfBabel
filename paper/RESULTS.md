@@ -173,4 +173,4 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 
 Every printed rate now has two decimals; the experiments were rerun with the same data and models and give the same values to the old precision (`ood-capacity.txt`, `babel.txt`, `lexicon.txt`, `secret.txt`, `objects-heldout.txt`, `physical.txt`, `sizecurve-2dp.txt`, `neural-exact-h256-final.txt`, `neural-h256-float-sameLines.txt`; the order-7 n-gram gives 70.25 / 34.89 / 5.12 / 15.88% fit). Table II bits are exact log2 of the state counts.
 
-Texts with any character outside printable ASCII have no state. Share of lines excluded (raw cleaned sets): tweets 0.84%, Singapore SMS 2.17%, UK SMS 4.27%, headlines 0.98%, movie lines 0.84%, French 61.60%, German 45.04%. Emoji are in 10 of 20,000 tweets (Sentiment140, 2009), 2 headlines, none of the SMS.
+Texts with any character outside printable ASCII have no state. Share of lines excluded (raw cleaned sets): tweets 0.84%, Singapore SMS 2.17%, UK SMS 4.27%, headlines 0.97%, movie lines 0.84%, French 61.60%, German 45.03%. Emoji are in 10 of 20,000 tweets (Sentiment140, 2009), 2 headlines, none of the SMS.
