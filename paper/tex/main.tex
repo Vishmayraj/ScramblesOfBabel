@@ -459,7 +459,7 @@ because the probability cap and the floor of the exponential table limit overcon
 predictions; the cause has not been isolated. Doubling the network to 512 hidden units (618\,KB
 compressed) in the same integer format gives $1.66$ bits per character on held-out sentences
 ($66.62\%$ fit, $6.12$ words), $2.14$ on dialogue ($36.75\%$), $3.19$ on tweets and $3.62$ on
-Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested.
+Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested. Training the 256-unit network on the same data plus informal text (movie lines, tweets, Singapore SMS and headlines, with the test lines excluded) leaves held-out sentences at $1.78$ bits per character and lowers the other sets: $2.06$ on dialogue ($38.11\%$ fit), $2.49$ on tweets, $2.89$ on Singapore SMS ($27.60\%$), $2.44$ on headlines, and $2.62$ on UK SMS, a set it never saw (against $3.31$ for the table model).
 
 \begin{figure}[t]
 \centering

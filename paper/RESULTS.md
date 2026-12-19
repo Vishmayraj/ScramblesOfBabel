@@ -191,3 +191,18 @@ Texts with any character outside printable ASCII have no state. Share of lines e
 - `babel verify 100000`: 100,000 random numbers round-trip; 200 solver runs all within 20 moves. Boundary numbers 0, 1, F-1, F, F+1 and N-1 spell and encode back.
 - `node paper/scripts/parity-table.mjs 3000` -> `results/parity-table.txt`: JavaScript and Rust spell the same text for 3,000 random numbers with the table model, and each text encodes back.
 - `node paper/scripts/steganalysis.mjs paper/data/heldout.txt` -> `results/steganalysis.txt`: logistic regression on all 54 sticker colours, 5-fold CV. Message cubes vs uniform: 49.45% accuracy, AUC 0.496 (chance). Controls, k random turns vs uniform: k=5 94.45% (0.988), 10 73.32% (0.811), 15 58.02%, 20 52.53%, 25 51.02%.
+
+## 17. Integer GRU-256 trained on mixed text
+
+`paper/scripts/prep-mixed.mjs` -> `.work/mixed` (movie 240k lines, tweets 300k, NUS SMS 25k, headlines 300k; test lines excluded; UCI SMS left out entirely). Same books + sentences plus these, 30,000 steps (steps 20,000 to 30,000 resumed from a checkpoint after a restart; Adam moments restarted). `results/neural-exact-mix256-final.txt`, `results/neural-exact-mix256-parity.txt`. Model file 332,174 bytes (204,080 gzip), SHA-256 `2b9a26f5679242190b4bcd1f53f4f1a8645b2d9e97493ddfffd0f20f92fd89e9`. 309 numbers read back exactly; JavaScript and Rust agree on all 309.
+
+| Set | mixed exact b/ch | fit | words | books-only GRU-256 exact | table model |
+|---|---|---|---|---|---|
+| Held-out | 1.784 | 60.96% | 5.95 | 1.783, 61.3% | 2.36, 33.18% |
+| Movie lines | 2.064 | 38.11% | 5.16 | 2.260, 34.7% | 2.70, 26.46% |
+| Tweets | 2.488 | 7.94% | 3.51 | 3.337, 5.4% | 3.53, 4.06% |
+| SMS (NUS) | 2.893 | 27.60% | 4.05 | 3.734, 20.2% | 3.75, 19.03% |
+| SMS (UCI, not in training) | 2.619 | 12.95% | 4.98 | -- | 3.31, 6.01% |
+| Headlines | 2.443 | 2.69% | 3.79 | -- | 3.94, 0.49% |
+
+Adding informal text costs nothing on held-out sentences and lowers every other set by 0.2 to 0.8 b/ch. UCI SMS, which the model never saw, drops from 3.31 (table) to 2.62. Float final (log): held-out 1.693, movie 2.028, tweets 2.488, sms-nus 2.918, uci 2.597, headlines 2.400.

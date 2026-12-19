@@ -1,0 +1,15 @@
+model: V 96 E 64 H 256, 276480 weight bytes
+309 numbers read back exactly; mean text 28.4 chars; 11.9 ms per number
+wrote .work/mix-dump.tsv
+  random cube says "why doe we work? whale she ben"
+  random cube says "I denie Alean is over ag"
+  random cube says "i stayed, have you good! lol Se"
+  random cube says "they droupped the house in australiously...."
+  random cube says "Justine could get those than eve"
+  random cube says "The new house on Snap $62"
+paper/data/heldout.txt: 2085 texts, 1.784 bits/char, fit 60.96%, words from the front 5.95
+.work/ood/clean/movie-lines.txt: 2204 texts, 2.064 bits/char, fit 38.11%, words from the front 5.16
+.work/ood/clean/tweets.txt: 2204 texts, 2.488 bits/char, fit 7.94%, words from the front 3.51
+.work/ood/clean/sms-nus.txt: 2174 texts, 2.893 bits/char, fit 27.60%, words from the front 4.05
+.work/ood/clean/sms-uci.txt: 2147 texts, 2.619 bits/char, fit 12.95%, words from the front 4.98
+.work/ood/clean/headlines.txt: 2157 texts, 2.443 bits/char, fit 2.69%, words from the front 3.79
