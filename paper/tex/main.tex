@@ -309,7 +309,8 @@ corrections for the six characters whose probabilities differ most from the base
 are stored as one-byte log-scale codes with a step of about $9\%$. The model occupies 281\,KB
 (206\,KB compressed with gzip). It was estimated from 49 public-domain books, the roughly two
 million English sentences of Tatoeba \cite{tatoeba}, and a list of common words, with every
-100th sentence held out for testing. Rebuilding it from these sources reproduces the deployed
+100th sentence of the books and Tatoeba held out for testing (22{,}927 sentences, 88.12\% of
+them from Tatoeba). Rebuilding it from these sources reproduces the deployed
 file byte for byte (SHA-256 \texttt{d8f63157\dots77816}). Because the model defines the
 mapping, any change to it changes the text assigned to almost every state.
 
@@ -328,7 +329,7 @@ mean number of leading whole words that fit; ``b/ch'' the mean code length per c
 \toprule
 Test set & texts & b/ch & fit & flat & words \\
 \midrule
-Held-out sentences (Tatoeba)      & 22{,}927 & 2.36 & 33.18\% & 1.16\% & 5.05 \\
+Held-out sentences                & 22{,}927 & 2.36 & 33.18\% & 1.16\% & 5.05 \\
 Movie dialogue \cite{danescu2011} & 19{,}833 & 2.70 & 26.46\% & 3.20\% & 4.22 \\
 SMS, Singapore \cite{nussms}      & 19{,}567 & 3.75 & 19.03\% & 6.68\% & 3.25 \\
 SMS, UK \cite{almeida2011}         &  4{,}325 & 3.31 &  6.01\% & 0.72\% & 4.11 \\
@@ -352,9 +353,9 @@ below one can still contain an integer. The small excess agrees with analyses of
 coding at limited precision \cite{howard1992}.
 
 \subsection{In-domain sentences}
-Table~\ref{tab:capacity} summarizes the results. Of 22{,}927 held-out Tatoeba sentences (median
+Table~\ref{tab:capacity} summarizes the results. Of 22{,}927 held-out sentences (median
 length 35 characters), $33.18\%$ fit in one state, compared with $1.86\%$ for the 32-symbol code
-(13 characters) and $1.16\%$ for the 95-character code (9 characters). By length, $96.12\%$ of
+(13 characters, after lowercasing) and $1.16\%$ for the 95-character code (9 characters). By length, $96.12\%$ of
 sentences of 10 to 19 characters fit, $89.69\%$ of 20 to 24, $65.77\%$ of 25 to 29, and
 $31.08\%$ of 30 to 34. The longest sentence that fits has 43 characters:
 \texttt{I thought you said that you didn't do that.} The first $5.05$ words of a sentence fit on
@@ -425,7 +426,7 @@ To measure the effect of model size, the model was rebuilt with 1 to 262{,}144 h
 fit rate from $17.12\%$ to $33.18\%$ and the mean words from $4.32$ to $5.05$. A model 11.84 times
 larger (2.44\,MB) reaches $42.69\%$ and $5.41$ words. A very small word table performs worse than none
 because of hash collisions. With no size constraint, an order-7 Witten-Bell character n-gram model of several
-hundred megabytes largely memorizes its training distribution. It codes held-out Tatoeba
+hundred megabytes largely memorizes its training distribution. It codes held-out
 sentences at $1.61$ bits per character ($70.25\%$ fit) but movie dialogue at $2.36$ ($34.89\%$),
 and tweets and SMS worse than the 206\,KB table ($4.71$ against $3.53$ on tweets, $4.79$ against
 $3.75$ on SMS).
@@ -449,8 +450,8 @@ all stored in the model file. Its integer weights drive the same coder, cap and 
 Theorem~1 applies unchanged. Independent Rust and JavaScript implementations produce identical
 output on every integer tested. The model is 198\,KB compressed, against 206\,KB for the table
 model. On about 2{,}000 evenly spaced texts per set, the exact integer coder codes held-out
-sentences at $1.78$ bits per character ($61.29\%$ fit, $5.95$ words, against $33.18\%$ and $5.05$ for the
-table model), movie dialogue at $2.26$ ($34.71\%$, against $26.46\%$), tweets at $3.34$ (against $3.53$),
+sentences at $1.78$ bits per character ($61.29\%$ fit, $5.95$ words, against $32.42\%$ and $5.04$ for the
+table model on the same texts), movie dialogue at $2.26$ ($34.71\%$, against $26.18\%$), tweets at $3.34$ (against $3.53$),
 and Singapore SMS at $3.73$ (against $3.75$). On the same texts the unquantized network codes
 held-out sentences at $1.69$ bits per character ($65.90\%$ fit), so quantization costs about $0.10$ bits
 per character in domain. Out of domain the integer version is slightly cheaper than the
@@ -459,7 +460,7 @@ because the probability cap and the floor of the exponential table limit overcon
 predictions; the cause has not been isolated. Doubling the network to 512 hidden units (618\,KB
 compressed) in the same integer format gives $1.66$ bits per character on held-out sentences
 ($66.62\%$ fit, $6.12$ words), $2.14$ on dialogue ($36.75\%$), $3.19$ on tweets and $3.62$ on
-Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested. Training the 256-unit network on the same data plus informal text (movie lines, tweets, Singapore SMS and headlines, with the test lines excluded) leaves held-out sentences at $1.78$ bits per character and lowers the other sets: $2.06$ on dialogue ($38.11\%$ fit), $2.49$ on tweets, $2.89$ on Singapore SMS ($27.60\%$), $2.44$ on headlines, and $2.62$ on UK SMS, a set it never saw (against $3.31$ for the table model). I keep 256 units as the reference network. The 512-unit network is about three times larger and, in JavaScript, about seven times slower ($155$ against $22$\,ms per integer), for $0.12$ bits per character and $5.33$ points of fit on held-out sentences. The returns diminish, and a coder meant to run smoothly in a web browser is better served by the smaller network. A 1024-unit network was not trained. It would take about 2.2\,MB compressed and about four times the arithmetic of the 512-unit one. Extending the straight line through the two measured networks on the logarithmic size axis (Fig.~\ref{fig:size}) gives an optimistic bound of $72.5\%$ fit, $6.31$ words and $1.53$ bits per character on held-out sentences, close to GPT-2 in floating point. Because returns diminish, I expect it to fall short of this bound.
+Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested. Training the 256-unit network on the same data plus informal text (movie lines, tweets, Singapore SMS and headlines, with the test lines excluded) leaves held-out sentences at $1.78$ bits per character and lowers the other sets: $2.06$ on dialogue ($38.11\%$ fit), $2.49$ on tweets, $2.89$ on Singapore SMS ($27.60\%$), $2.44$ on headlines, and $2.62$ on UK SMS, a set it never saw (against $3.31$ for the table model). I keep 256 units as the reference network. The 512-unit network is about three times larger and, in JavaScript, about seven times slower ($155$ against $22$\,ms per integer), for $0.12$ bits per character and $5.33$ points of fit on held-out sentences. The returns diminish, and a coder meant to run smoothly in a web browser is better served by the smaller network. A 1024-unit network was not trained. It would take about 2.2\,MB compressed and about four times the arithmetic of the 512-unit one. Extending the straight line through the two measured networks on the logarithmic size axis (Fig.~\ref{fig:size}) gives an optimistic bound of $72.5\%$ fit, $6.31$ words and $1.52$ bits per character on held-out sentences, close to GPT-2 in floating point. Because returns diminish, I expect it to fall short of this bound.
 
 \begin{figure}[t]
 \centering
@@ -496,7 +497,7 @@ integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). Dot
 \label{sec:random}
 
 Because the map is a bijection, every state decodes to some text. Decoding uniformly random
-integers samples from the model, and the output resembles English: \texttt{Doing that yow frencts k}, \texttt{Them or cert he My note}. Decoded texts have a median length of 25 characters and a
+integers samples from the model, and the output resembles English: \texttt{Doing that yow\ \ \ frencts k}, \texttt{Them or cert he My note}. Decoded texts have a median length of 25 characters and a
 99th percentile of 34. Of the word tokens in 100{,}000 random states, $64.00\%$ appear in a list
 of 9{,}894 common English words, against $3.08\%$ for uniformly random character strings of the
 same lengths and $87.86\%$ for real sentences. The $1.47\%$ of states in the fixed-length range decode to
@@ -575,9 +576,9 @@ in these sets (10 of 20{,}000 tweets, which date from 2009) but common in curren
 escape symbol followed by the UTF-8 bytes of the character would restore a bijection over all of
 Unicode at a cost of up to 32 bits per emoji under a flat byte code; a model trained on text
 with emoji would price them lower. Within ASCII, title case and user handles are expensive. The in-domain test set shares a source with the training data, so the
-out-of-domain results are the better estimate of general use. With about 20{,}000 texts per set,
-the standard error of a fit rate is at most $0.31$ percentage points; for the neural results on
-1{,}000 to 2{,}085 texts it is $1.07$ to $1.41$ points. The model is part of the mapping, and $65.23$
+out-of-domain results are the better estimate of general use. For the sets of about 20{,}000
+texts the standard error of a fit rate is at most $0.31$ percentage points ($0.36$ for the
+4{,}325 UK messages); for the neural results on 1{,}000 to 2{,}204 texts it is at most $1.58$ points. The model is part of the mapping, and $65.23$
 bits leave no room for a version identifier, so the parties must agree on the model in advance,
 as they must agree on a one-time key. No user study of manual encoding, scrambling and decoding has been conducted.
 

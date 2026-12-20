@@ -120,7 +120,7 @@ subdivision.
 \caption{Cumulative ideal code length under the character model. A text longer than nine
 characters fits if its code length stays below the dashed line at $\log_2(\N-F)=65.21$ bits, the
 capacity remaining after the fixed-length code has taken the first $F$ integers
-(Section~\ref{sec:coding}-A). \texttt{qzxj vkpw} exceeds it but fits through
+(Section~\ref{sec:coding}). \texttt{qzxj vkpw} exceeds it but fits through
 the fixed-length range (Section~\ref{sec:exact}).}
 \label{fig:meter}
 \end{figure}
@@ -201,7 +201,7 @@ digit, sentence-final punctuation, start of text, other). A hashed word table ad
 current partial word, or at a boundary the previous word, selects one of 16{,}384 buckets that
 store corrections for six characters. Weights are one-byte log-scale codes, and the model is
 206\,KB compressed. It was estimated from 49 public-domain books, about two million Tatoeba
-sentences \cite{tatoeba} with every 100th held out, and a common-word list, and it rebuilds byte
+sentences \cite{tatoeba} and a common-word list, with every 100th sentence of the books and Tatoeba held out, and it rebuilds byte
 for byte from these sources. Because the model defines the mapping, changing it changes the text
 of almost every state.
 
@@ -241,7 +241,7 @@ maximum $1.90$), in line with analyses of limited-precision arithmetic coding
 because a final section of ideal width below one can still contain an integer.
 
 \textit{In-domain text.} Of 22{,}927 held-out sentences (median 35 characters), $33.18\%$ fit,
-against $1.86\%$ for the 32-symbol code and $1.16\%$ for the 95-character code
+against $1.86\%$ for the 32-symbol code (after lowercasing) and $1.16\%$ for the 95-character code
 (Table~\ref{tab:capacity}). Of sentences of 10 to 19 characters $96.12\%$ fit, and of 30 to 34
 characters $31.08\%$. The longest that fits has 43 characters. On average the first $5.05$ words
 fit, against $1.69$ under the fixed-length code; a 2048-word code stores five words but covers
@@ -352,8 +352,8 @@ after up to two accidental turns, with every remaining case detected.
 The coder accepts only printable ASCII; an escape symbol followed by UTF-8 bytes would extend the
 bijection to all of Unicode, at a cost of up to 32 bits per emoji under a flat byte code. The
 in-domain test set shares a source with the training data, so the out-of-domain rows are the
-better estimate of general use. The standard error of a fit rate is at most 0.31 percentage
-points on 20{,}000 texts and 1.07 to 1.41 points for the neural results. The model leaves no room
+better estimate of general use. The standard error of a fit rate is at most 0.36 percentage
+points for the table model and 1.58 points for the neural results. The model leaves no room
 in 65.23 bits for a version identifier. No user study of manual encoding and decoding has been
 conducted.
 

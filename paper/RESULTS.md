@@ -21,7 +21,7 @@ Every number here has its raw output in `paper/results/` and the command that ma
 
 | Set | texts | b/ch | fit (priced) | fit (flat ASCII) | words from the front |
 |---|---|---|---|---|---|
-| Held-out Tatoeba | 22,927 | 2.36 | 33.18% | 1.16% | 5.05 |
+| Held-out (Tatoeba and books) | 22,927 | 2.36 | 33.18% | 1.16% | 5.05 |
 | Movie lines (Cornell) | 19,833 | 2.70 | 26.46% | 3.20% | 4.22 |
 | SMS, NUS (Singapore) | 19,567 | 3.75 | 19.0% | 6.7% | 3.25 |
 | SMS, UCI (ham) | 4,325 | 3.31 | 6.0% | 0.7% | 4.11 |
