@@ -5,8 +5,9 @@ type: software
 authors:
   - family-names: Zala
     given-names: Vishmayraj
-    affiliation: Gujarat Technological University
+    email: zalavishmayraj@gmail.com
     orcid: "https://orcid.org/0009-0007-9796-9449"
+license: MIT
 repository-code: "https://github.com/Vishmayraj/ScramblesOfBabel"
 keywords:
   - Rubik's Cube
