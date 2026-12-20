@@ -80,25 +80,27 @@ Any printable ASCII text can be spelled: letters in both cases, digits, space an
 A flat code would cost log₂ 95 ≈ 6.6 bits a character, and a cube holds about 65.2 bits (log₂ N), so only 9 characters would fit. Instead the cube's numbers are split in two:
 
 - **Numbers below F = 95⁰ + 95¹ + … + 95⁹** hold every text of up to 9 characters as a bijective base-95 numeral. So **any 9 characters always fit**, whatever they are.
-- **Numbers from F up** hold texts of 10 characters or more, *arithmetic-coded* with a letter model. Each character gets a share of the remaining numbers in proportion to how likely it is to come next. After the tenth character, exactly one number at each step means "the text ends here". Common English takes big shares and costs few bits; odd strings take small shares and run out sooner.
+- **Numbers from F up** hold texts of 10 characters or more, *arithmetic-coded* with a small neural network. Each character gets a share of the remaining numbers in proportion to how likely it is to come next. After the tenth character, exactly one number at each step means "the text ends here". Common English takes big shares and costs few bits; odd strings take small shares and run out sooner.
 
 Decoding walks the same splits, so a number names one text and nothing else, and every number spells something. No character may take more than 80% of a step, so no number spells more than about 200 characters.
 
-The letter model is a small table (`engine/src/model.bin`, about 280 KB, built by `scripts/build-model.mjs`). It looks at the classes of the last two characters, the letters of the current word so far, and the previous word. Its counts come from public-domain books from Project Gutenberg, English sentences from Tatoeba, and a list of common words. Weights are whole numbers, so the Rust engine and the JavaScript in the browser agree exactly.
+The model is a one-layer GRU over characters with 256 hidden units (`engine/src/gru.sbn`, 332 KB, 204 KB gzipped). It is trained in floating point by `paper/scripts/train-char.py` and exported by `paper/scripts/export-char.py` as 8-bit weights with power-of-two scales, a fixed-point hidden state and lookup tables for the activations. Every step is whole-number arithmetic, so the Rust engine (`engine/src/neural.rs`) and the JavaScript in the browser (`src/engine/gru.js`) agree exactly. It learned from public-domain books from Project Gutenberg, English sentences from Tatoeba, film dialogue, tweets, text messages and news headlines, with every test line kept out.
 
-**How much fits.** On 22,927 Tatoeba sentences held out from training (`cargo run --release --example capacity -- <file>`):
+Until December 2026 the site used a letter table instead (`engine/src/model.bin`, built by `scripts/build-model.mjs`; still in `engine/src/text.rs` and `src/engine/letters.js` for the paper's measurements). The network fits nearly twice as many sentences at the same size. Switching changed what every number past F spells.
+
+**How much fits.** On 22,927 Tatoeba sentences held out from training (`paper/results/site-gru-stats.txt`):
 
 | Length | Fit in one cube |
 |---|---|
 | 1-9 | 100% (always) |
-| 10-19 | 96% |
-| 20-24 | 90% |
-| 25-29 | 66% |
-| 30-34 | 31% |
-| 35-39 | 8% |
-| 40 and up | under 1% |
+| 10-19 | 99% |
+| 20-24 | 98% |
+| 25-29 | 94% |
+| 30-34 | 85% |
+| 35-39 | 65% |
+| 40 and up | 20% |
 
-The model averages 2.36 bits a character on those sentences. The longest that fit was 43 characters. As you type, a thin line under the field shows how much of the cube the text uses. It starts to glitch as it fills and breaks apart when the text no longer fits.
+Overall 61% fit, against 33% for the old letter table. The model averages 1.78 bits a character on those sentences. The longest that fit was 74 characters. As you type, a thin line under the field shows how much of the cube the text uses. It starts to glitch as it fills and breaks apart when the text no longer fits.
 
 Then a second keyed Feistel permutation of [1, N) scatters the number. Short words land on big, arbitrary-looking numbers: "anna" is Cube №24,614,554,465,845,098,430, and "a" is somewhere in the quintillions.
 
@@ -259,9 +261,27 @@ That rebuilds the wasm and the native `babel` binary. Rust's own tests:
 cd engine; cargo test --release
 ```
 
+### The model
+
+The network is committed twice, as `engine/src/gru.sbn` (read by Rust) and `src/engine/gru-model.js` (the same bytes in base64). Retraining it changes what every number spells, so only do it on purpose. Training needs Python with PyTorch (CPU is enough, about 4 hours) and the data below plus the cleaned informal sets from `paper/scripts/prep-mixed.mjs`:
+
+```powershell
+python paper/scripts/train-char.py --books <books-folder> --sentences eng_sentences.tsv --extra movie-lines.txt --extra tweets.txt --extra sms-nus.txt --extra headlines.txt --hidden 256 --steps 30000 --out char.pt --test paper/data/heldout.txt
+```
+
+```powershell
+python paper/scripts/export-char.py char.pt engine/src/gru.sbn --hidden 256
+```
+
+```powershell
+node scripts/gru-to-js.mjs
+```
+
+Then `npm run engine` and `npm test`. Training is not bit-reproducible across machines, so the committed file is the record (SHA-256 `2b9a26f5...92fd89e9`).
+
 ### The letter model
 
-The model that prices text is committed twice, as `engine/src/model.bin` (read by Rust) and `src/engine/model.js` (the same bytes in base64, read by the browser). Both are written by `scripts/build-model.mjs`. Rebuilding it changes what every number spells, so only do it on purpose. You need:
+The old letter table is committed twice, as `engine/src/model.bin` (read by Rust) and `src/engine/model.js` (the same bytes in base64, read by the browser). Both are written by `scripts/build-model.mjs`. Rebuilding it changes what every number spells, so only do it on purpose. You need:
 
 - a folder of Project Gutenberg plain-text books (the 49 used are listed in `paper/data/gutenberg-ids.txt`),
 - Tatoeba's English sentences, `eng_sentences.tsv` from https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2,
@@ -328,12 +348,17 @@ src/
   engine-client.js      talks to the worker
   engine.worker.js      runs the wasm engine off the main thread
   engine/               JS reference engine: rank, cube, facelets, text
+  engine/gru.js         the integer GRU coder (matches engine/src/neural.rs)
+  engine/gru-model.js   the GRU model (base64), written by scripts/gru-to-js.mjs
+  engine/letters.js     the old letter-table coder, for the paper's measurements
   engine/model.js       the letter model (base64), written by scripts/build-model.mjs
   styles.css
 engine/                 Rust engine
   src/rank.rs           cube ↔ number bijection, Feistel
   src/solver.rs         two-phase solver, deterministic budget
-  src/text.rs           spells (priced text coder) and fingerprints
+  src/neural.rs         spells: the integer GRU coder the site uses
+  src/gru.sbn           the GRU model (SBN1 format)
+  src/text.rs           fingerprints, the Feistel scatter, and the old letter-table coder
   src/model.bin         the letter model, written by scripts/build-model.mjs
   src/antipodes.rs      proven depth-20 positions
   src/symmetry.rs       48 symmetries
@@ -360,7 +385,11 @@ DESIGN.md               the design system: colour, type, layout, motion, sound, 
 - God's number 20: Tomas Rokicki, Herbert Kociemba, Morley Davidson and John Dethridge, *cube20.org*, 2010.
 - Two-phase algorithm: Herbert Kociemba.
 - Superflip as a depth-20 position: Michael Reid, 1995. Superflip with Fourspot: Jaap Scherphuis's puzzle pages.
-- Letter model data: public-domain books from Project Gutenberg, and English sentences from Tatoeba (tatoeba.org), CC BY 2.0 FR.
+- Model data: public-domain books from Project Gutenberg; English sentences from Tatoeba (tatoeba.org), CC BY 2.0 FR; the Cornell Movie-Dialogs Corpus; Sentiment140 tweets; the NUS SMS Corpus; UCI News Aggregator headlines.
 - Pricing letters by how often they come: Claude Shannon, *Prediction and Entropy of Printed English*, 1951.
 - The idea: Jorge Luis Borges, *The Library of Babel* (1941), and Jonathan Basile's *libraryofbabel.info*.
 - Fonts: Martian Mono and Source Serif 4, under the SIL Open Font License.
+
+## License
+
+Code and models: MIT (`LICENSE`). Paper text and figures in `paper/tex/`: CC BY 4.0. The training and test data keep their own licenses.

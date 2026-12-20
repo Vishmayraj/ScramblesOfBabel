@@ -4,7 +4,7 @@
 // detector must separate.
 //   node paper/scripts/steganalysis.mjs <sentences.txt>
 import { readFileSync } from 'node:fs';
-import { inscribe, fitsInscription, normaliseInscription } from '../../src/engine/text.js';
+import { inscribe, fitsInscription, normaliseInscription } from '../../src/engine/letters.js';
 import { N, addressToState } from '../../src/engine/rank.js';
 import { solved, applyMoves } from '../../src/engine/cube.js';
 import { toFacelets } from '../../src/engine/facelets.js';

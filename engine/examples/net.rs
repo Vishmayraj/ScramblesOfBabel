@@ -4,7 +4,7 @@
 //!   cargo run --release --example net -- "meet me at the old bridge"
 use babel::cube::format_moves;
 use babel::facelets::to_facelets;
-use babel::text::inscribe;
+use babel::neural::inscribe;
 use babel::Entry;
 
 fn main() {

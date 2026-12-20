@@ -4,7 +4,8 @@ use babel::cube::{format_moves, parse_moves, Cube};
 use babel::facelets::{from_facelets, parse_facelet_string, to_facelets};
 use babel::pattern::Pattern;
 use babel::rank::{address_of, cube_at, format_address, parse_address, N};
-use babel::text::{fingerprint, inscribe, normalise_inscription, read_inscription};
+use babel::neural::{inscribe, read_inscription};
+use babel::text::{fingerprint, normalise_inscription};
 use babel::{antipodes, solver, symmetry, Entry};
 use std::process::exit;
 use std::time::Instant;
@@ -78,12 +79,19 @@ fn main() {
             }
             return;
         }
-        "spell" => {
-            // inscription address per text, and the text per address (used by the JS cross-check)
+        "spell" | "spell-letters" => {
+            // inscription address per text, and the text per address (used by the JS cross-checks);
+            // spell-letters uses the old letter-table coder, for paper/scripts/parity-table.mjs
+            let table = args[0] == "spell-letters";
             for a in &args[1..] {
                 match parse_address(a) {
-                    Some(addr) if a.chars().all(|c| c.is_ascii_digit()) => println!("{}", read_inscription(addr)),
-                    _ => println!("{}", inscribe(&normalise_inscription(a)).map(|v| v.to_string()).unwrap_or_else(|e| format!("{e:?}"))),
+                    Some(addr) if a.chars().all(|c| c.is_ascii_digit()) => println!("{}",
+                        if table { babel::text::read_inscription(addr) } else { read_inscription(addr) }),
+                    _ => {
+                        let t = normalise_inscription(a);
+                        let r = if table { babel::text::inscribe(&t) } else { inscribe(&t) };
+                        println!("{}", r.map(|v| v.to_string()).unwrap_or_else(|e| format!("{e:?}")))
+                    }
                 }
             }
             return;

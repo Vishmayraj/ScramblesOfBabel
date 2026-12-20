@@ -5,6 +5,7 @@
 pub mod antipodes;
 pub mod cube;
 pub mod facelets;
+pub mod neural;
 pub mod pattern;
 pub mod rank;
 pub mod solver;
@@ -37,7 +38,7 @@ impl Entry {
         cube::invert_moves(&self.solution)
     }
     pub fn inscription(&self) -> String {
-        text::read_inscription(self.address)
+        neural::read_inscription(self.address)
     }
     /// For the browser, which spells the text itself (src/engine/text.js).
     pub fn to_json(&self) -> String {

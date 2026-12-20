@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { N } from '../../src/engine/rank.js';
-import { numeral, spell } from '../../src/engine/text.js';
+import { numeral, spell } from '../../src/engine/letters.js';
 import MODEL_B64 from '../../src/engine/model.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
