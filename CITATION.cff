@@ -8,6 +8,14 @@ authors:
     email: zalavishmayraj@gmail.com
     orcid: "https://orcid.org/0009-0007-9796-9449"
 license: MIT
+doi: 10.5281/zenodo.25456158
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25456158
+    description: All versions on Zenodo
+  - type: doi
+    value: 10.5281/zenodo.25456159
+    description: Version paper-v1
 repository-code: "https://github.com/Vishmayraj/ScramblesOfBabel"
 keywords:
   - Rubik's Cube

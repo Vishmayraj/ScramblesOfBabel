@@ -2,6 +2,8 @@
 
 **Live: [vishmayraj.github.io/ScramblesOfBabel](https://vishmayraj.github.io/ScramblesOfBabel/)**
 
+Code, models and papers on Zenodo: [doi:10.5281/zenodo.25456158](https://doi.org/10.5281/zenodo.25456158)
+
 A Rubik's Cube can be arranged in exactly **43,252,003,274,489,856,000** ways. This site gives every one of them a permanent number, from Cube №0 (solved) to Cube №43,252,003,274,489,855,999, and shows any of them as a real 3D cube you can turn, scrub back to solved and share.
 
 Nothing is stored. There is no server, database or account. Every cube is computed from its number, and every number from its cube, in your browser. A link like `#k=47553` will open the same cube on any device, forever.
