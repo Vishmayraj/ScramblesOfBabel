@@ -44,7 +44,9 @@ const unif = Array.from({ length: msgs.length }, uniform);
 console.log(`message cubes ${msgs.length} vs uniform cubes ${unif.length}: accuracy %, AUC (chance 50.00, 0.500)`);
 const r = cv(msgs, unif); console.log(`  held-out sentences      ${r.acc}  ${r.auc}`);
 for (const k of [5, 10, 15, 20, 25]) {
-  const turned = Array.from({ length: msgs.length }, () => applyMoves(solved(), Array.from({ length: k }, () => Math.floor(rnd() * 18))));
+  // k face turns, never the same face twice in a row (as engine/examples/secret.rs does)
+  const turns = () => { const ms = []; let last = -1; while (ms.length < k) { const m = Math.floor(rnd() * 18); if (Math.floor(m / 3) !== last) { ms.push(m); last = Math.floor(m / 3); } } return ms; };
+  const turned = Array.from({ length: msgs.length }, () => applyMoves(solved(), turns()));
   const c = cv(turned, Array.from({ length: msgs.length }, uniform));
   console.log(`  ${String(k).padStart(2)} random turns (control) ${c.acc}  ${c.auc}`);
 }

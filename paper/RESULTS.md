@@ -161,7 +161,7 @@ A one-layer GRU over characters, exported as integers only: int8 weights with po
 ## 13. Where the remaining paper numbers come from
 
 - Qwen2.5-0.5B (1,000 texts per set, `results/neural.txt`): held-out 1.506 b/ch, 71.1% fit, 6.46 words; movie 1.626, 43.0%; SMS-NUS 2.589, 23.2%; tweets 2.124, 8.7%; headlines 1.812, 10.7%.
-- 32-sign flat code 1.9%, length breakdown (96% / 90% / two in three / under half), longest fit 43 chars, 200,000 random cubes (median 25, 99th pct 34, longest 46): measured before this branch, recorded in `HANDOVER.md` (capacity table and section on random cubes).
+- 32-sign flat code 1.86%, length breakdown (96% / 90% / two in three / under a third), longest fit 43 chars: `results/ood-capacity.txt` (heldout section). 200,000 random cubes (mean 24.55, median 25, 99th pct 34, longest 46): `results/random-lengths.txt`.
 - One photo: `results/physical.txt` E, median over 2,000 random cubes of log2(cubes consistent with the U, R, F faces) = 12.7, so 65.2 - 12.7 = 52.6 bits. Information count only, no coder.
 - Words list for section 7: 9,894 words (`results/babel.txt`).
 - Standard errors quoted in Limits: sqrt(p(1-p)/n), e.g. 0.33 at n = 22,927 gives 0.3 points; 0.59 at n = 2,000 gives 1.1 points.
@@ -190,7 +190,7 @@ Texts with any character outside printable ASCII have no state. Share of lines e
 
 - `babel verify 100000`: 100,000 random numbers round-trip; 200 solver runs all within 20 moves. Boundary numbers 0, 1, F-1, F, F+1 and N-1 spell and encode back.
 - `node paper/scripts/parity-table.mjs 3000` -> `results/parity-table.txt`: JavaScript and Rust spell the same text for 3,000 random numbers with the table model, and each text encodes back.
-- `node paper/scripts/steganalysis.mjs paper/data/heldout.txt` -> `results/steganalysis.txt`: logistic regression on all 54 sticker colours, 5-fold CV. Message cubes vs uniform: 49.45% accuracy, AUC 0.496 (chance). Controls, k random turns vs uniform: k=5 94.45% (0.988), 10 73.32% (0.811), 15 58.02%, 20 52.53%, 25 51.02%.
+- `node paper/scripts/steganalysis.mjs paper/data/heldout.txt` -> `results/steganalysis.txt`: logistic regression on all 54 sticker colours, 5-fold CV. Message cubes vs uniform: 49.45% accuracy, AUC 0.496 (chance). Controls, k random turns (never the same face twice in a row) vs uniform: k=5 91.37% (AUC 0.975), 10 62.36% (0.678), 15 53.20%, 20 50.95%, 25 49.99%.
 
 ## 17. Integer GRU-256 trained on mixed text
 
