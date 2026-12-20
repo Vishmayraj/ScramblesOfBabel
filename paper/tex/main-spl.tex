@@ -261,7 +261,9 @@ arithmetic and drives the same coder, so Theorem~1 applies (Fig.~\ref{fig:size})
 $61.29\%$ of held-out sentences (Table~\ref{tab:capacity}); independent Rust and JavaScript
 implementations agree on every integer tested. Quantization costs about $0.10$ bits per character against the floating-point network. With 512
 hidden units (618\,KB) the integer network fits $66.62\%$ of held-out sentences and $36.75\%$ of
-dialogue. The 256-unit network trained with informal text added (the mixed GRU; test lines
+dialogue, but it is three times larger and seven times slower in JavaScript ($155$ against $22$\,ms
+per integer); for a coder meant to run smoothly in a browser these diminishing returns favour
+256 units. The 256-unit network trained with informal text added (the mixed GRU; test lines
 excluded) keeps $1.78$ bits per character on held-out sentences and codes tweets at $2.49$ and
 UK SMS, which it never saw, at $2.62$, against $3.53$ and $3.31$ for the table model.
 
