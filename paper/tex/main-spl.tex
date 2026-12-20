@@ -31,18 +31,16 @@ E-mail: \href{mailto:zalavishmayraj@gmail.com}{\mbox{zalavishmayraj@gmail.com}}.
 
 \begin{abstract}
 Arithmetic coding maps text to bit strings of unbounded length, but some uses need a bijection
-between text and a finite set of objects, such as the orderings of a deck of cards or the states
-of a puzzle. This letter constructs an exact bijection between variable-length text and the
+between text and a finite set of objects, such as card orderings or puzzle states. This letter constructs an exact bijection between variable-length text and the
 integers $[0,\N)$ for any $\N$, using integer arithmetic only. A length split, explicit
 termination and a probability cap make every integer decode to exactly one text, and exactness is
-proved. The coder is driven by a single-layer recurrent network quantized to 8-bit weights, a
-fixed-point state and stored activation tables, so that independent Rust and JavaScript
-implementations agree on every integer tested. Exactness costs 0.03 bits per message on average
-over an ideal code, with a median of zero. On the $4.3\times10^{19}$ states of a Rubik's Cube, the
-204\,KB network fits 60.96\% of held-out English sentences in one state, against 32.42\% for an
-n-gram model of the same size and 1.01\% for a fixed-length code; on a 52-card deck it fits
-97.70\%. As an application, the bijection gives a perfectly secret, deniable steganographic
-channel.
+proved. The coder is driven by a recurrent network quantized to 8-bit weights, a fixed-point state
+and stored activation tables, so that independent Rust and JavaScript implementations agree on
+every integer tested. Exactness costs 0.03 bits per message on average over an ideal code. On the
+$4.3\times10^{19}$ states of a Rubik's Cube, the network fits 60.96\% of held-out English
+sentences in one state, against 32.42\% for an n-gram model of the same size and 1.01\% for a
+fixed-length code; on a 52-card deck it fits 97.70\%. The bijection also gives a perfectly
+secret, deniable steganographic channel.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -70,7 +68,13 @@ arithmetic only, so that independent implementations produce identical output
 (Section~\ref{sec:model}). It measures the cost of exactness and the capacity of two benchmark
 domains, the $\N\approx4.3\times10^{19}$ states of the Rubik's Cube and the $52!$ orders of a deck,
 on in-domain and out-of-domain English (Section~\ref{sec:results}). Section~\ref{sec:hiding} gives
-a steganographic application. Code, models and results are public \cite{zenodo}.
+a steganographic application. Code, models and results are public \cite{zenodo}, and a longer
+companion preprint gives more detail \cite{preprint}.\footnote{The preprint \cite{preprint} was
+posted by the author before this submission and has not been peer reviewed. It presents the same
+construction for a general audience, with an n-gram model as its main model. This letter is the
+first submission of the work for publication; it adds the bound on the probability cap, the
+measurements of the coder with the quantized network on a common sample and on the deck, and the
+relation to asymmetric numeral systems.}
 
 \section{Ranking Objects and Coding Text}
 \label{sec:coding}
