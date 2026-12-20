@@ -263,7 +263,8 @@ implementations agree on every integer tested. Quantization costs about $0.10$ b
 hidden units (618\,KB) the integer network fits $66.62\%$ of held-out sentences and $36.75\%$ of
 dialogue, but it is three times larger and seven times slower in JavaScript ($155$ against $22$\,ms
 per integer); for a coder meant to run smoothly in a browser these diminishing returns favour
-256 units. The 256-unit network trained with informal text added (the mixed GRU; test lines
+256 units. Extending the line through both networks to 1024 units (2.2\,MB, not trained)
+bounds the gain at $72.5\%$ fit (Fig.~\ref{fig:size}). The 256-unit network trained with informal text added (the mixed GRU; test lines
 excluded) keeps $1.78$ bits per character on held-out sentences and codes tweets at $2.49$ and
 UK SMS, which it never saw, at $2.62$, against $3.53$ and $3.31$ for the table model.
 
@@ -302,15 +303,16 @@ $7\times7\times7$ cube           & 532.47 & 43.20 & 225.32 \\
 \centering
 \begin{tikzpicture}
 \begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, xlabel={model size (KB, gzip)},
-  ylabel={words per state}, ymin=3.8, ymax=6.2, axis y line*=left, scale only axis, xmin=40, xmax=3000,
+  ylabel={words per state}, ymin=3.8, ymax=6.7, axis y line*=left, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
 \addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
 \label{pl:words}
 \addplot[only marks, mark=star, mark size=3pt, blue, thick] coordinates {(198,5.95)(618,6.12)};
 \label{pl:gru}
+\addplot[blue, densely dotted, mark=o, mark size=2pt, mark indices={2}] coordinates {(618,6.12)(2170,6.31)};
 \end{semilogxaxis}
 \begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, ylabel={sentences that fit (\%)},
-  ymin=10, ymax=70, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
+  ymin=10, ymax=80, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
   tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
   legend pos=south east, legend style={font=\scriptsize}]
 \addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
@@ -318,10 +320,11 @@ $7\times7\times7$ cube           & 532.47 & 43.20 & 225.32 \\
 \addlegendentry{fit}
 \addplot[only marks, mark=star, mark size=3pt, red, thick] coordinates {(198,61.29)(618,66.62)};
 \addlegendentry{GRU (exact)}
+\addplot[red, densely dotted, mark=o, mark size=2pt, mark indices={2}, forget plot] coordinates {(618,66.62)(2170,72.5)};
 \end{semilogxaxis}
 \end{tikzpicture}
 \caption{Capacity against model size on held-out sentences for the table model (lines) and the
-integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). The deployed table model is 206\,KB. At 256 buckets
+integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). Dotted lines and circles: projected bound for 1024 units, not trained. The deployed table model is 206\,KB. At 256 buckets
 (50\,KB) the word table performs worse than none because of hash collisions.}
 \label{fig:size}
 \end{figure}
