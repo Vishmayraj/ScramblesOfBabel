@@ -23,10 +23,8 @@
 Permutation States}
 
 \author{\IEEEauthorblockN{Vishmayraj Zala}
-\IEEEauthorblockA{Gujarat Technological University, Ahmedabad, India \\
-ORCID: \href{https://orcid.org/0009-0007-9796-9449}{0009-0007-9796-9449}
-% Author: add a contact e-mail here (IEEE requires one)
-}}
+\IEEEauthorblockA{ORCID: \href{https://orcid.org/0009-0007-9796-9449}{0009-0007-9796-9449} \\
+e-mail: \href{mailto:zalavishmayraj@gmail.com}{zalavishmayraj@gmail.com}}}
 
 \maketitle
 
@@ -61,10 +59,10 @@ steganography
 \begin{figure}[t]
 \centering
 \input{net.tex}
-\caption{The state that encodes \texttt{meet me at the old bridge}, shown as a facelet net (up
+\caption{The state that encodes \texttt{meet me at the old bridge} under the integer network of Section~\ref{sec:results}, shown as a facelet net (up
 face on top; left, front, right and back in the middle row; down face below). It is reached from
-the solved state by the 18-move sequence
-\texttt{B2 R2 B2 U2 F2 D2 U R2 U' B' U' R F' U R2 D2 L D'}.}
+the solved state by the 20-move sequence
+\texttt{R L U2 F U2 L B U' D2 L2 B' R2 U2 F L2 F2 U2 L2 D2 L2}.}
 \label{fig:net}
 \end{figure}
 
@@ -310,7 +308,7 @@ are stored as one-byte log-scale codes with a step of about $9\%$. The model occ
 (206\,KB compressed with gzip). It was estimated from 49 public-domain books, the roughly two
 million English sentences of Tatoeba \cite{tatoeba}, and a list of common words, with every
 100th sentence of the books and Tatoeba held out for testing (22{,}927 sentences, 88.12\% of
-them from Tatoeba). Rebuilding it from these sources reproduces the deployed
+them from Tatoeba). Rebuilding it from these sources reproduces the published
 file byte for byte (SHA-256 \texttt{d8f63157\dots77816}). Because the model defines the
 mapping, any change to it changes the text assigned to almost every state.
 
@@ -422,7 +420,7 @@ $7\times7\times7$ cube           & 532.47 & 43.20 & 225.32 \\
 
 \subsection{Model size and neural models}
 To measure the effect of model size, the model was rebuilt with 1 to 262{,}144 hash buckets
-(Fig.~\ref{fig:size}). Moving from no word table (47\,KB) to the deployed one (206\,KB) raises the
+(Fig.~\ref{fig:size}). Moving from no word table (47\,KB) to the 206\,KB one raises the
 fit rate from $17.12\%$ to $33.18\%$ and the mean words from $4.32$ to $5.05$. A model 11.84 times
 larger (2.44\,MB) reaches $42.69\%$ and $5.41$ words. A very small word table performs worse than none
 because of hash collisions. With no size constraint, an order-7 Witten-Bell character n-gram model of several
@@ -460,7 +458,7 @@ because the probability cap and the floor of the exponential table limit overcon
 predictions; the cause has not been isolated. Doubling the network to 512 hidden units (618\,KB
 compressed) in the same integer format gives $1.66$ bits per character on held-out sentences
 ($66.62\%$ fit, $6.12$ words), $2.14$ on dialogue ($36.75\%$), $3.19$ on tweets and $3.62$ on
-Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested. Training the 256-unit network on the same data plus informal text (movie lines, tweets, Singapore SMS and headlines, with the test lines excluded) leaves held-out sentences at $1.78$ bits per character and lowers the other sets: $2.06$ on dialogue ($38.11\%$ fit), $2.49$ on tweets, $2.89$ on Singapore SMS ($27.60\%$), $2.44$ on headlines, and $2.62$ on UK SMS, a set it never saw (against $3.31$ for the table model). I keep 256 units as the reference network. The 512-unit network is about three times larger and, in JavaScript, about seven times slower ($155$ against $22$\,ms per integer), for $0.12$ bits per character and $5.33$ points of fit on held-out sentences. The returns diminish, and a coder meant to run smoothly in a web browser is better served by the smaller network. A 1024-unit network was not trained. It would take about 2.2\,MB compressed and about four times the arithmetic of the 512-unit one. Extending the straight line through the two measured networks on the logarithmic size axis (Fig.~\ref{fig:size}) gives an optimistic bound of $72.5\%$ fit, $6.31$ words and $1.52$ bits per character on held-out sentences, close to GPT-2 in floating point. Because returns diminish, I expect it to fall short of this bound.
+Singapore SMS, and the Rust and JavaScript implementations again agree on every integer tested. Training the 256-unit network on the same data plus informal text (movie lines, tweets, Singapore SMS and headlines, with the test lines excluded) leaves held-out sentences at $1.78$ bits per character and lowers the other sets: $2.06$ on dialogue ($38.11\%$ fit), $2.49$ on tweets, $2.89$ on Singapore SMS ($27.60\%$), $2.44$ on headlines, and $2.62$ on UK SMS, a set it never saw (against $3.31$ for the table model). I keep 256 units as the reference network, and the 256-unit network trained with informal text is the one the public web implementation uses. The 512-unit network is about three times larger and, in JavaScript, about seven times slower ($155$ against $22$\,ms per integer), for $0.12$ bits per character and $5.33$ points of fit on held-out sentences. The returns diminish, and a coder meant to run smoothly in a web browser is better served by the smaller network. A 1024-unit network was not trained. It would take about 2.2\,MB compressed and about four times the arithmetic of the 512-unit one. Extending the straight line through the two measured networks on the logarithmic size axis (Fig.~\ref{fig:size}) gives an optimistic bound of $72.5\%$ fit, $6.31$ words and $1.52$ bits per character on held-out sentences, close to GPT-2 in floating point. Because returns diminish, I expect it to fall short of this bound.
 
 \begin{figure}[t]
 \centering
@@ -487,7 +485,7 @@ Singapore SMS, and the Rust and JavaScript implementations again agree on every 
 \end{semilogxaxis}
 \end{tikzpicture}
 \caption{Capacity against model size on held-out sentences for the table model (lines) and the
-integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). Dotted lines and circles: projected bound for 1024 units, not trained. The deployed table model is 206\,KB. At 256 buckets
+integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). Dotted lines and circles: projected bound for 1024 units, not trained. The table model used for the other measurements is 206\,KB. At 256 buckets
 (50\,KB) the word table performs worse than none because of hash collisions.}
 \label{fig:size}
 \end{figure}
@@ -592,15 +590,11 @@ space, such as $18.36$ words for a 52-card deck. An integer-quantized recurrent 
 same size keeps the construction exact and fits 61.29\% of in-domain sentences. Models that
 approach human predictive ability would raise the capacity toward ten to twenty words per state.
 
-\section*{Disclosure of AI Use}
-% Author: confirm this statement is complete and accurate before submission.
-AI tools were used in this work. Anthropic's Claude (Opus 5.5), through Claude Code, wrote and
-ran most of the experiment code (the evaluation programs, the cross-domain and model-size
-experiments, the exact deck coder, the integer recurrent network and its Rust and JavaScript
-implementations), compiled the results, and drafted the text of this paper. Google's Gemini,
-through the Antigravity command-line tool, was used for literature search and for two critical
-reviews of earlier drafts. The author directed the work, reviewed the code, results and text,
-verified the references, and takes full responsibility for the content.
+\section*{Acknowledgment}
+I thank the volunteers of Project Gutenberg and the contributors to Tatoeba, whose texts trained
+the models, and the creators of the Cornell Movie-Dialogs Corpus, the NUS SMS Corpus, Sentiment140,
+and the UCI SMS Spam Collection and News Aggregator datasets for making them public. AI assistants (Claude, Anthropic; Gemini, Google) helped with code, experiments, literature
+search and drafting. I reviewed all of it and take full responsibility for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

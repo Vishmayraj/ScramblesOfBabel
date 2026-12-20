@@ -1,0 +1,11 @@
+sentences 22927, fit 61.21%, 1.777 b/ch, longest fit 74: Tom said that he thought Mary might not be required to do that by herself.
+1-9: 267 sentences, 100.0% fit
+10-19: 1729 sentences, 98.8% fit
+20-24: 2483 sentences, 97.9% fit
+25-29: 3260 sentences, 93.6% fit
+30-34: 3439 sentences, 85.0% fit
+35-39: 2889 sentences, 65.2% fit
+40-999: 8860 sentences, 20.0% fit
+random cubes: mean 28.5 chars, max 53
+anna 24,614,554,465,845,098,430
+a 37,265,871,429,745,919,074

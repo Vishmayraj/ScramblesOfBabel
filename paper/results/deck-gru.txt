@@ -1,0 +1,3 @@
+206 of 206 decks read back exactly; mean text 87.8 chars; 91 ms per deck
+held-out: 2085 sentences, 97.70% fit in one deck, longest 130 chars
+always-fits share of decks: 21.90%

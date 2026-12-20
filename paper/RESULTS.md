@@ -206,3 +206,13 @@ Texts with any character outside printable ASCII have no state. Share of lines e
 | Headlines | 2.443 | 2.69% | 3.79 | -- | 3.94, 0.49% |
 
 Adding informal text costs nothing on held-out sentences and lowers every other set by 0.2 to 0.8 b/ch. UCI SMS, which the model never saw, drops from 3.31 (table) to 2.62. Float final (log): held-out 1.693, movie 2.028, tweets 2.488, sms-nus 2.918, uci 2.597, headlines 2.400.
+
+## 18. The site switches to the integer GRU (mixed text, 256 units)
+
+The website and the CLI now spell with the mixed-text GRU-256 (`engine/src/gru.sbn`, SHA-256 `2b9a26f5679242190b4bcd1f53f4f1a8645b2d9e97493ddfffd0f20f92fd89e9`; Rust `engine/src/neural.rs`, JavaScript `src/engine/gru.js` + `src/engine/text.js`). The letter-table coder stays as `engine/src/text.rs` and `src/engine/letters.js` for the measurements above. Every cube number now spells different text than before the switch; texts of up to 9 characters keep their numbers. Tests: cargo 32 pass, npm 13 pass (JS vs Rust on words and 65 addresses).
+
+- **Coding overhead with the GRU** (`results/neural-mix256-overhead.txt`, real minus ideal bits for texts over 9 characters that fit): held-out 0.0269 mean over 1,250 (median 0, max 1.89); movie 0.0087; tweets 0.0364; SMS-NUS 0.0082; SMS-UCI 0.0410; headlines 0.0748.
+- **Table model on the GRU's exact samples** (`paper/scripts/table-same-lines.mjs`, `results/table-same-lines.txt`): held-out 2.370 b/ch, 32.42% fit (flat 1.01%); movie 2.724, 26.18% (3.54%); tweets 3.505, 3.86% (0.27%); SMS-NUS 3.733, 20.65% (6.81%); SMS-UCI 3.316, 6.29% (0.61%); headlines 3.907, 0.32% (0.00%).
+- **Deck with the GRU** (`paper/scripts/deck-gru.mjs`, `results/deck-gru.txt`): range 52!, K = 34. 206 of 206 random and boundary decks read back; 97.70% of 2,085 held-out sentences fit in one deck (table model: 95.1%), longest 130 characters; 91 ms per deck in JavaScript.
+- **Figures in the letter** use GRU costs: `i love you` 14.29 bits, `Meet me at the station.` 39.69, `qzxj vkpw` 92.70; `meet me at the old bridge` is cube 37030824378131959151, scramble `R L U2 F U2 L B U' D2 L2 B' R2 U2 F L2 F2 U2 L2 D2 L2`.
+- GRU weight bounds: exp table max 2^20, min 1, so T < 2^27 per row.

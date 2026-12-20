@@ -1,0 +1,7 @@
+message cubes 14034 vs uniform cubes 14034: accuracy %, AUC (chance 50.00, 0.500)
+  held-out sentences      50.31  0.503
+   5 random turns (control) 92.00  0.976
+  10 random turns (control) 62.88  0.701
+  15 random turns (control) 53.77  0.568
+  20 random turns (control) 50.38  0.508
+  25 random turns (control) 50.59  0.508

@@ -1,0 +1,6 @@
+paper/data/heldout.txt: 2085 texts, table 2.370 bits/char, fit 32.42%, flat (9 chars) 1.01%
+.work/ood/clean/movie-lines.txt: 2204 texts, table 2.724 bits/char, fit 26.18%, flat (9 chars) 3.54%
+.work/ood/clean/tweets.txt: 2204 texts, table 3.505 bits/char, fit 3.86%, flat (9 chars) 0.27%
+.work/ood/clean/sms-nus.txt: 2174 texts, table 3.733 bits/char, fit 20.65%, flat (9 chars) 6.81%
+.work/ood/clean/sms-uci.txt: 2147 texts, table 3.316 bits/char, fit 6.29%, flat (9 chars) 0.61%
+.work/ood/clean/headlines.txt: 2157 texts, table 3.907 bits/char, fit 0.32%, flat (9 chars) 0.00%

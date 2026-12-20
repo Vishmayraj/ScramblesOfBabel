@@ -20,108 +20,97 @@
 \begin{document}
 \bstctlcite{IEEEexample:BSTcontrol}
 
-\title{Lexical Capacity of a Rubik's Cube: Packing Natural Language into $3{\times}3{\times}3$
-Permutation States}
+\title{Exact Integer Arithmetic Coding of Text onto Finite Combinatorial Domains with a Quantized
+Neural Language Model}
 
 \author{Vishmayraj~Zala%
-\thanks{V. Zala is with Gujarat Technological University, Ahmedabad, India
-(ORCID 0009-0007-9796-9449; e-mail: \emph{to be added}).}}
-% Author: add the contact e-mail above (IEEE requires complete contact information).
+\thanks{V. Zala (ORCID 0009-0007-9796-9449; e-mail: zalavishmayraj@gmail.com).}}
 
 \maketitle
 
 \begin{abstract}
-A Rubik's Cube has about 43 quintillion reachable arrangements, so one cube can carry 65.23
-bits. Spent at a fixed number of bits per character, this holds 13 lowercase characters or nine
-keyboard characters. This letter constructs an exact bijection between the cube's arrangements
-and variable-length texts, so that likely text gets more room and
-every arrangement reads as exactly one text. A ranking of cube states is joined to an arithmetic coder that uses
-only integer arithmetic and a compact character-level language model. Every text of up to nine
-keyboard characters fits, and exactness is proved. Exactness costs
-0.014 bits per message on average over an ideal coder. Of 22,927 held-out English sentences,
-33.18\% fit in one cube, against 1.86\% for the best fixed-length code, and the first five words
-of a sentence fit on average. A recurrent network of the same size, quantized to integers, keeps
-the bijection exact and raises the fit rate to 61.29\%. The construction also measures the
-capacity of other rankable objects and gives a deniable steganographic channel.
+Arithmetic coding maps text to bit strings of unbounded length, but some uses need a bijection
+between text and a finite set of objects, such as the orderings of a deck of cards or the states
+of a puzzle. This letter constructs an exact bijection between variable-length text and the
+integers $[0,\N)$ for any $\N$, using integer arithmetic only. A length split, explicit
+termination and a probability cap make every integer decode to exactly one text, and exactness is
+proved. The coder is driven by a single-layer recurrent network quantized to 8-bit weights, a
+fixed-point state and stored activation tables, so that independent Rust and JavaScript
+implementations agree on every integer tested. Exactness costs 0.03 bits per message on average
+over an ideal code, with a median of zero. On the $4.3\times10^{19}$ states of a Rubik's Cube, the
+204\,KB network fits 60.96\% of held-out English sentences in one state, against 32.42\% for an
+n-gram model of the same size and 1.01\% for a fixed-length code; on a 52-card deck it fits
+97.70\%. As an application, the bijection gives a perfectly secret, deniable steganographic
+channel.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Arithmetic coding, bijective coding, permutation ranking, language model, steganography.
+Arithmetic coding, bijective coding, quantized neural networks, language models, permutation
+ranking.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\begin{figure}[t]
-\centering
-\input{net.tex}
-\caption{The state that encodes \texttt{meet me at the old bridge}, shown as a facelet net (up
-face on top; left, front, right and back in the middle row; down face below). It is reached from
-the solved state by the 18-move sequence
-\texttt{B2 R2 B2 U2 F2 D2 U R2 U' B' U' R F' U R2 D2 L D'}.}
-\label{fig:net}
-\end{figure}
 
-\IEEEPARstart{T}{he} Rubik's Cube has
-$\N = 8!\,3^{7}\,12!\,2^{11}/2 = 43{,}252{,}003{,}274{,}489{,}856{,}000$ reachable states
-\cite{singmaster1981}. If two parties agree that each state denotes a message, one cube carries
-one of $\N$ messages, a Hartley entropy of $\Hz = \log_2\N \approx 65.23$ bits
-\cite{hartley1928}. This work began as steganography: hiding a message in an ordinary object.
-Its question is how much natural language one state can hold. A fixed-length code gives a small
-answer: a 32-symbol lowercase alphabet at 5 bits per character stores
-$\lfloor \Hz/5\rfloor = 13$ characters, and the 95 printable ASCII characters store nine, since
-$95^9 < \N < 95^{10}$. A variable-length code can do better on text a language model predicts
-well, but arithmetic coding maps texts to bit strings of unbounded length. To use a finite state
-space, every state must decode to a text and every text that fits must have exactly one state.
+\IEEEPARstart{A}{rithmetic} coding \cite{witten1987} gives a text $t$ a code length close to its
+information content $L(t)=-\log_2 p(t)$ under a model, but it maps texts to bit strings of
+unbounded length. Some uses need instead a bijection between text and a finite set $S$: every
+element of $S$ must decode to a text, and every text that fits must have exactly one element.
+Finite combinatorial domains are natural targets. Permutations, card orders and puzzle states can
+be ranked onto $[0,\N)$ with $\N=|S|$ \cite{myrvold2001}, and serve as compact identifiers, as
+storage in physical objects and as steganographic covers. A fixed-length code is exact but ignores
+the content: over the 95 printable ASCII characters it stores $\lfloor\log_{95}\N\rfloor$
+characters whatever they are. A language model does better on likely text, but floating-point
+inference can differ across hardware, and one differing probability breaks the bijection.
 
-This letter makes three contributions. It constructs an exact bijection between $[0,\N)$ and
-variable-length texts, using integer arithmetic coding with a length split, termination and a
-probability cap, and proves it correct (Section~\ref{sec:exact}). It measures the lexical
-capacity of one state on in-domain and out-of-domain English, for table and integer neural
-models (Section~\ref{sec:results}). It shows that exactness enables a perfectly secret and
-deniable steganographic channel (Section~\ref{sec:hiding}). Code, data preparation and every
-result are public; a longer version gives further detail.
+This letter makes three contributions. It constructs an integer arithmetic coder that is an
+exact bijection onto $[0,\N)$ for any $\N$, with no unused integer, and proves it correct
+(Section~\ref{sec:exact}). It drives the coder with a recurrent network that runs in integer
+arithmetic only, so that independent implementations produce identical output
+(Section~\ref{sec:model}). It measures the cost of exactness and the capacity of two benchmark
+domains, the $\N\approx4.3\times10^{19}$ states of the Rubik's Cube and the $52!$ orders of a deck,
+on in-domain and out-of-domain English (Section~\ref{sec:results}). Section~\ref{sec:hiding} gives
+a steganographic application. Code, models and results are public.
 
-\section{Ranking States and Coding Text}
+\section{Ranking Objects and Coding Text}
 \label{sec:coding}
 
 A ranking function is a bijection between a finite set and $\{0,\dots,|S|-1\}$
-\cite{myrvold2001}. The corner and edge permutations are ranked by their Lehmer codes, the free
-orientations as base-3 and base-2 numerals, and the four values are combined in mixed radix with
-one factor of two removed for parity. Texts with a common prefix would otherwise receive nearby
-ranks and similar-looking states, so the ranking is composed with a fixed public permutation of
-$[0,\N)$, an 8-round Feistel network restricted by cycle walking \cite{black2002}. Kociemba's
-two-phase algorithm \cite{kociemba}, bounded to 20 moves \cite{rokicki2013}, gives each state a
-deterministic move sequence from the solved cube.
+\cite{myrvold2001}. A deck is ranked by the Lehmer code of its permutation. For the cube, with
+$\N = 8!\,3^{7}\,12!\,2^{11}/2$ reachable states \cite{singmaster1981}, a Hartley entropy of
+$\Hz=\log_2\N\approx65.23$ bits \cite{hartley1928}, the corner and edge permutations are ranked by
+their Lehmer codes, the orientations as base-3 and base-2 numerals, and the four values are
+combined in mixed radix with one factor of two removed for parity. Texts with a common prefix
+would otherwise receive nearby ranks, so the ranking is composed with a fixed public permutation
+of $[0,\N)$, an 8-round Feistel network restricted by cycle walking \cite{black2002}. The coder
+below depends on the domain only through $\N$.
 
-Bijective base-95 numeration ranks all texts of at most nine characters into $[0,F)$, with
-$F = \sum_{k=0}^{9} 95^k \approx 6.37\times10^{17}$, which is $1.47\%$ of $\N$. Under a model that
-assigns probability $p(t_i\mid t_{<i})$ to each character of $t=t_1\dots t_n$, the ideal code
-length is $L(t)=\sum_{i=1}^{n}-\log_2 p(t_i\mid t_{<i})$ bits. Arithmetic coding \cite{witten1987}
-turns code lengths into positions: the integers of $[F,\N)$ are divided into 95 sections with
-widths proportional to the probabilities of the first character, the chosen section is divided by
-the probabilities of the second, and so on. The final section is about $(\N-F)\,2^{-L(t)}$
-integers wide, so a text fits when $L(t)\le\log_2(\N-F)\approx65.21$. Under the model of
-Section~\ref{sec:model}, \texttt{i love you} costs 18.62 bits and \texttt{qzxj vkpw} 104.73 bits
-(Fig.~\ref{fig:meter}); the second fits only through $[0,F)$. Fig.~\ref{fig:shelf} shows the
-subdivision.
+Let $K$ be the largest length with $\sum_{k=0}^{K}95^k<\N$ ($K=9$ for the cube, $34$ for the
+deck). Bijective base-95 numeration ranks all texts of at most $K$ characters into $[0,F)$, with
+$F=\sum_{k=0}^{K}95^k$, which is $1.47\%$ of the cube's states. Longer texts are arithmetic-coded
+into $[F,\N)$. Under a model that assigns probability $p(t_i\mid t_{<i})$ to each character, the
+integers of $[F,\N)$ are divided into 95 sections with widths proportional to the probabilities of
+the first character, the chosen section is divided by the probabilities of the second, and so on
+(Fig.~\ref{fig:shelf}). The final section is about $(\N-F)\,2^{-L(t)}$ integers wide, so a text
+fits when $L(t)\le\log_2(\N-F)$, which is $65.21$ bits for the cube. Under the network of
+Section~\ref{sec:model}, \texttt{i love you} costs 14.29 bits and \texttt{qzxj vkpw} 92.70 bits
+(Fig.~\ref{fig:meter}); the second fits only through $[0,F)$.
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[width=\columnwidth, height=3.8cm, xlabel={characters}, ylabel={code length (bits)},
-  xmin=0, xmax=24, ymin=0, ymax=110, legend style={font=\tiny, at={(0.99,0.03)}, anchor=south east}, legend cell align=left,
+  xmin=0, xmax=24, ymin=0, ymax=100, legend style={font=\tiny, at={(0.99,0.03)}, anchor=south east}, legend cell align=left,
   tick label style={font=\scriptsize}, label style={font=\small}]
-\addplot[const plot, thick, blue] coordinates {(0,0)(1,3.25)(2,3.91)(3,8.74)(4,10.70)(5,13.26)(6,13.58)(7,14.58)(8,17.97)(9,18.30)(10,18.62)};
-\addplot[const plot, thick, black!60!green] coordinates {(0,0)(1,5.49)(2,8.82)(3,13.15)(4,13.52)(5,15.11)(6,19.75)(7,21.93)(8,23.25)(9,26.78)(10,30.81)(11,31.24)(12,32.54)(13,33.49)(14,34.42)(15,34.80)(16,38.42)(17,41.22)(18,42.68)(19,46.43)(20,47.73)(21,48.06)(22,48.38)(23,49.62)};
-\addplot[const plot, thick, red] coordinates {(0,0)(1,12.14)(2,27.94)(3,44.06)(4,59.69)(5,60.76)(6,66.72)(7,79.97)(8,91.70)(9,104.73)};
+\addplot[const plot, thick, blue] coordinates {(0,0)(1,3.75)(2,4.32)(3,8.82)(4,10.07)(5,10.41)(6,10.73)(7,11.05)(8,13.64)(9,13.97)(10,14.29)};
+\addplot[const plot, thick, black!60!green] coordinates {(0,0)(1,5.54)(2,8.92)(3,12.80)(4,13.12)(5,13.70)(6,17.35)(7,18.30)(8,19.21)(9,21.90)(10,25.24)(11,25.56)(12,26.98)(13,27.30)(14,27.63)(15,27.95)(16,31.40)(17,33.72)(18,35.52)(19,36.78)(20,37.60)(21,37.92)(22,38.24)(23,39.69)};
+\addplot[const plot, thick, red] coordinates {(0,0)(1,11.70)(2,22.78)(3,34.64)(4,46.63)(5,49.26)(6,54.48)(7,75.18)(8,85.92)(9,92.70)};
 \addplot[dashed, gray] coordinates {(0,65.21)(24,65.21)};
 \legend{\texttt{i love you}, \texttt{Meet me at the station.}, \texttt{qzxj vkpw}}
 \end{axis}
 \end{tikzpicture}
-\caption{Cumulative ideal code length under the character model. A text longer than nine
-characters fits if its code length stays below the dashed line at $\log_2(\N-F)=65.21$ bits, the
-capacity remaining after the fixed-length code has taken the first $F$ integers
-(Section~\ref{sec:coding}). \texttt{qzxj vkpw} exceeds it but fits through
-the fixed-length range (Section~\ref{sec:exact}).}
+\caption{Cumulative ideal code length under the integer network. A text longer than nine
+characters fits in one cube state if its code length stays below the dashed line at
+$\log_2(\N-F)=65.21$ bits. \texttt{qzxj vkpw} exceeds it but fits through the fixed-length range.}
 \label{fig:meter}
 \end{figure}
 
@@ -129,26 +118,26 @@ the fixed-length range (Section~\ref{sec:exact}).}
 \centering
 \begin{tikzpicture}[x=0.78\columnwidth, y=-7mm, font=\scriptsize]
 \draw[fill=gray!10] (0,0) rectangle (1,0.5);
-\draw[fill=blue!35] (0.42,0) rectangle (0.525,0.5);
+\draw[fill=blue!35] (0.43,0) rectangle (0.505,0.5);
 \node[anchor=east] at (0,0.25) {$[F,\N)$};
-\node[above] at (0.4725,0) {\texttt{i}: $p=0.105$};
+\node[above] at (0.4675,0) {\texttt{i}: $p=0.075$};
 \node[anchor=west] at (1.0,0.25) {0 bits};
-\draw[gray] (0.42,0.5) -- (0,1.2); \draw[gray] (0.525,0.5) -- (1,1.2);
+\draw[gray] (0.43,0.5) -- (0,1.2); \draw[gray] (0.505,0.5) -- (1,1.2);
 \draw[fill=blue!10] (0,1.2) rectangle (1,1.7);
-\draw[fill=blue!35] (0.2,1.2) rectangle (0.831,1.7);
-\node[above] at (0.5155,1.2) {\texttt{\textvisiblespace}: $p=0.631$};
-\node[anchor=west] at (1.0,1.45) {3.25};
-\draw[gray] (0.2,1.7) -- (0,2.4); \draw[gray] (0.831,1.7) -- (1,2.4);
+\draw[fill=blue!35] (0.17,1.2) rectangle (0.841,1.7);
+\node[above] at (0.5055,1.2) {\texttt{\textvisiblespace}: $p=0.671$};
+\node[anchor=west] at (1.0,1.45) {3.75};
+\draw[gray] (0.17,1.7) -- (0,2.4); \draw[gray] (0.841,1.7) -- (1,2.4);
 \draw[fill=blue!10] (0,2.4) rectangle (1,2.9);
-\draw[fill=blue!35] (0.55,2.4) rectangle (0.585,2.9);
-\node[above] at (0.5675,2.4) {\texttt{l}: $p=0.035$};
-\node[anchor=west] at (1.0,2.65) {3.91};
-\node at (0.5,3.35) {\dots\ continuing through \texttt{ove you}: 18.62 bits in total};
+\draw[fill=blue!35] (0.55,2.4) rectangle (0.594,2.9);
+\node[above] at (0.572,2.4) {\texttt{l}: $p=0.044$};
+\node[anchor=west] at (1.0,2.65) {4.32};
+\node at (0.5,3.35) {\dots\ continuing through \texttt{ove you}: 14.29 bits in total};
 \end{tikzpicture}
 \caption{Interval subdivision for \texttt{i love you}. Each row enlarges the subinterval
 selected in the row above; its share of the row is the model probability of that character. The
-final interval is a fraction $2^{-18.62}$ of $[F,\N)$, about $1.06\times10^{14}$ integers wide. Subinterval
-positions are illustrative.}
+final interval is a fraction $2^{-14.29}$ of $[F,\N)$, about $2.13\times10^{15}$ integers wide.
+Subinterval positions are illustrative.}
 \label{fig:shelf}
 \end{figure}
 
@@ -158,7 +147,7 @@ positions are illustrative.}
 The interval argument is approximate: boundaries must be rounded, texts must be terminated, and
 every integer must decode to some text. The construction handles each.
 
-\textit{Length split.} Texts of zero to nine characters are ranked into $[0,F)$ by the
+\textit{Length split.} Texts of zero to $K$ characters are ranked into $[0,F)$ by the
 fixed-length code; longer texts into $[F,\N)$ by the model-based coder. Encoding each text both
 ways and keeping the shorter would give some texts two ranks.
 
@@ -168,16 +157,17 @@ integers, character $j$ receives
 $[\ell+\lfloor sc_j/T\rfloor,\ \ell+\lfloor sc_{j+1}/T\rfloor)$. Encoder and decoder compute the
 same integers. A text that passes through an empty section has no state.
 
-\textit{Termination.} From the eleventh character on, the first integer of the current section
-means end of text, and the other $s-1$ integers are partitioned as above. The rank of a text is
-the end integer of its final section.
+\textit{Termination.} Once $K+1$ characters have been coded, the first integer of the current
+section means end of text, and the other $s-1$ integers are partitioned as above. A text of
+exactly $K+1$ characters is therefore the first integer of the section reached after its last
+character. The rank of a text is the end integer of its final section.
 
-\textit{Probability cap.} No character receives more than $80\%$ of the weight at a position, so
-every step after the tenth leaves at most $80\%$ of the section and decoded length is bounded,
-at about $\Hz/\log_2 1.25\approx202.62$ characters.
+\textit{Probability cap.} At every position, including the first $K+1$, no character receives
+more than $80\%$ of the weight, so every step keeps at most about $80\%$ of the section, and decoded length is bounded, at about
+$\log_{1.25}(\N-F)\approx203$ characters for the cube.
 
 \begin{theorem}
-Let $\mathcal{T}$ contain all texts of at most nine characters and the longer texts for which no
+Let $\mathcal{T}$ contain all texts of at most $K$ characters and the longer texts for which no
 section reached during encoding is empty. Encoding is a bijection from $\mathcal{T}$ onto
 $[0,\N)$, and decoding is its inverse.
 \end{theorem}
@@ -186,97 +176,133 @@ Weights are positive, so the sections and the end integer, where present, cover 
 section without overlap. By induction on prefix length, the integers of $[F,\N)$ whose decoding
 begins with $u$ are exactly the section the encoder reaches after $u$. A text in $\mathcal{T}$
 ends on a non-empty section whose first integer decodes to it. Conversely, every integer lies in
-exactly one section at each step; decoding cannot stop in the first ten steps and must stop
+exactly one section at each step; decoding cannot stop in the first $K+1$ steps and must stop
 eventually by the cap, and re-encoding retraces the same sections. The ranges $[0,F)$ and
-$[F,\N)$ are disjoint, and base-95 numeration is a bijection onto $[0,F)$. Weights are at most
-$15\cdot2^{23}$, so $T<2^{34}$, $s<2^{66}$ and all products are below $2^{100}$: 128-bit integer
-arithmetic is exact.
+$[F,\N)$ are disjoint, and base-95 numeration is a bijection onto $[0,F)$. For the cube, the weight
+total is $T<2^{34}$ for both models and $s<2^{66}$, so all products are below $2^{100}$ and 128-bit
+arithmetic is exact; for larger $\N$ the same steps run on arbitrary-precision integers.
 \end{proof}
 
-\section{The Character Model}
+Empty sections exclude few texts. Of the 22{,}927 held-out sentences of Section~\ref{sec:results},
+65 fit by ideal code length but not through the coder, and 137 fit through the coder but not by
+ideal length, because a final section of ideal width below one can still contain an integer (n-gram
+model). Range coders and asymmetric numeral systems \cite{duda2013} code into bit strings or
+machine-word states; not every string or state decodes to a message, and the target range is a
+power of two, so neither gives a bijection onto an arbitrary $[0,\N)$ without the steps above.
+
+\section{The Models}
 \label{sec:model}
 
-A base table conditions on the classes of the two preceding characters (26 letters, space,
-digit, sentence-final punctuation, start of text, other). A hashed word table adds context: the
-current partial word, or at a boundary the previous word, selects one of 16{,}384 buckets that
-store corrections for six characters. Weights are one-byte log-scale codes, and the model is
-206\,KB compressed. It was estimated from 49 public-domain books, about two million Tatoeba
-sentences \cite{tatoeba} and a common-word list, with every 100th sentence of the books and Tatoeba held out, and it rebuilds byte
-for byte from these sources. Because the model defines the mapping, changing it changes the text
-of almost every state.
+\textit{Integer recurrent network.} A single-layer GRU over characters (64-dimensional embedding,
+256 hidden units) is trained in floating point and exported with 8-bit weights and power-of-two
+scales, a Q12 fixed-point hidden state, 32-bit biases, and 4{,}096-entry lookup tables for the
+sigmoid, hyperbolic tangent and exponential, all stored in the model file. Every operation is an
+integer multiply-add, a floor shift or a table lookup. The weights of the coder are the table
+values of the exponential at the difference between each output logit and the largest one, so
+they are positive integers and the cap and partition apply unchanged. Because no step rounds
+differently on different hardware, any implementation that follows these rules produces the same
+weights; independent Rust and JavaScript implementations agree on every one of 309 integers
+tested per model, the range boundaries and random integers, round-tripped in both directions. The network was trained on 49 public-domain
+books, about two million Tatoeba sentences \cite{tatoeba}, and movie lines \cite{danescu2011},
+tweets \cite{go2009}, Singapore SMS \cite{nussms} and news headlines \cite{gasparetti2016}, with
+every evaluation line excluded. The file is 332\,KB (204\,KB compressed). The coder spends about 10\,ms
+per integer in Rust and 22\,ms in JavaScript, and it is the one deployed in the public web
+implementation.
 
-\section{Capacity}
+\textit{Baseline.} An n-gram table model conditions on the classes of the two preceding
+characters and, through 16{,}384 hashed buckets, on the current partial word or the previous word.
+Weights are one-byte log-scale codes. It was estimated from the books, Tatoeba sentences and a
+common-word list, and is 206\,KB compressed. Every 100th sentence of the books and Tatoeba is held
+out, and neither model was trained on these held-out sentences. Because the model defines the mapping, it must be fixed in advance;
+changing it changes the text of almost every integer.
+
+\section{Results}
 \label{sec:results}
 
 \begin{table}[t]
-\caption{Capacity of one state. Fit: share of texts that fit; flat: the same under the
-95-character fixed-length code; words: mean leading whole words that fit.}
+\caption{Capacity of one cube state on about 2{,}000 evenly spaced texts per set (the same texts
+for every column). Flat: share of texts of at most nine characters, which fit under any code.}
 \label{tab:capacity}
 \centering
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Test set & texts & bits/char & fit & flat & words \\
+ & & & \multicolumn{2}{c}{n-gram table} & \multicolumn{2}{c}{integer GRU} \\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Test set & texts & flat & b/ch & fit & b/ch & fit \\
 \midrule
-Held-out sentences \cite{tatoeba} & 22{,}927 & 2.36 & 33.18\% & 1.16\% & 5.05 \\
-Movie dialogue \cite{danescu2011} & 19{,}833 & 2.70 & 26.46\% & 3.20\% & 4.22 \\
-SMS, Singapore \cite{nussms}      & 19{,}567 & 3.75 & 19.03\% & 6.68\% & 3.25 \\
-SMS, UK \cite{almeida2011}        &  4{,}325 & 3.31 &  6.01\% & 0.72\% & 4.11 \\
-Tweets \cite{go2009}              & 19{,}833 & 3.53 &  4.06\% & 0.26\% & 2.31 \\
-News headlines \cite{gasparetti2016} & 19{,}805 & 3.94 & 0.49\% & 0.03\% & 2.16 \\
-\midrule
-Integer GRU, held-out             &  2{,}085 & 1.78 & 61.29\% & -- & 5.95 \\
-Integer GRU, movie dialogue       &  2{,}204 & 2.26 & 34.71\% & -- & 4.87 \\
-Integer GRU-512, held-out         &  2{,}085 & 1.66 & 66.62\% & -- & 6.12 \\
-Mixed GRU, tweets                 &  2{,}204 & 2.49 &  7.94\% & -- & 3.51 \\
-Mixed GRU, SMS, UK                &  2{,}147 & 2.62 & 12.95\% & -- & 4.98 \\
+Held-out sentences \cite{tatoeba}    & 2{,}085 & 1.01\% & 2.37 & 32.42\% & 1.78 & 60.96\% \\
+Movie dialogue \cite{danescu2011}    & 2{,}204 & 3.54\% & 2.72 & 26.18\% & 2.06 & 38.11\% \\
+SMS, Singapore \cite{nussms}         & 2{,}174 & 6.81\% & 3.73 & 20.65\% & 2.89 & 27.60\% \\
+SMS, UK$^\dagger$ \cite{almeida2011} & 2{,}147 & 0.61\% & 3.32 &  6.29\% & 2.62 & 12.95\% \\
+Tweets \cite{go2009}                 & 2{,}204 & 0.27\% & 3.51 &  3.86\% & 2.49 &  7.94\% \\
+News headlines \cite{gasparetti2016} & 2{,}157 & 0.00\% & 3.91 &  0.32\% & 2.44 &  2.69\% \\
 \bottomrule
+\multicolumn{7}{@{}l}{\footnotesize $^\dagger$Not in the training data of either model.}
 \end{tabular}
 \end{table}
 
-\textit{Coding overhead.} On the 7{,}341 held-out sentences of ten or more characters that fit,
-the integer coder uses $0.0144$ bits more than the ideal code length on average (median $0.00$,
-maximum $1.90$), in line with analyses of limited-precision arithmetic coding
-\cite{howard1992}. It fits slightly more sentences than an ideal code (7{,}341 against 7{,}269),
-because a final section of ideal width below one can still contain an integer.
+\textit{Cost of exactness.} For each text of more than nine characters that fits, the coder
+uses $\log_2((\N-F)/w)$ bits, where $w$ is the width of its final section. With the integer
+network this exceeds the ideal code length by $0.0269$ bits on average over the 1{,}250 held-out
+sentences that fit (median $0.00$, maximum $1.89$), and by $0.0082$ to $0.0748$ bits on the other
+five sets. With the n-gram model the excess is $0.0144$ bits over 7{,}341 sentences of the full
+held-out set (median $0.00$, maximum $1.90$), in line with analyses of limited-precision
+arithmetic coding \cite{howard1992}.
 
-\textit{In-domain text.} Of 22{,}927 held-out sentences (median 35 characters), $33.18\%$ fit,
-against $1.86\%$ for the 32-symbol code (after lowercasing) and $1.16\%$ for the 95-character code
-(Table~\ref{tab:capacity}). Of sentences of 10 to 19 characters $96.12\%$ fit, and of 30 to 34
-characters $31.08\%$. The longest that fits has 43 characters. On average the first $5.05$ words
-fit, against $1.69$ under the fixed-length code; a 2048-word code stores five words but covers
-only $14.46\%$ of sentences.
+\textit{Capacity.} Table~\ref{tab:capacity} gives the share of texts that fit in one cube state.
+On held-out sentences (median 35 characters) the integer network fits $60.96\%$ and the first
+$5.95$ words on average, against $32.42\%$ for the n-gram model of the same size and $1.86\%$ for
+the best fixed-length code, a 32-symbol lowercase alphabet at 5 bits per character (13
+characters, full set). Out of domain, informal text costs more through abbreviations, user names
+and links, and headlines through names and topical vocabulary, but the network fits more texts
+than the n-gram model in every set, and about twice as many on held-out sentences, tweets and UK
+SMS, which neither model saw.
+Texts with a character outside printable ASCII have no state; this excludes $0.84\%$ of tweets
+and $2.17\%$ of Singapore SMS. The standard error of a fit rate is at most $1.1$ percentage points.
 
-\textit{Out-of-domain text.} Dialogue loses less than one word; SMS and tweets cost more through
-abbreviations, user names and links; headlines cost most, through names and topical vocabulary.
-In every set the model fits several times as many texts as the fixed-length code. Texts with any
-character outside printable ASCII have no state; this excludes $0.84\%$ of tweets and $2.17\%$ of
-Singapore SMS.
+\textit{Model size.} Without the domain data, the same network fits $61.29\%$ of held-out
+sentences, and doubling it to 512 hidden units raises this to $66.62\%$ for three times the size
+and seven times the JavaScript time per integer (Fig.~\ref{fig:size}). A 124M-parameter GPT-2
+\cite{radford2019} reaches $72.50\%$ in floating point, which is not exact. Quantization costs
+about $0.10$ bits per character in domain against the floating-point network.
 
-\textit{Neural models.} A 124M-parameter GPT-2 \cite{radford2019} codes held-out sentences at
-$1.46$ bits per character ($72.50\%$ fit) in floating point, which can differ across hardware
-and break the bijection. A single-layer GRU with 256 hidden units, quantized to 8-bit weights
-with power-of-two scales, a fixed-point state and stored activation tables, runs in integer
-arithmetic and drives the same coder, so Theorem~1 applies (Fig.~\ref{fig:size}). At 198\,KB compressed it fits
-$61.29\%$ of held-out sentences (Table~\ref{tab:capacity}); independent Rust and JavaScript
-implementations agree on every integer tested. Quantization costs about $0.10$ bits per character against the floating-point network. With 512
-hidden units (618\,KB) the integer network fits $66.62\%$ of held-out sentences and $36.75\%$ of
-dialogue, but it is three times larger and seven times slower in JavaScript ($155$ against $22$\,ms
-per integer); for a coder meant to run smoothly in a browser these diminishing returns favour
-256 units. Extending the line through both networks to 1024 units (2.2\,MB, not trained)
-bounds the gain at $72.5\%$ fit (Fig.~\ref{fig:size}). The 256-unit network trained with informal text added (the mixed GRU; test lines
-excluded) keeps $1.78$ bits per character on held-out sentences and codes tweets at $2.49$ and
-UK SMS, which it never saw, at $2.62$, against $3.53$ and $3.31$ for the table model.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, xlabel={model size (KB, gzip)},
+  ylabel={words per state}, ymin=3.8, ymax=6.4, axis y line*=left, scale only axis, xmin=40, xmax=3000,
+  tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
+\addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
+\label{pl:words}
+\addplot[only marks, mark=star, mark size=3pt, blue, thick] coordinates {(198,5.95)(618,6.12)};
+\label{pl:gru}
+\end{semilogxaxis}
+\begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, ylabel={sentences that fit (\%)},
+  ymin=10, ymax=75, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
+  tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
+  legend pos=south east, legend style={font=\scriptsize}]
+\addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
+\addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(50,11.3)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
+\addlegendentry{fit}
+\addplot[only marks, mark=star, mark size=3pt, red, thick] coordinates {(198,61.29)(618,66.62)};
+\addlegendentry{GRU (exact)}
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Capacity of one cube state against model size on held-out sentences, for n-gram table
+models (lines, full set) and integer GRUs with 256 and 512 hidden units trained without the domain
+data (stars, about 2{,}000 sentences). At 256 buckets (50\,KB) the word table performs worse than
+none because of hash collisions.}
+\label{fig:size}
+\end{figure}
 
-\textit{Other state spaces.} Any rankable object has a capacity of $\log_2(\text{states})$ bits,
-and capacity grows by about one word per 12.35 bits: 1.84 words for the $2{\times}2{\times}2$
-cube, 5.37 for the Rubik's Cube (Table~\ref{tab:objects}), 18.36 for a 52-card deck, which the same coder handles exactly,
-and 43.20 for the $7{\times}7{\times}7$ cube. Chess, with about $4.8\times10^{44}$ legal
-positions \cite{tromp}, would hold about twelve words, but no ranking of exactly the legal
-positions is known.
+\textit{Other domains.} With $\N=52!$ ($225.58$ bits, $K=34$) the same coder and network fit
+$97.70\%$ of the held-out sentences in one deck, up to 130 characters, and 206 random and boundary
+decks read back exactly. Under a fixed-length code a deck holds 34 characters. Table~\ref{tab:objects}
+gives the capacity in words of other rankable objects; it grows by about one word per 12.35 bits.
 
 \begin{table}[t]
-\caption{Lexical capacity by object (character model, ideal code lengths, measured along a
+\caption{Lexical capacity by object (n-gram model, ideal code lengths, measured along a
 stream of held-out sentences so that large capacities are not limited by sentence length).}
 \label{tab:objects}
 \centering
@@ -287,13 +313,10 @@ Object & bits & words & characters \\
 \midrule
 $2\times2\times2$ cube           &  21.81 &  1.84 &   7.15 \\
 15-puzzle                        &  43.25 &  3.62 &  16.24 \\
-Rubik's Cube, one photograph     &  52.58 &  4.39 &  20.25 \\
 \textbf{Rubik's Cube}            & \textbf{65.23} & \textbf{5.37} & \textbf{25.41} \\
 Solved Sudoku grid               &  72.50 &  5.98 &  28.75 \\
-Two Rubik's Cubes                & 130.46 & 10.67 &  53.47 \\
 $4\times4\times4$ cube           & 152.37 & 12.44 &  62.90 \\
-52-card deck                     & 225.58 & 18.36 &  94.11 \\
-$5\times5\times5$ cube           & 247.32 & 20.15 & 103.62 \\
+\textbf{52-card deck}            & \textbf{225.58} & \textbf{18.36} & \textbf{94.11} \\
 $7\times7\times7$ cube           & 532.47 & 43.20 & 225.32 \\
 \bottomrule
 \end{tabular}
@@ -301,83 +324,55 @@ $7\times7\times7$ cube           & 532.47 & 43.20 & 225.32 \\
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}
-\begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, xlabel={model size (KB, gzip)},
-  ylabel={words per state}, ymin=3.8, ymax=6.7, axis y line*=left, scale only axis, xmin=40, xmax=3000,
-  tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10]
-\addplot[mark=*, blue, thick] coordinates {(47,4.32)(50,3.92)(57,4.29)(86,4.72)(126,4.92)(206,5.05)(366,5.16)(652,5.24)(998,5.29)(1289,5.33)(2440,5.41)};
-\label{pl:words}
-\addplot[only marks, mark=star, mark size=3pt, blue, thick] coordinates {(198,5.95)(618,6.12)};
-\label{pl:gru}
-\addplot[blue, densely dotted, mark=o, mark size=2pt, mark indices={2}] coordinates {(618,6.12)(2170,6.31)};
-\end{semilogxaxis}
-\begin{semilogxaxis}[width=0.74\columnwidth, height=3.4cm, ylabel={sentences that fit (\%)},
-  ymin=10, ymax=80, axis y line*=right, axis x line=none, scale only axis, xmin=40, xmax=3000,
-  tick label style={font=\scriptsize}, label style={font=\small}, log basis x=10,
-  legend pos=south east, legend style={font=\scriptsize}]
-\addlegendimage{/pgfplots/refstyle=pl:words}\addlegendentry{words}
-\addplot[mark=square*, red, thick, dashed] coordinates {(47,17.1)(50,11.3)(57,17.0)(86,25.4)(126,29.9)(206,33.2)(366,35.9)(652,37.8)(998,39.2)(1289,39.9)(2440,42.7)};
-\addlegendentry{fit}
-\addplot[only marks, mark=star, mark size=3pt, red, thick] coordinates {(198,61.29)(618,66.62)};
-\addlegendentry{GRU (exact)}
-\addplot[red, densely dotted, mark=o, mark size=2pt, mark indices={2}, forget plot] coordinates {(618,66.62)(2170,72.5)};
-\end{semilogxaxis}
-\end{tikzpicture}
-\caption{Capacity against model size on held-out sentences for the table model (lines) and the
-integer GRUs with 256 and 512 hidden units (stars, about 2{,}000 sentences). Dotted lines and circles: projected bound for 1024 units, not trained. The deployed table model is 206\,KB. At 256 buckets
-(50\,KB) the word table performs worse than none because of hash collisions.}
-\label{fig:size}
+\input{net.tex}
+\caption{The cube state that encodes \texttt{meet me at the old bridge} under the integer
+network, as a facelet net (up face on top; left, front, right and back in the middle row; down
+face below), reached from the solved state by
+\texttt{R L U2 F U2 L B U' D2 L2 B' R2 U2 F L2 F2 U2 L2 D2 L2}.}
+\label{fig:net}
 \end{figure}
 
-\textit{Random states.} Every state decodes to some text. In 100{,}000 random states, $64.00\%$
-of word tokens are common English words, against $3.08\%$ for random strings of the same lengths;
-the state space behaves like Borges's Library of Babel \cite{borges1941} ordered by a language
-model.
-
-\section{Steganographic Use}
+\section{Steganographic Application}
 \label{sec:hiding}
 
-A warden inspects the cover object for a message \cite{simmons1984,cachin2004}. Message states
-match uniformly random states on visible features (pieces at home, stickers matching their
-centre, adjacent same-colour stickers): chi-square statistics are $0.61$ to $20.03$ on 4 to 19
-degrees of freedom, whereas states from 20 random moves give $224.40$. A logistic-regression detector on all 54
-stickers reaches $49.45\%$ accuracy (chance), against $91.37\%$ on states from 5 random moves. With a one-time uniform
-key $K\in[0,\N)$ the sender transmits $c=(x+K)\bmod\N$ for text rank $x$; $c$ is uniform for every
-message, so secrecy is perfect, and for any cover text $t$ that fits, $K'=(c-x_t)\bmod\N$ opens
-the same state as $t$, so the sender can deny the message. Both properties need the bijection to
-be exact on all of $[0,\N)$. Reserving 15 of the bits for a check recovers $99.33\%$ of messages
-after up to two accidental turns, with every remaining case detected.
+A warden inspects a cover object for a message \cite{simmons1984,cachin2004}. Because every
+integer is used, a uniform key $K\in[0,\N)$ gives perfect secrecy: the sender transmits
+$c=(x+K)\bmod\N$ for text rank $x$, and $c$ is uniform for every message. It also gives
+deniability: for any cover text $t$ that fits, the key $K'=(c-x_t)\bmod\N$ opens the same object
+as $t$. Fig.~\ref{fig:net} shows one cube state that carries a message. Without a key, a
+logistic-regression detector on all 54 sticker colours separates message states from uniform
+ones with $50.31\%$ accuracy over 14{,}034 states of each kind (chance), against $92.00\%$ for states 5 random moves from solved.
 
 \section{Limitations}
 The coder accepts only printable ASCII; an escape symbol followed by UTF-8 bytes would extend the
-bijection to all of Unicode, at a cost of up to 32 bits per emoji under a flat byte code. The
-in-domain test set shares a source with the training data, so the out-of-domain rows are the
-better estimate of general use. The standard error of a fit rate is at most 0.36 percentage
-points for the table model and 1.58 points for the neural results. The model leaves no room
-in 65.23 bits for a version identifier. No user study of manual encoding and decoding has been
-conducted.
+bijection to all of Unicode. The held-out sentences share a source with the training data, so the
+out-of-domain rows are the better estimate of general use. Exactness is guaranteed by integer
+arithmetic and was confirmed between two implementations in two runtimes; it was not tested on
+other processor architectures. No room is left for a version identifier, so a model change cannot
+be detected from the object alone.
 
 \section{Related Work and Conclusion}
 
-CubeCode \cite{cubecode} and DeckCrypt \cite{deckcrypt} rank cube states and decks with
-fixed-length codes, and games have served as steganographic covers \cite{desoky2009}. Mimic
-functions \cite{wayner1990} and neural steganography \cite{ziegler2019,kaptchuk2021,dewitt2023}
-map bit strings to texts of unbounded length. The closest relatives are enumerative coding
-\cite{cover1973}, rank-then-encipher format-preserving encryption \cite{bellare2009} and
-format-transforming encryption \cite{dyer2013}. I am not aware of earlier work that combines an
-exact bijection over a physical object's states with a language model.
+Enumerative coding \cite{cover1973} ranks the sequences of a fixed combinatorial class, and
+rank-then-encipher format-preserving encryption \cite{bellare2009} and format-transforming
+encryption \cite{dyer2013} map ranks to constrained formats; neither prices text by a language
+model. Neural steganography \cite{ziegler2019,kaptchuk2021,dewitt2023} maps bit strings to texts
+of unbounded length with floating-point models. CubeCode \cite{cubecode} and DeckCrypt
+\cite{deckcrypt} store fixed-length codes in cubes and decks. I am not aware of earlier work that
+gives an exact bijection between model-priced text and an arbitrary finite range.
 
-A Rubik's Cube state carries 65.23 bits: nine ASCII characters under a fixed-length code, and
-about five words of in-domain English under a 206\,KB model with exact integer coding, at
-$0.0144$ bits per message for exactness. An integer recurrent network of the same size fits
-$61.29\%$ of in-domain sentences. The model is part of the mapping and must be agreed in advance.
+An integer arithmetic coder with a length split, termination and a probability cap is an exact
+bijection onto $[0,\N)$ for any $\N$, at about $0.03$ bits per message over an ideal code. Driven
+by a quantized recurrent network in integer arithmetic, it stays exact across implementations and
+fits $60.96\%$ of in-domain sentences in one Rubik's Cube state and $97.70\%$ in one deck of
+cards, about twice what an n-gram model of the same size fits in the cube.
 
 \section*{Acknowledgment}
-% Author: confirm this statement is complete and accurate before submission.
-AI tools were used in this work. Claude (Opus 5.5, Anthropic), through Claude Code, wrote and ran
-most of the experiment code, compiled the results and drafted the text. Gemini (Google) was used
-for literature search and reviews of drafts. The author directed the work, reviewed the code,
-results and text, verified the references, and takes full responsibility for the content.
+I thank the volunteers of Project Gutenberg and the contributors to Tatoeba, whose texts trained
+the models, and the creators of the Cornell Movie-Dialogs Corpus, the NUS SMS Corpus, Sentiment140,
+and the UCI SMS Spam Collection and News Aggregator datasets for making them public. AI assistants
+(Claude, Anthropic; Gemini, Google) helped with code, experiments, literature search and drafting.
+I reviewed all of it and take full responsibility for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
