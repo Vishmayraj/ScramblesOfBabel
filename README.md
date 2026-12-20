@@ -2,6 +2,7 @@
 
 **Live: [vishmayraj.github.io/ScramblesOfBabel](https://vishmayraj.github.io/ScramblesOfBabel/)**
 
+Paper (preprint): [doi:10.5281/zenodo.25456906](https://doi.org/10.5281/zenodo.25456906)
 Code, models and papers on Zenodo: [doi:10.5281/zenodo.25456158](https://doi.org/10.5281/zenodo.25456158)
 
 A Rubik's Cube can be arranged in exactly **43,252,003,274,489,856,000** ways. This site gives every one of them a permanent number, from Cube №0 (solved) to Cube №43,252,003,274,489,855,999, and shows any of them as a real 3D cube you can turn, scrub back to solved and share.
